@@ -51,11 +51,11 @@ export const cls = css\`
         "css": ".cls-olubkx {   &:hover { color: red; } }
       @layer theme, base, components, utilities;
       @layer utilities {
-      @layer r0, r1;
+      @layer r0, r1, r2, r3;
       @layer r0 {
       .m-S4bqM { margin: 0 }
       }
-      @layer r1 {
+      @layer r3 {
       .mt-Db_Du { margin-top: 4px }
       }
       }",

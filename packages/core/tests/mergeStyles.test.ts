@@ -87,6 +87,12 @@ describe('mergeStyles', () => {
       expect(mergeStyles('rss-Aaaaa rtl-Aaaaa', 'r-Bbbbb')).toBe('r-Bbbbb');
     });
 
+    it('partly overlapping classes are kept', () => {
+      expect(mergeStyles('pl-Aaaaa bt-Aaaaa w-Aaaaa', 'px-Bbbbb bc-Bbbbb inline-Bbbbb')).toBe(
+        'pl-Aaaaa bt-Aaaaa w-Aaaaa px-Bbbbb bc-Bbbbb inline-Bbbbb'
+      );
+    });
+
     it('prefixes sharing a start are kept', () => {
       expect(mergeStyles('bg-Aaaaa', 'bgc-Bbbbb', 'bgcl-Ccccc', 'b-Ddddd', 'bt-Eeeee')).toBe(
         'bg-Aaaaa bgc-Bbbbb bgcl-Ccccc b-Ddddd bt-Eeeee'

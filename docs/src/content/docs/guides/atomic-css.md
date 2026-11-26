@@ -128,10 +128,34 @@ import { mergeStyles } from "@style-this/core";
 Styled components do this automatically for `className` / `class` and for
 [extended components](/guides/styled-components/#extending-components).
 
-Shorthands and longhands are emitted so that longhands win, which matches regular CSS when the
-longhand comes later. When the shorthand comes later, both `mergeStyles` and the compiler (within a
-style) drop the earlier longhands it overrides: `padding-top: 8px` followed by `padding: 0` gives
-`padding: 0`, like in default mode.
+### Overlapping properties
+
+Atomic classes of different properties setting the same longhand (`padding` and `padding-top`)
+follow a fixed precedence, not the order of classes or declarations: **the property setting fewer
+longhands wins, and on a tie the physical property wins against the logical one.** Logical properties overlap
+physical ones depending on the writing mode (`padding-inline` sets `padding-left`/`-right` in
+horizontal text, `padding-top`/`-bottom` in vertical text), so they're always ordered. Highest
+precedence first:
+
+- `padding-top` > `padding-inline-start` > `padding-inline` > `padding`, same for `margin`, `inset`
+  (`top`, ...) and `border-radius` corners (`border-top-left-radius` > `border-start-start-radius`)
+- `border-top-width` > `border-inline-start-width` > `border-inline-width` > `border-top` >
+  `border-inline-start` > `border-width` > `border-inline` > `border`, same for `-style` and `-color`
+- `overflow-x` > `overflow-inline` > `overflow`, `width` > `inline-size` (same for heights and
+  `min-`/`max-` sizes), `text-wrap` > `white-space`
+- longhands win against their shorthands in general (`flex-grow` > `flex`)
+
+The Vite stylesheet orders rules by precedence, webpack and Next.js stylesheets put them into nested
+rank layers (`r0`, `r1`, ...) inside `utilities`.
+
+Longhands winning matches regular CSS when the longhand comes later. When the shorthand comes later,
+both `mergeStyles` and the compiler (within a style) drop the earlier longhands it fully overrides:
+`padding-top: 8px` followed by `padding: 0` gives `padding: 0`, like in default mode.
+
+Partly overlapping properties are kept, as each sets values the other doesn't. `padding-left: 0`
+followed by `padding-inline: 8px` gives a left padding of `0` in atomic mode, but `8px` in default
+mode (with horizontal left-to-right text). Write them in precedence order (`padding-inline` first) to
+get the same result in both modes.
 
 ## Cascade layers
 

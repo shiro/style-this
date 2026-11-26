@@ -1,0 +1,29 @@
+@layer theme, base, components, utilities;
+@layer utilities {
+.b-ZeplZ { border: 1px solid blue }
+.bg-BX1ye { background: lightyellow }
+.bg-Kk7Cm { background: none }
+.bg-LPp8Q { background: white }
+.bg-XgLHP { background: var(--var3-wlmjop) }
+.c-E_XTG { color: crimson }
+.c-JjnMJ { color: coral }
+.cursor-ALqk3 { cursor: pointer }
+.d-W_vHB { display: flex }
+.gap-Td5yX { gap: 8px }
+.m-AuUyl { margin: 4px }
+.m-LjJyB { margin: var(--var1-1mjodu) }
+.p-DLlYK { padding: 16px }
+.p-ZFXvv { padding: var(--var1-enc92j) }
+.r-K5PNW { border-radius: 8px }
+.r-TbAuj { border-radius: 2px }
+.flex-d-Fbcuz { flex-direction: column }
+.items-Im4M1 { align-items: center }
+.min-h-LEqJt { min-height: var(--var2-spq7g9) }
+}.CounterStyle-zodu74 { /* marker */ }
+.FancyButton-otinw9 { /* marker */ }
+.FancyButton2-wtirkd { /* marker */ }.ContainerStyle-3wxanc { /* marker */ }
+.colorStyle-v856z4 { /* marker */ }
+.highlightStyle-s1ybc1 { /* marker */ }
+.Global__Main {
+    background: lightyellow;
+  }

@@ -31,8 +31,10 @@ const highlight = css`
 - Identical classes are de-duplicated.
 - In [atomic mode](/guides/atomic-css/), atomic classes setting the same property are de-duplicated
   and the last one wins. Above, `color: coral` is dropped when `highlight` is applied. Longhands
-  followed by their shorthand are dropped too (`padding-top` before `padding`). Other classes,
-  including hand-written ones like `bg-light`, are kept as they are.
+  followed by their shorthand are dropped too (`padding-top` before `padding`). Partly overlapping
+  ones (`padding-left` and `padding-inline`) are both kept, a
+  [fixed precedence](/guides/atomic-css/#overlapping-properties) decides. Other classes, including
+  hand-written ones like `bg-light`, are kept as they are.
 
 ### Who wins in default mode
 

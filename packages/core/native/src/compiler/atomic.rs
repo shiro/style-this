@@ -9,6 +9,7 @@ use oxc_ast::ast::{
 };
 use oxc_ast::builder::AstBuilder;
 use once_cell::sync::Lazy;
+use std::cmp::Reverse;
 use std::collections::{BTreeMap, HashMap, HashSet};
 
 /// Entries of a JSON table shared with the TS runtime (`mergeStyles`). The JSON is a flat object
@@ -46,19 +47,93 @@ pub fn declaration_property(declaration: &str) -> &str {
         .unwrap_or("")
 }
 
-/// Shorthands get a lower rank than their longhands so that longhands are emitted later and win
-/// (e.g. `margin` before `margin-top`).
-fn property_rank(property: &str) -> usize {
-    let property = property.to_ascii_lowercase();
-    let dashes = property.trim_start_matches('-').matches('-').count();
-    match property.as_str() {
-        "top" | "right" | "bottom" | "left" => 1,
-        "flex-flow" | "place-items" | "place-content" | "place-self" | "grid-area" | "vertical-align" => 0,
-        _ => dashes,
+/// Group of physical and logical longhands sharing a value depending on the writing mode, e.g.
+/// `margin-*` for `margin-top` and `margin-inline-start`, `*-size` for `width` and `inline-size`,
+/// and whether the longhand is logical.
+fn writing_mode_group(longhand: &str) -> (String, bool) {
+    let mut logical = false;
+    let mut group = Vec::new();
+    // `top` is the physical `inset-block-start`
+    for segment in longhand.trim_start_matches("inset-").split('-') {
+        let (segment, suffix) = match segment {
+            "inline" | "block" | "start" | "end" => {
+                logical = true;
+                ("*", None)
+            }
+            "top" | "right" | "bottom" | "left" | "x" | "y" => ("*", None),
+            "width" | "height" => ("*", Some("size")),
+            segment => (segment, None),
+        };
+        if segment != "*" || group.last() != Some(&"*") {
+            group.push(segment);
+        }
+        group.extend(suffix);
     }
+    (group.join("-"), logical)
 }
 
-/// Sort atomic rules (declaration, class name) deterministically, shorthands first.
+/// Precedence of atomized properties setting the same longhand, either directly or depending on the
+/// writing mode: the one setting fewer longhands wins, so longhands win against their shorthands
+/// (`margin-top` > `margin-inline` > `margin`), on a tie a physical property wins against a logical
+/// one (`margin-top` > `margin-inline-start`). Every property gets the lowest rank above the ones it
+/// wins against, so overlapping properties never share a rank and class names never decide.
+static PROPERTY_RANKS: Lazy<HashMap<&'static str, usize>> = Lazy::new(|| {
+    let longhands = |property: &'static str| match ATOMIC_SHORTHANDS.get(property) {
+        Some(longhands) => longhands
+            .iter()
+            .copied()
+            .filter(|longhand| !ATOMIC_SHORTHANDS.contains_key(longhand))
+            .collect(),
+        None => vec![property],
+    };
+    let mut properties: Vec<(&str, Vec<_>)> = ATOMIC_PREFIXES
+        .keys()
+        .map(|&property| {
+            let longhands = longhands(property)
+                .into_iter()
+                .map(|longhand| (atomic_prefix(longhand), writing_mode_group(longhand)))
+                .collect();
+            (property, longhands)
+        })
+        .collect();
+    // lowest precedence first
+    properties.sort_by_key(|(property, longhands)| {
+        let physical = longhands.iter().all(|(_, (_, logical))| !logical);
+        (Reverse(longhands.len()), physical, *property)
+    });
+
+    let mut ranks = HashMap::new();
+    for (i, (property, longhands)) in properties.iter().enumerate() {
+        let overlaps = |other_longhands: &Vec<_>| {
+            longhands.iter().any(|(prefix, (group, logical))| {
+                other_longhands.iter().any(|(other_prefix, (other_group, other_logical))| {
+                    prefix == other_prefix || (group == other_group && logical != other_logical)
+                })
+            })
+        };
+        let rank = properties[..i]
+            .iter()
+            // aliases (`font-stretch`, `font-width`) share a prefix and rank
+            .filter(|(other, other_longhands)| {
+                atomic_prefix(other) != atomic_prefix(property) && overlaps(other_longhands)
+            })
+            .map(|(other, _)| ranks[other] + 1)
+            .max()
+            .unwrap_or(0);
+        ranks.insert(*property, rank);
+    }
+    ranks
+});
+
+fn property_rank(property: &str) -> usize {
+    PROPERTY_RANKS
+        .get(property.trim().to_ascii_lowercase().as_str())
+        .copied()
+        .unwrap_or(0)
+}
+
+/// Sort atomic rules (declaration, class name) deterministically, lowest rank (see
+/// `PROPERTY_RANKS`) first.
 pub fn sort_atomic_rules(rules: &mut [(&String, &String)]) {
     rules.sort_by(|(decl_a, class_a), (decl_b, class_b)| {
         property_rank(declaration_property(decl_a))
@@ -68,9 +143,9 @@ pub fn sort_atomic_rules(rules: &mut [(&String, &String)]) {
     });
 }
 
-/// Atomic rules of `declarations`, with every rank (see `property_rank`) in its own cascade layer
+/// Atomic rules of `declarations`, with every rank (see `PROPERTY_RANKS`) in its own cascade layer
 /// (`r0`, `r1`, ...). The order of rules then doesn't matter, so stylesheets sharing declarations
-/// can be loaded in any order and shorthands still lose against their longhands. All rank layers
+/// can be loaded in any order and overlapping properties keep their precedence. All rank layers
 /// up to the highest one are declared first, which keeps them ordered across stylesheets.
 pub fn rank_layered_atomic_css<'a>(declarations: impl IntoIterator<Item = &'a String>) -> String {
     let mut ranks: BTreeMap<usize, Vec<(&String, String)>> = BTreeMap::new();
@@ -112,7 +187,10 @@ pub fn generate_atomic_class_name(statement: &str) -> Option<String> {
 /// Join the declarations of each property into a single declaration (and class), so fallbacks
 /// (`display: -webkit-box; ...; display: flex`) keep their order, and drop longhands followed by
 /// their shorthand (`margin-top` before `margin`), mirroring `mergeStyles` semantics. Longhands
-/// always win against shorthands in the atomic CSS (see `property_rank`), so they can't be kept.
+/// always win against shorthands in the atomic CSS (see `PROPERTY_RANKS`), so they can't be kept.
+/// Partly overlapping properties (`padding-left`, `padding-inline`) are kept, their precedence
+/// decides regardless of order: each sets values the other doesn't, and logical properties only
+/// overlap physical ones depending on the writing mode.
 /// Properties are matched by prefix, which aliases (`font-stretch`, `font-width`) share.
 pub fn dedupe_atomic_declarations(declarations: Vec<String>) -> Vec<String> {
     // prefixes set by a later declaration
@@ -272,6 +350,7 @@ pub fn insert_virtual_atomic_program_import<'alloc>(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::collections::BTreeSet;
 
     #[test]
     fn prefixes_are_unique() {
@@ -393,8 +472,6 @@ mod tests {
             assert!(atomic_prefix(shorthand).is_some(), "'{shorthand}' has no prefix");
             for longhand in longhands {
                 assert!(atomic_prefix(longhand).is_some(), "'{longhand}' has no prefix");
-                // a longhand must win against its shorthand in the atomic CSS
-                assert!(property_rank(longhand) > property_rank(shorthand), "'{longhand}' ranks below '{shorthand}'");
                 // transitive, so de-duping only has to look up the shorthand
                 for nested in ATOMIC_SHORTHANDS.get(longhand).into_iter().flatten() {
                     assert!(longhands.contains(nested), "'{shorthand}' is missing '{nested}' of '{longhand}'");
@@ -493,34 +570,154 @@ mod tests {
         }
     }
 
+    /// Physical longhands and the logical ones sharing their values, depending on the writing mode.
+    const LOGICAL_LONGHANDS: &[(&str, &str)] = &[
+        (
+            "margin-top margin-right margin-bottom margin-left",
+            "margin-inline-start margin-inline-end margin-block-start margin-block-end",
+        ),
+        (
+            "padding-top padding-right padding-bottom padding-left",
+            "padding-inline-start padding-inline-end padding-block-start padding-block-end",
+        ),
+        ("top right bottom left", "inset-inline-start inset-inline-end inset-block-start inset-block-end"),
+        (
+            "border-top-width border-right-width border-bottom-width border-left-width",
+            "border-inline-start-width border-inline-end-width border-block-start-width border-block-end-width",
+        ),
+        (
+            "border-top-style border-right-style border-bottom-style border-left-style",
+            "border-inline-start-style border-inline-end-style border-block-start-style border-block-end-style",
+        ),
+        (
+            "border-top-color border-right-color border-bottom-color border-left-color",
+            "border-inline-start-color border-inline-end-color border-block-start-color border-block-end-color",
+        ),
+        (
+            "border-top-left-radius border-top-right-radius border-bottom-right-radius border-bottom-left-radius",
+            "border-start-start-radius border-start-end-radius border-end-start-radius border-end-end-radius",
+        ),
+        ("overflow-x overflow-y", "overflow-inline overflow-block"),
+        ("width height", "inline-size block-size"),
+        ("min-width min-height", "min-inline-size min-block-size"),
+        ("max-width max-height", "max-inline-size max-block-size"),
+    ];
+
+    /// Every pair of atomized properties setting the same longhand (per lightningcss and the specs,
+    /// in some writing mode) is ordered by `PROPERTY_RANKS`' precedence: fewer longhands win
+    /// (so longhands win against their shorthands), then physical ones win against logical ones.
     #[test]
-    fn shorthands_sort_before_longhands() {
-        let decls = ["margin-top: 1px", "margin: 0", "top: 0", "inset: 0", "flex-direction: row", "flex-flow: row"]
-            .map(String::from);
+    fn overlapping_properties_have_distinct_ranks() {
+        fn leaves(property: &str) -> BTreeSet<String> {
+            let longhands = reset_longhands(property);
+            if longhands.is_empty() {
+                return BTreeSet::from([property.to_string()]);
+            }
+            longhands.iter().flat_map(|longhand| leaves(longhand)).collect()
+        }
+        let groups: Vec<(Vec<&str>, Vec<&str>)> = LOGICAL_LONGHANDS
+            .iter()
+            .map(|(physical, logical)| (physical.split(' ').collect(), logical.split(' ').collect()))
+            .collect();
+        let counterparts = |longhand: &str| -> Vec<&str> {
+            groups
+                .iter()
+                .flat_map(|(physical, logical)| {
+                    if physical.contains(&longhand) {
+                        logical.clone()
+                    } else if logical.contains(&longhand) {
+                        physical.clone()
+                    } else {
+                        Vec::new()
+                    }
+                })
+                .collect()
+        };
+        let is_logical = |longhand: &str| groups.iter().any(|(_, logical)| logical.contains(&longhand));
+
+        // unatomized (unlayered) counterparts would always win
+        for (physical, logical) in &groups {
+            for longhand in physical.iter().chain(logical) {
+                assert!(atomic_prefix(longhand).is_some(), "'{longhand}' has no prefix");
+            }
+        }
+
+        let properties: Vec<(&str, BTreeSet<String>)> =
+            ATOMIC_PREFIXES.keys().map(|property| (*property, leaves(property))).collect();
+        for (i, (a, leaves_a)) in properties.iter().enumerate() {
+            for (b, leaves_b) in &properties[i + 1..] {
+                let overlap = leaves_a
+                    .iter()
+                    .any(|leaf| leaves_b.contains(leaf) || counterparts(leaf).iter().any(|c| leaves_b.contains(*c)));
+                if atomic_prefix(a) == atomic_prefix(b) || !overlap {
+                    continue;
+                }
+                let logical = |leaves: &BTreeSet<String>| leaves.iter().any(|leaf| is_logical(leaf));
+                let (winner, loser) = match leaves_a.len().cmp(&leaves_b.len()) {
+                    std::cmp::Ordering::Less => (a, b),
+                    std::cmp::Ordering::Greater => (b, a),
+                    _ => match (logical(leaves_a), logical(leaves_b)) {
+                        (false, true) => (a, b),
+                        (true, false) => (b, a),
+                        _ => panic!("no precedence between '{a}' and '{b}'"),
+                    },
+                };
+                assert!(
+                    property_rank(winner) > property_rank(loser),
+                    "'{winner}' must rank above '{loser}'"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn rules_sort_by_precedence() {
+        let decls = [
+            "margin-top: 0",
+            "margin-inline-start: 0",
+            "margin-inline: 0",
+            "margin: 0",
+            "border-top: 0",
+            "border-color: red",
+            "width: 0",
+            "inline-size: 0",
+            "overflow-x: auto",
+            "overflow-inline: auto",
+            "text-wrap: wrap",
+            "white-space: normal",
+            "flex-direction: row",
+            "flex-flow: row",
+        ]
+        .map(String::from);
         let classes = decls.clone().map(|d| generate_atomic_class_name(&d).unwrap());
         let mut entries: Vec<(&String, &String)> = decls.iter().zip(classes.iter()).collect();
         sort_atomic_rules(&mut entries);
         let order: Vec<&str> = entries.iter().map(|(d, _)| d.as_str()).collect();
         let pos = |d: &str| order.iter().position(|o| *o == d).unwrap();
-        assert!(pos("margin: 0") < pos("margin-top: 1px"));
-        assert!(pos("inset: 0") < pos("top: 0"));
+        assert!(pos("margin: 0") < pos("margin-inline: 0"));
+        assert!(pos("margin-inline: 0") < pos("margin-inline-start: 0"));
+        assert!(pos("margin-inline-start: 0") < pos("margin-top: 0"));
+        assert!(pos("border-color: red") < pos("border-top: 0"));
+        assert!(pos("inline-size: 0") < pos("width: 0"));
+        assert!(pos("overflow-inline: auto") < pos("overflow-x: auto"));
+        assert!(pos("white-space: normal") < pos("text-wrap: wrap"));
         assert!(pos("flex-flow: row") < pos("flex-direction: row"));
     }
 
     #[test]
     fn rank_layers_are_declared_up_to_the_highest_rank() {
-        let decls = ["margin-top: 1px", "border-top-width: 2px", "margin: 0"].map(String::from);
+        let decls = ["margin-top: 1px", "flex-grow: 1", "margin: 0"].map(String::from);
         let class = |decl| generate_atomic_class_name(decl).unwrap();
         assert_eq!(
             rank_layered_atomic_css(&decls),
             format!(
-                "@layer r0, r1, r2;\n\
+                "@layer r0, r1, r2, r3;\n\
                  @layer r0 {{\n.{} {{ margin: 0 }}\n}}\n\
-                 @layer r1 {{\n.{} {{ margin-top: 1px }}\n}}\n\
-                 @layer r2 {{\n.{} {{ border-top-width: 2px }}\n}}",
+                 @layer r1 {{\n.{} {{ flex-grow: 1 }}\n}}\n\
+                 @layer r3 {{\n.{} {{ margin-top: 1px }}\n}}",
                 class("margin: 0"),
+                class("flex-grow: 1"),
                 class("margin-top: 1px"),
-                class("border-top-width: 2px"),
             )
         );
         assert_eq!(rank_layered_atomic_css(&[]), "");
