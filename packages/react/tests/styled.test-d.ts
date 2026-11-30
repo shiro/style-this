@@ -40,3 +40,20 @@ test("`props` keeps the members of union props apart", () => {
     }};
   `;
 });
+
+test("base style props of only some union members are kept", () => {
+  const Base = (
+    _props: { className?: string } & (
+      | { kind: "a"; styleProps: { size: number } }
+      | { kind: "b" }
+    ),
+  ) => null;
+
+  styled(Base)<{ gap: number }>`
+    padding: ${(styleProps) => {
+      // @ts-expect-error not every member has style props
+      void styleProps.size;
+      return "size" in styleProps ? styleProps.size : styleProps.gap;
+    }}px;
+  `;
+});

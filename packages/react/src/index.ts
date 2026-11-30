@@ -18,6 +18,9 @@ type DistributiveOmit<T, K extends PropertyKey> = T extends unknown
   ? Omit<T, K>
   : never;
 
+// per union member, so members without style props don't drop the others'
+type BaseStylePropsOf<P> = P extends { styleProps: infer S } ? S : {};
+
 type StyledTemplateFn<
   BaseComponent extends ComponentType<any> | keyof JSX.IntrinsicElements,
 > = <
@@ -30,7 +33,7 @@ type StyledTemplateFn<
   ...expr: Array<
     TemplateExpression<
       StyleProps &
-        (PropsOf<BaseComponent> extends { styleProps: infer BaseStyleProps } ? BaseStyleProps : {}) & {
+        BaseStylePropsOf<PropsOf<BaseComponent>> & {
           // forwardRef passes `ref` separately, React never passes `key`
           props: DistributiveOmit<
             PropsOf<BaseComponent>,
