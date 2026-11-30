@@ -27,6 +27,9 @@ const nextConfig = {
 export default withStyleThis(nextConfig);
 ```
 
+`@style-this/next` is ESM-only, use `next.config.mjs` or `next.config.ts` instead of a CommonJS
+`next.config.js`.
+
 `withStyleThis` registers the loaders for both Turbopack and webpack (`next dev --webpack`), Next.js
 uses whichever bundler it's running with. Your own config is kept: an existing `webpack` function
 is still called and your `turbopack.rules` are kept.

@@ -7,7 +7,7 @@ export default defineConfig({
   plugins: [
     react(),
     styleThisVitePlugin({ 
-      filter: /.*\.tsx/,
+      filter: /\.tsx$/,
       atomic: process.env.ATOMIC === '1',
       debug: false
     })

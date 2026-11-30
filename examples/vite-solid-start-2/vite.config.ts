@@ -7,7 +7,7 @@ import styleThisVitePlugin from "@style-this/vite";
 export default defineConfig({
   plugins: [
     styleThisVitePlugin({
-      filter: /.*\.tsx/,
+      filter: /\.tsx$/,
       atomic: process.env.ATOMIC === '1'
     }),
     solidStart({

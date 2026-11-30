@@ -5,6 +5,8 @@ sidebar:
   order: 1
 ---
 
+Requires Vite 6 or newer.
+
 For React with Next.js see [Next.js](/frameworks/next/), with a custom webpack setup see
 [webpack](/frameworks/webpack/).
 

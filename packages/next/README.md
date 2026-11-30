@@ -16,6 +16,6 @@ export default withStyleThis({
 });
 ```
 
-Requires Next.js 16.2 or newer. Atomic mode is enabled with `withStyleThis(config, { atomic: true })`.
+Requires Next.js 16.2 or newer. ESM-only, use `next.config.mjs` or `next.config.ts`. Atomic mode is enabled with `withStyleThis(config, { atomic: true })`.
 
 Documentation: [style-this.usagi.io/frameworks/next/](https://style-this.usagi.io/frameworks/next/)

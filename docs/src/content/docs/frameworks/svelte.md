@@ -5,6 +5,8 @@ sidebar:
   order: 3
 ---
 
+Requires Vite 6 or newer.
+
 ## Setup
 
 ```bash

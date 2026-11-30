@@ -176,6 +176,7 @@ Extra classes are only part of the class name string. When the style is
 ## Global styles
 
 A style whose variable name starts with `_Global` is emitted as-is, without a wrapping class.
+This only applies to `css`, styled components are always scoped.
 
 ```ts
 const _GlobalReset = css`

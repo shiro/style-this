@@ -18,4 +18,6 @@ export default defineConfig({
 });
 ```
 
+Requires Vite 6 or newer.
+
 Documentation: [style-this.usagi.io/reference/vite/](https://style-this.usagi.io/reference/vite/)

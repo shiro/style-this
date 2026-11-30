@@ -12,7 +12,7 @@ export default defineConfig({
 	},
 	plugins: [
 		styleThisVitePlugin({
-			filter: /.*\.svelte/,
+			filter: /\.svelte$/,
 			atomic: process.env.ATOMIC === '1'
 		}),
 		sveltekit({

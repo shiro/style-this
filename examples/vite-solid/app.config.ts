@@ -47,7 +47,7 @@ export default defineConfig({
       plugins: [
         // vinxi uses vite 6, its plugin types are incompatible with the vite 7 ones
         styleThisVitePlugin({
-          filter: /.*\.tsx/,
+          filter: /\.tsx$/,
           atomic: process.env.ATOMIC === "1",
         }) as any,
       ],
