@@ -1,8 +1,8 @@
 // /packages/vite/tests/edge-cases-imports-without-values/entry.tsx: {"Object", "Size", "Theme", "box", "css", "pick", "scale", "types"}
 "use strict";
-const types = __styleThis_value_cache_ggghhhii["/packages/vite/tests/edge-cases-imports-without-values/types.ts"];
-const Theme = __styleThis_value_cache_ggghhhii["/packages/vite/tests/edge-cases-imports-without-values/types.ts"]["Theme"];
 const Size = __styleThis_value_cache_ggghhhii["/packages/vite/tests/edge-cases-imports-without-values/types.ts"]["__global__export__"];
+const Theme = __styleThis_value_cache_ggghhhii["/packages/vite/tests/edge-cases-imports-without-values/types.ts"]["Theme"];
+const types = __styleThis_value_cache_ggghhhii["/packages/vite/tests/edge-cases-imports-without-values/types.ts"];
 let pick = (theme) => theme.color;
 let scale = (size) => size.value * 2;
 let box = new String("box-63wxif");

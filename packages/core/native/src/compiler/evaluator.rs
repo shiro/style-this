@@ -1011,12 +1011,11 @@ pub async fn evaluate_program<'alloc>(
         Ok(statements) => statements,
         Err(err) => return report_error(entries.as_ref(), err),
     };
-    // prepended in reverse import order, independent of which dependency finished loading first.
-    // The declarations don't reference each other, so only the external modules they load
-    // (`require` / `import()`) run in reverse order
-    for statement in dependency_statements.into_iter().flatten() {
-        eval_program.body.insert(0, statement);
-    }
+    // prepended in import order, independent of which dependency finished loading first, so the
+    // external modules they load (`require` / `import()`) run in source order
+    eval_program
+        .body
+        .splice(0..0, dependency_statements.into_iter().flatten());
     // the dependencies only had to register their imports. The exports aren't evaluated, so they
     // mustn't be cached, importers would read them from the store before it's populated
     if skip_css_eval {
@@ -1025,12 +1024,6 @@ pub async fn evaluate_program<'alloc>(
     let value_cache = value_cache_guard.lock().await;
 
     transpile_ts_to_js(allocator, &mut eval_program);
-
-    if !eval_program.body.is_empty()
-        && matches!(eval_program.body[0], Statement::ImportDeclaration(_))
-    {
-        eval_program.body.remove(0);
-    }
 
     let mut eval_program_js = Codegen::new()
         .with_options(CodegenOptions::default())

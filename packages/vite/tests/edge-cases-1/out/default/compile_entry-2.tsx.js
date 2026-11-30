@@ -1,7 +1,7 @@
 // /packages/vite/tests/edge-cases-1/entry-1.tsx: {"a", "css", "num", "top"}
 "use strict";
-const top = __styleThis_value_cache_ggghhhii["/packages/vite/tests/edge-cases-1/shared.tsx"]["top"];
 const num = __styleThis_value_cache_ggghhhii["/packages/vite/tests/edge-cases-1/shared.tsx"]["num"];
+const top = __styleThis_value_cache_ggghhhii["/packages/vite/tests/edge-cases-1/shared.tsx"]["top"];
 let a = new String("a-gxu385");
 a.css = `margin: ${num}px;
   top: ${top}px;`;
@@ -14,8 +14,8 @@ ${a.css}
 
 // /packages/vite/tests/edge-cases-1/entry-2.tsx: {"b", "bottom", "css", "num"}
 "use strict";
-const bottom = __styleThis_value_cache_ggghhhii["/packages/vite/tests/edge-cases-1/shared.tsx"]["bottom"];
 const num = __styleThis_value_cache_ggghhhii["/packages/vite/tests/edge-cases-1/shared.tsx"]["num"];
+const bottom = __styleThis_value_cache_ggghhhii["/packages/vite/tests/edge-cases-1/shared.tsx"]["bottom"];
 let b = new String("b-w56741");
 b.css = `margin: ${num}px;
   bottom: ${bottom}px;`;

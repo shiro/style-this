@@ -167,15 +167,15 @@ global.__styleThis_value_cache_ggghhhii["/packages/vite/tests/exported-declarati
 
 // /packages/vite/tests/exported-declarations-1/entry.tsx: {"Badge", "InnerSizes", "Page", "Palette", "Sizes", "Theme", "Weight", "__styleThis_1", "__styleThis_2", "__styleThis_3", "b", "color", "css", "getLink", "nav", "page", "rounded", "weight"}
 "use strict";
-const rounded = __styleThis_value_cache_ggghhhii["/packages/vite/tests/exported-declarations-1/c.tsx"]["__global__export__"];
-const b = __styleThis_value_cache_ggghhhii["/packages/vite/tests/exported-declarations-1/b.tsx"];
-const Weight = __styleThis_value_cache_ggghhhii["/packages/vite/tests/exported-declarations-1/b.tsx"]["Weight"];
-const weight = __styleThis_value_cache_ggghhhii["/packages/vite/tests/exported-declarations-1/b.tsx"]["weight"];
-const Theme = __styleThis_value_cache_ggghhhii["/packages/vite/tests/exported-declarations-1/b.tsx"]["Theme"];
-const Sizes = __styleThis_value_cache_ggghhhii["/packages/vite/tests/exported-declarations-1/b.tsx"]["Sizes"];
-const getLink = __styleThis_value_cache_ggghhhii["/packages/vite/tests/exported-declarations-1/b.tsx"]["getLink"];
-const Badge = __styleThis_value_cache_ggghhhii["/packages/vite/tests/exported-declarations-1/b.tsx"]["Badge"];
 const Palette = __styleThis_value_cache_ggghhhii["/packages/vite/tests/exported-declarations-1/b.tsx"]["__global__export__"];
+const Badge = __styleThis_value_cache_ggghhhii["/packages/vite/tests/exported-declarations-1/b.tsx"]["Badge"];
+const getLink = __styleThis_value_cache_ggghhhii["/packages/vite/tests/exported-declarations-1/b.tsx"]["getLink"];
+const Sizes = __styleThis_value_cache_ggghhhii["/packages/vite/tests/exported-declarations-1/b.tsx"]["Sizes"];
+const Theme = __styleThis_value_cache_ggghhhii["/packages/vite/tests/exported-declarations-1/b.tsx"]["Theme"];
+const weight = __styleThis_value_cache_ggghhhii["/packages/vite/tests/exported-declarations-1/b.tsx"]["weight"];
+const Weight = __styleThis_value_cache_ggghhhii["/packages/vite/tests/exported-declarations-1/b.tsx"]["Weight"];
+const b = __styleThis_value_cache_ggghhhii["/packages/vite/tests/exported-declarations-1/b.tsx"];
+const rounded = __styleThis_value_cache_ggghhhii["/packages/vite/tests/exported-declarations-1/c.tsx"]["__global__export__"];
 let InnerSizes = b.InnerSizes;
 let color = "red";
 let nav = new String("nav-4h6fk9");

@@ -1,7 +1,7 @@
 // /packages/vite/tests/edge-cases-1/entry-1.tsx: {"a", "css", "num", "top"}
 "use strict";
-const top = __styleThis_value_cache_ggghhhii["/packages/vite/tests/edge-cases-1/shared.tsx"]["top"];
 const num = __styleThis_value_cache_ggghhhii["/packages/vite/tests/edge-cases-1/shared.tsx"]["num"];
+const top = __styleThis_value_cache_ggghhhii["/packages/vite/tests/edge-cases-1/shared.tsx"]["top"];
 let a = new String("a-gxu385");
 a.css = `margin: ${num}px;
   top: ${top}px;`;

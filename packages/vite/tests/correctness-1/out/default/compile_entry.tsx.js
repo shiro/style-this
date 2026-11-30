@@ -17,8 +17,8 @@ global.__styleThis_value_cache_ggghhhii["/packages/vite/tests/correctness-1/a.ts
 
 // /packages/vite/tests/correctness-1/entry.tsx: {"Size", "Sized", "__styleThis_1", "__styleThis_10", "__styleThis_11", "__styleThis_12", "__styleThis_13", "__styleThis_14", "__styleThis_15", "__styleThis_16", "__styleThis_17", "__styleThis_18", "__styleThis_2", "__styleThis_3", "__styleThis_4", "__styleThis_5", "__styleThis_6", "__styleThis_7", "__styleThis_8", "__styleThis_9", "a", "a1", "accent", "b", "card", "carded", "color", "comp", "css", "fibbed", "gapped", "margined", "mib", "mutate", "named", "redeclared", "s2", "sized", "spaced", "spacedOut", "spacing", "st", "style", "theme", "themed", "undefined", "unrelated"}
 "use strict";
-const a = __styleThis_value_cache_ggghhhii["/packages/vite/tests/correctness-1/a.tsx"];
 const mib = __styleThis_value_cache_ggghhhii["/packages/vite/tests/correctness-1/a.tsx"]["__global__export__"];
+const a = __styleThis_value_cache_ggghhhii["/packages/vite/tests/correctness-1/a.tsx"];
 var __styleThis_var_gap_34 = 2;
 let __styleThis_18 = new String("__styleThis_18-d2zcti");
 __styleThis_18.css = `padding: ${__styleThis_var_gap_34}px;`;

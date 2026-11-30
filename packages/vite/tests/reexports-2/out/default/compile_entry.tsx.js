@@ -1,9 +1,9 @@
 // /packages/vite/tests/reexports-2/b.ts (/packages/vite/tests/reexports-2/entry.tsx): {"__styleThis_reexport_palette", "__styleThis_star_namespace_0", "__styleThis_star_namespace_1", "__styleThis_star_reexport_0", "__styleThis_star_reexport_1", "own", "palette", "primary", "secondary", "tokens"}
 "use strict";
-const __styleThis_reexport_palette = __styleThis_value_cache_ggghhhii["/packages/vite/tests/reexports-2/palette.ts"];
-const __styleThis_star_namespace_1 = __styleThis_value_cache_ggghhhii["/packages/vite/tests/reexports-2/d.ts"];
-const __styleThis_star_namespace_0 = __styleThis_value_cache_ggghhhii["/packages/vite/tests/reexports-2/c.ts"];
 const tokens = __styleThis_value_cache_ggghhhii["/packages/vite/tests/reexports-2/d.ts"];
+const __styleThis_star_namespace_0 = __styleThis_value_cache_ggghhhii["/packages/vite/tests/reexports-2/c.ts"];
+const __styleThis_star_namespace_1 = __styleThis_value_cache_ggghhhii["/packages/vite/tests/reexports-2/d.ts"];
+const __styleThis_reexport_palette = __styleThis_value_cache_ggghhhii["/packages/vite/tests/reexports-2/palette.ts"];
 let own = "white";
 const __styleThis_star_reexport_1 = __styleThis_star_namespace_0?.["secondary"] ?? __styleThis_star_namespace_1?.["secondary"];
 const __styleThis_star_reexport_0 = __styleThis_star_namespace_0?.["primary"] ?? __styleThis_star_namespace_1?.["primary"];
@@ -37,12 +37,12 @@ global.__styleThis_value_cache_ggghhhii["/packages/vite/tests/reexports-2/d.ts"]
 
 // /packages/vite/tests/reexports-2/entry.tsx: {"Object", "Record", "box", "css", "own", "palette", "primary", "scale", "secondary", "sizes", "tokens", "total"}
 "use strict";
-const sizes = __styleThis_value_cache_ggghhhii["/packages/vite/tests/reexports-2/sizes.ts"];
-const tokens = __styleThis_value_cache_ggghhhii["/packages/vite/tests/reexports-2/b.ts"]["tokens"];
-const palette = __styleThis_value_cache_ggghhhii["/packages/vite/tests/reexports-2/b.ts"]["palette"];
-const own = __styleThis_value_cache_ggghhhii["/packages/vite/tests/reexports-2/b.ts"]["own"];
-const secondary = __styleThis_value_cache_ggghhhii["/packages/vite/tests/reexports-2/b.ts"]["secondary"];
 const primary = __styleThis_value_cache_ggghhhii["/packages/vite/tests/reexports-2/b.ts"]["primary"];
+const secondary = __styleThis_value_cache_ggghhhii["/packages/vite/tests/reexports-2/b.ts"]["secondary"];
+const own = __styleThis_value_cache_ggghhhii["/packages/vite/tests/reexports-2/b.ts"]["own"];
+const palette = __styleThis_value_cache_ggghhhii["/packages/vite/tests/reexports-2/b.ts"]["palette"];
+const tokens = __styleThis_value_cache_ggghhhii["/packages/vite/tests/reexports-2/b.ts"]["tokens"];
+const sizes = __styleThis_value_cache_ggghhhii["/packages/vite/tests/reexports-2/sizes.ts"];
 let scale = 2;
 let total = (values) => Object.values(values).reduce((a, b) => a + b);
 let box = new String("box-wt6b8t");
