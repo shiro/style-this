@@ -316,7 +316,9 @@ export const style = css\`
         // losing and regaining styles
         expect(await edit(unstyled)).toBeUndefined();
         expect((await edit(styled("background-color")))?.code).toContain(`virtual:style-this:${a}.css`);
-        expect(await cssOf()).toContain("background-color: red");
+        const regained = await cssOf();
+        expect(regained).toContain("background-color: red");
+        expect(regained).not.toMatch(/(^|[^-])color: red/);
       } finally {
         await rm(dir, { recursive: true, force: true });
       }

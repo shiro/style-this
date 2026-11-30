@@ -41,7 +41,7 @@ describe("edge-cases", () => {
 
   test("edge-cases-css-escapes", async (ctx) => {
     const testDir = `${__dirname}/${ctx.task.name}`;
-    const resolver = await getResolver(testDir);
+    const resolver = await getResolver();
 
     await evaluateProgramBothModes(testDir, "entry.tsx", resolver);
   });

@@ -492,6 +492,7 @@ mod tests {
             }
             content: '/* not a comment */';
             background: url(//cdn/a/*.png);
+            background-image: url(\"a)/*.svg\");
             cursor: URL( a\\)/*.png ), auto;
         "};
         let result = parse_css(input);
@@ -502,6 +503,7 @@ mod tests {
                 "color: red".to_string(),
                 "content: '/* not a comment */'".to_string(),
                 "background: url(//cdn/a/*.png)".to_string(),
+                "background-image: url(\"a)/*.svg\")".to_string(),
                 r"cursor: URL( a\)/*.png ), auto".to_string(),
             ]
         );

@@ -58,7 +58,7 @@ export const cls = css\`
     const watched = () => [...dependencies].filter((file) => file.startsWith(dir)).sort();
     const allDependencies = ["importer.tsx", "palette.ts", "size.txt", "theme.ts"].map((name) => `${dir}/${name}`);
 
-    const transform = async (ctx = {}) => {
+    const transform = async (ctx: Parameters<typeof runLoader>[4] = {}) => {
       const { err, result } = await runLoader(transformLoader, code, filepath, {}, ctx);
       expect(err).toBeNull();
       return result!;
@@ -73,9 +73,11 @@ export const cls = css\`
     // the transform loader is done before the evaluation, the CSS loader adds the dependencies it resolves later
     let resolvePalette!: () => void;
     const paletteResolvable = new Promise<void>((resolve) => (resolvePalette = resolve));
-    const getResolve = () => (context: string, request: string, cb: Parameters<typeof resolveRequest>[2]) =>
-      request.includes("palette") ? paletteResolvable.then(() => resolveRequest(context, request, cb)) : resolveRequest(context, request, cb);
-    const cssImport = virtualImport(filepath, await transform({ getResolve }), "style-this.css");
+    const transformed = await transform({
+      getResolve: () => (context, request, cb) =>
+        request.includes("palette") ? paletteResolvable.then(() => resolveRequest(context, request, cb)) : resolveRequest(context, request, cb),
+    });
+    const cssImport = virtualImport(filepath, transformed, "style-this.css");
     const cssResult = css();
     resolvePalette();
     expect(await cssResult).toMatch(/color: red;\s+width: 1px;/);
