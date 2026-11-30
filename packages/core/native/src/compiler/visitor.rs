@@ -187,11 +187,11 @@ impl<'a, 'alloc> VisitorTransformer<'a, 'alloc> {
         flags: oxc_semantic::ScopeFlags,
     ) {
         let pos = self.tmp_program_statement_buffer.last().unwrap().len();
-        // before the walk rewrites the CSS inside
-        let right_references = utils::function_get_references(it);
 
         oxc_ast_visit::walk_mut::walk_function(self, it, flags);
 
+        // after the walk hoisted the CSS inside, the copy points to it
+        let right_references = utils::function_get_references(it, &self.replacements);
         self.include_or_defer_declaration(
             VirtualProgramInsert::FunctionDeclaration(it.clone_in(self.allocator)),
             right_references,
@@ -201,11 +201,11 @@ impl<'a, 'alloc> VisitorTransformer<'a, 'alloc> {
 
     fn visit_class_declaration(&mut self, it: &mut oxc_ast::ast::Class<'alloc>) {
         let pos = self.tmp_program_statement_buffer.last().unwrap().len();
-        // before the walk rewrites the CSS inside
-        let right_references = utils::class_get_references(it);
 
         oxc_ast_visit::walk_mut::walk_class(self, it);
 
+        // after the walk hoisted the CSS inside, the copy points to it
+        let right_references = utils::class_get_references(it, &self.replacements);
         self.include_or_defer_declaration(
             VirtualProgramInsert::ClassDeclaration(it.clone_in(self.allocator)),
             right_references,
@@ -219,7 +219,6 @@ impl<'a, 'alloc> VisitorTransformer<'a, 'alloc> {
     fn visit_named_expression(
         &mut self,
         name: &str,
-        right_references: Vec<String>,
         walk: impl FnOnce(&mut Self) -> Expression<'alloc>,
     ) {
         self.enter_scope(ScopeFlags::empty(), &Default::default());
@@ -232,6 +231,9 @@ impl<'a, 'alloc> VisitorTransformer<'a, 'alloc> {
         let expression = walk(self);
 
         if self.is_variable_referenced(name) {
+            // after the walk hoisted the CSS inside, the copy points to it
+            let right_references =
+                utils::expression_get_references(&expression, &self.replacements);
             let span = expression.span();
             let declarator =
                 ast::build_variable_declarator(self.ast_builder, span, name, expression);
@@ -247,12 +249,13 @@ impl<'a, 'alloc> VisitorTransformer<'a, 'alloc> {
     /// See `VirtualProgramInsert::TSDeclaration`.
     fn visit_ts_declaration(&mut self, it: &mut Statement<'alloc>) {
         let pos = self.tmp_program_statement_buffer.last().unwrap().len();
-        // before the walk rewrites the CSS inside
-        let right_references = utils::statement_get_references(it);
 
         oxc_ast_visit::walk_mut::walk_statement(self, it);
 
-        let declaration = it.as_declaration().unwrap().clone_in(self.allocator);
+        let declaration = it.as_declaration().unwrap();
+        // after the walk hoisted the CSS inside, the copy points to it
+        let right_references = utils::declaration_get_references(declaration, &self.replacements);
+        let declaration = declaration.clone_in(self.allocator);
         self.include_or_defer_declaration(
             VirtualProgramInsert::TSDeclaration(declaration),
             right_references,
@@ -1670,9 +1673,7 @@ impl<'a, 'alloc> VisitMut<'alloc> for VisitorTransformer<'a, 'alloc> {
             Some(id) if !self.scan_pass && it.is_expression() => id.name.to_string(),
             _ => return oxc_ast_visit::walk_mut::walk_function(self, it, flags),
         };
-        // before the walk rewrites the CSS inside
-        let right_references = utils::function_get_references(it);
-        self.visit_named_expression(&name, right_references, |this| {
+        self.visit_named_expression(&name, |this| {
             oxc_ast_visit::walk_mut::walk_function(this, it, flags);
             Expression::FunctionExpression(ArenaBox::new_in(
                 it.clone_in(this.allocator),
@@ -1686,9 +1687,7 @@ impl<'a, 'alloc> VisitMut<'alloc> for VisitorTransformer<'a, 'alloc> {
             Some(id) if !self.scan_pass && it.is_expression() => id.name.to_string(),
             _ => return oxc_ast_visit::walk_mut::walk_class(self, it),
         };
-        // before the walk rewrites the CSS inside
-        let right_references = utils::class_get_references(it);
-        self.visit_named_expression(&name, right_references, |this| {
+        self.visit_named_expression(&name, |this| {
             oxc_ast_visit::walk_mut::walk_class(this, it);
             Expression::ClassExpression(ArenaBox::new_in(
                 it.clone_in(this.allocator),
@@ -1768,11 +1767,12 @@ impl<'a, 'alloc> VisitMut<'alloc> for VisitorTransformer<'a, 'alloc> {
         };
 
         let pos = self.tmp_program_statement_buffer.last().unwrap().len();
-        // before the walk rewrites the CSS inside
-        let right_references = utils::expression_get_references(init);
 
         oxc_ast_visit::walk_mut::walk_variable_declarator(self, it);
 
+        // after the walk hoisted the CSS inside, the copy points to it
+        let init = it.init.as_ref().unwrap();
+        let right_references = utils::expression_get_references(init, &self.replacements);
         self.include_or_defer_declaration(
             VirtualProgramInsert::VariableDeclarator(it.clone_in(self.allocator), kind),
             right_references,

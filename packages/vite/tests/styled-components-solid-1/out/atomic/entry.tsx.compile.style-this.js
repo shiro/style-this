@@ -10,4 +10,4 @@ export const __styleThis_var_TemplateTag_9 = "TemplateTag-fs5q7g c-EoseN";
 export const __styleThis_var_StyleFunctions_6 = "StyleFunctions-p2r0he h-AczVO m-T6uGB p-YMlF4 w-PsM9z";
 export const __styleThis_var__GlobalBar_4 = "_GlobalBar-052fkl c-AMx_p";
 export const __styleThis_var_makeChip_2 = "makeChip-3slijs c-YHJqY";
-export const composed = "composed-96jgdy c-SoSdP"
+export const composed = "composed-96jgdy b-ZeplZ bg-Kk7Cm c-SoSdP gap-IDb8g p-Xk90A r-TbAuj"

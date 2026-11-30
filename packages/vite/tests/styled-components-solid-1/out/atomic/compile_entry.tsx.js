@@ -1,22 +1,25 @@
-// /packages/vite/tests/styled-components-solid-1/button.tsx (/packages/vite/tests/styled-components-solid-1/entry.tsx): {"Button", "__styleThis__css", "__styleThis__mergeStyles"}
+// /packages/vite/tests/styled-components-solid-1/button.tsx (/packages/vite/tests/styled-components-solid-1/entry.tsx): {"Button", "__styleThis__css"}
 "use strict";
-let { mergeStyles: __styleThis__mergeStyles } = require("/packages/core/dist/index.mjs");
 let __styleThis_var_Button_2 = new String("Button-ebwhi3");
 __styleThis_var_Button_2.css = `color: red;`;
 let Button = __styleThis_var_Button_2;
 
 global.__styleThis_value_cache_ggghhhii["/packages/vite/tests/styled-components-solid-1/button.tsx"] = {...(global.__styleThis_value_cache_ggghhhii["/packages/vite/tests/styled-components-solid-1/button.tsx"] ?? {}), Button};
 
-// /packages/vite/tests/styled-components-solid-1/entry.tsx: {"Button", "LowercaseBase", "TemplateTag", "__styleThis__css", "__styleThis__mergeStyles", "card", "composed", "css", "makeChip", "unrelated"}
+// /packages/vite/tests/styled-components-solid-1/entry.tsx: {"Button", "FancyButton", "LowercaseBase", "TemplateTag", "__styleThis__css", "composed", "css", "makeChip", "unrelated"}
 "use strict";
-var _reactJsxRuntime = require("react/jsx-runtime");
-let { mergeStyles: __styleThis__mergeStyles } = require("/packages/core/dist/index.mjs");
 const Button = __styleThis_value_cache_ggghhhii["/packages/vite/tests/styled-components-solid-1/button.tsx"]["Button"];
+let __styleThis_var_FancyButton_28 = new String("FancyButton-m74lmb");
+__styleThis_var_FancyButton_28.css = `background: none;
+  border: 1px solid blue;
+  border-radius: 2px;
+  padding: ${"var(--var1-q3ctyv)"}px;
+  gap: ${"var(--var2-pino9q)"}px;`;
+let FancyButton = __styleThis_var_FancyButton_28;
 let __styleThis_var_component_0_22 = new String("component_0-kdmfwx");
 __styleThis_var_component_0_22.css = `color: ${"var(--var1-eb8x63)"};`;
 let unrelated = new String("unrelated-ox634h");
 unrelated.css = `background: none;`;
-let card = (p) => /* @__PURE__ */ _reactJsxRuntime.jsx("div", { class: p.class });
 let __styleThis_var_LowercaseBase_14 = new String("LowercaseBase-xavwp2");
 __styleThis_var_LowercaseBase_14.css = `color: red;`;
 let LowercaseBase = __styleThis_var_LowercaseBase_14;
@@ -33,7 +36,8 @@ composed.css = `.${Button}, .${TemplateTag} {
   ${Button.css}
   ${TemplateTag.css}
   ${LowercaseBase.css}
-  ${makeChip().css}`;
+  ${makeChip().css}
+  ${FancyButton.css}`;
 let __styleThis_var__GlobalBar_4 = new String("_GlobalBar-052fkl");
 __styleThis_var__GlobalBar_4.css = `color: green;`;
 let __styleThis_var_StyleFunctions_6 = new String("StyleFunctions-p2r0he");
@@ -50,14 +54,8 @@ __styleThis_var_Link_19.css = `font-size: ${"var(--var1-8dybk9)"}px;`;
 let __styleThis_var_ui_25 = new String("ui-3k1an4");
 __styleThis_var_ui_25.css = `color: ${"var(--var1-xazw1e)"};
   `;
-let __styleThis_var_FancyButton_28 = new String("FancyButton-m74lmb");
-__styleThis_var_FancyButton_28.css = `background: none;
-  border: 1px solid blue;
-  border-radius: 2px;
-  padding: ${"var(--var1-q3ctyv)"}px;
-  gap: ${"var(--var2-pino9q)"}px;`;
 
-global.__styleThis_value_cache_ggghhhii["/packages/vite/tests/styled-components-solid-1/entry.tsx"] = {...(global.__styleThis_value_cache_ggghhhii["/packages/vite/tests/styled-components-solid-1/entry.tsx"] ?? {}), LowercaseBase,TemplateTag};return {
+global.__styleThis_value_cache_ggghhhii["/packages/vite/tests/styled-components-solid-1/entry.tsx"] = {...(global.__styleThis_value_cache_ggghhhii["/packages/vite/tests/styled-components-solid-1/entry.tsx"] ?? {}), FancyButton,LowercaseBase,TemplateTag};return {
 "__styleThis_var_FancyButton_28": __styleThis_var_FancyButton_28.css,
 "__styleThis_var_ui_25": __styleThis_var_ui_25.css,
 "__styleThis_var_component_0_22": __styleThis_var_component_0_22.css,

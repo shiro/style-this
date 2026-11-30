@@ -156,3 +156,5 @@ export const _GlobalBar = (() => {
 	__styleThis__comp.toString = () => __styleThis__class;
 	return __styleThis__comp;
 })();
+// the wrappers aren't evaluated, only their classes
+export const composed = _styleThisClasses.composed;

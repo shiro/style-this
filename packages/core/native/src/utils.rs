@@ -267,9 +267,12 @@ impl SeededRandom {
 /// Collects the references to names not declared inside the visited node. The names the node
 /// itself declares (e.g. a visited function declaration's name) count as references.
 #[derive(Default)]
-struct ExpressionCollectorVisitor {
+struct ExpressionCollectorVisitor<'r, 'alloc> {
     pub references: Vec<String>,
     scopes: Vec<CollectorScope>,
+    /// the copies don't contain the replaced expressions, what replaces them was referenced when
+    /// it was hoisted
+    replacements: Option<&'r Replacements<'alloc>>,
 }
 
 #[derive(Default)]
@@ -280,7 +283,7 @@ struct CollectorScope {
     references: Vec<String>,
 }
 
-impl ExpressionCollectorVisitor {
+impl ExpressionCollectorVisitor<'_, '_> {
     /// `var`s belong to the function, the outermost scope if the node is inside one.
     fn declare(&mut self, names: impl IntoIterator<Item = String>, var: bool) {
         let Some(last) = self.scopes.len().checked_sub(1) else {
@@ -322,7 +325,17 @@ use oxc_ast::ast::Declaration;
 use oxc_ast_visit::walk;
 use oxc_syntax::scope::{ScopeFlags, ScopeId};
 
-impl<'a> Visit<'a> for ExpressionCollectorVisitor {
+impl<'a> Visit<'a> for ExpressionCollectorVisitor<'_, '_> {
+    fn visit_expression(&mut self, it: &Expression<'a>) {
+        if self
+            .replacements
+            .is_some_and(|replacements| replacements.expressions.contains_key(&it.span()))
+        {
+            return;
+        }
+        walk::walk_expression(self, it);
+    }
+
     fn enter_scope(&mut self, flags: ScopeFlags, _scope_id: &std::cell::Cell<Option<ScopeId>>) {
         self.scopes.push(CollectorScope {
             is_var: flags.is_var(),
@@ -480,24 +493,52 @@ pub fn statement_get_references<'a>(statement: &Statement<'a>) -> Vec<String> {
     visitor.references
 }
 
-pub fn expression_get_references<'a>(expression: &Expression<'a>) -> Vec<String> {
+/// The references of the copies of a walked declaration, i.e. without the replaced expressions.
+pub fn declaration_get_references<'a>(
+    declaration: &Declaration<'a>,
+    replacements: &Replacements,
+) -> Vec<String> {
     let mut visitor = ExpressionCollectorVisitor {
+        replacements: Some(replacements),
+        ..Default::default()
+    };
+    visitor.visit_declaration(declaration);
+    visitor.references
+}
+
+/// See `declaration_get_references`.
+pub fn expression_get_references<'a>(
+    expression: &Expression<'a>,
+    replacements: &Replacements,
+) -> Vec<String> {
+    let mut visitor = ExpressionCollectorVisitor {
+        replacements: Some(replacements),
         ..Default::default()
     };
     visitor.visit_expression(expression);
     visitor.references
 }
 
-pub fn function_get_references<'a>(function: &oxc_ast::ast::Function<'a>) -> Vec<String> {
+/// See `declaration_get_references`.
+pub fn function_get_references<'a>(
+    function: &oxc_ast::ast::Function<'a>,
+    replacements: &Replacements,
+) -> Vec<String> {
     let mut visitor = ExpressionCollectorVisitor {
+        replacements: Some(replacements),
         ..Default::default()
     };
     visitor.visit_function(function, ScopeFlags::Function);
     visitor.references
 }
 
-pub fn class_get_references<'a>(class: &oxc_ast::ast::Class<'a>) -> Vec<String> {
+/// See `declaration_get_references`.
+pub fn class_get_references<'a>(
+    class: &oxc_ast::ast::Class<'a>,
+    replacements: &Replacements,
+) -> Vec<String> {
     let mut visitor = ExpressionCollectorVisitor {
+        replacements: Some(replacements),
         ..Default::default()
     };
     visitor.visit_class(class);
@@ -687,7 +728,8 @@ pub fn escape_raw_quasis<'alloc>(
 /// What the copies of declarations get rewritten to, keyed by the span of the original node.
 #[derive(Default)]
 pub struct Replacements<'alloc> {
-    /// e.g. a `css` template becomes the variable it's hoisted to
+    /// e.g. a `css` template becomes the variable it's hoisted to, so does the wrapper of a
+    /// styled component, it has the span of its template
     pub expressions: HashMap<Span, Expression<'alloc>>,
     /// a nested declaration included on its own becomes a variable pointing to it, so the
     /// enclosing one doesn't evaluate it a second time, e.g. a namespace inside a namespace

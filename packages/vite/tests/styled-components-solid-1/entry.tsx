@@ -81,4 +81,5 @@ export const composed = css`
   ${TemplateTag.css}
   ${LowercaseBase.css}
   ${makeChip().css}
+  ${FancyButton.css}
 `;

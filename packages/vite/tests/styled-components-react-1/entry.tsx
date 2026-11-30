@@ -66,3 +66,9 @@ export const StyleFunctions = styled.div<{ size: number }>`
 export const _GlobalBar = styled.div`
   color: green;
 `;
+
+// the wrappers aren't evaluated, only their classes
+export const composed = css`
+  ${FancyButton.css}
+  ${LowercaseBase.css}
+`;
