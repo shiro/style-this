@@ -5,6 +5,7 @@ use super::error::TransformError;
 use super::transformer::{Transformer, VirtualImport};
 use super::types::CssVariableIdentifier;
 use super::visitor::VisitorTransformer;
+use crate::ast;
 use crate::compiler::atomic::{add_atomic, dedupe_atomic_declarations, rewrite_merge_styles_imports};
 use crate::error_mapping;
 use crate::library_references::{LibraryExport, LibraryReferences};
@@ -16,16 +17,15 @@ use crate::LIBRARY_CORE_IMPORT_NAME;
 use indoc::formatdoc;
 use oxc_allocator::{Allocator, ArenaVec, CloneIn, GetAllocator};
 use oxc_ast::ast::{
-    BindingIdentifier, BindingPattern, BindingProperty, Expression, Ident, ImportDeclaration,
-    ImportDeclarationSpecifier, ImportOrExportKind, Program, PropertyKey,
-    Statement, Str, StringLiteral, VariableDeclarationKind, VariableDeclarator,
+    BindingIdentifier, Ident, ImportDeclaration, ImportDeclarationSpecifier, ImportOrExportKind,
+    Program, Statement, Str, StringLiteral, VariableDeclarationKind,
 };
 use oxc_ast::builder::AstBuilder;
 use oxc_ast_visit::VisitMut;
 use oxc_codegen::{Codegen, CodegenOptions};
 use oxc_parser::{ParseOptions, Parser};
 use oxc_sourcemap::ConcatSourceMapBuilder;
-use oxc_span::SourceType;
+use oxc_span::{GetSpan, SourceType};
 use oxc_syntax::identifier::is_identifier_name;
 use oxc_syntax::keyword::is_reserved_keyword_or_global_object;
 use std::collections::{BTreeSet, HashMap, HashSet};
@@ -111,7 +111,7 @@ fn codegen_transform_result(program: &Program, program_filepath: &str) -> JsValu
 }
 
 /// Helper to get the local name from any import specifier type
-fn get_import_local_name<'a>(specifier: &'a ImportDeclarationSpecifier<'a>) -> &'a str {
+pub(crate) fn get_import_local_name<'a>(specifier: &'a ImportDeclarationSpecifier<'a>) -> &'a str {
     match specifier {
         ImportDeclarationSpecifier::ImportSpecifier(import) => import.local.name.as_str(),
         ImportDeclarationSpecifier::ImportDefaultSpecifier(import) => import.local.name.as_str(),
@@ -132,12 +132,27 @@ fn is_import_ignored(
         return true;
     }
 
-    let imported_name = match specifier {
-        ImportDeclarationSpecifier::ImportSpecifier(import) => import.imported.name(),
-        ImportDeclarationSpecifier::ImportDefaultSpecifier(_) => DEFAULT_EXPORT.into(),
-        ImportDeclarationSpecifier::ImportNamespaceSpecifier(_) => return false,
+    let Some(imported_name) = get_import_export_name(specifier) else {
+        return false;
     };
-    ignored_list.iter().any(|name| name == imported_name.as_str())
+    ignored_list.iter().any(|name| name == imported_name)
+}
+
+/// The name the imported value is cached under, `DEFAULT_EXPORT` for the default export, `None`
+/// for namespace imports.
+pub(crate) fn get_import_export_name<'a>(
+    specifier: &'a ImportDeclarationSpecifier<'a>,
+) -> Option<&'a str> {
+    match specifier {
+        ImportDeclarationSpecifier::ImportSpecifier(import) => {
+            match import.imported.name().as_str() {
+                "default" => Some(DEFAULT_EXPORT),
+                name => Some(name),
+            }
+        }
+        ImportDeclarationSpecifier::ImportDefaultSpecifier(_) => Some(DEFAULT_EXPORT),
+        ImportDeclarationSpecifier::ImportNamespaceSpecifier(_) => None,
+    }
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -270,162 +285,29 @@ fn evaluate_dependencies<'alloc>(
                         continue;
                     }
 
-                    let (local_name, remote_name, span) =
-                        match specifier {
-                            oxc_ast::ast::ImportDeclarationSpecifier::ImportSpecifier(
-                                import_specifier,
-                            ) => {
-                                let local_name = import_specifier.local.name.to_string();
-                                if !referenced_idents.contains(&local_name) {
-                                    continue;
-                                }
+                    let local_name = get_import_local_name(specifier);
+                    if !referenced_idents.contains(local_name) {
+                        continue;
+                    }
+                    let span = specifier.span();
 
-                                let remote_name = import_specifier.imported.name().to_string();
-                                let span = import_specifier.span;
+                    let remote_name = get_import_export_name(specifier);
 
-                                // node_modules imports
-                                if code.is_empty() {
-                                    let left = BindingPattern::new_object_pattern(
-                                        span,
-                                        [BindingProperty::new(
-                                            span,
-                                            PropertyKey::new_static_identifier(
-                                                span,
-                                                Ident::from_str_in(&remote_name, ast_builder),
-                                                ast_builder,
-                                            ),
-                                            BindingPattern::new_binding_identifier(
-                                                span,
-                                                Ident::from_str_in(&local_name, ast_builder),
-                                                ast_builder,
-                                            ),
-                                            true,
-                                            ast_builder,
-                                        )],
-                                        None,
-                                        ast_builder,
-                                    );
-                                    statements.push(
-                                        if transformer.use_require {
-                                            utils::make_require(
-                                                ast_builder,
-                                                left,
-                                                &remote_filepath,
-                                                span,
-                                            )
-                                        } else {
-                                            utils::make_dynamic_import(
-                                                ast_builder,
-                                                left,
-                                                &remote_filepath,
-                                                span,
-                                            )
-                                        },
-                                    );
-                                    continue;
-                                }
-
-                                (local_name, Some(remote_name), import_specifier.span)
-                            }
-                            oxc_ast::ast::ImportDeclarationSpecifier::ImportDefaultSpecifier(
-                                import_default_specifier,
-                            ) => {
-                                let local_name = import_default_specifier.local.name.to_string();
-                                if !referenced_idents.contains(&local_name) {
-                                    continue;
-                                }
-
-                                let span = import_default_specifier.span;
-
-                                // node_modules imports
-                                if code.is_empty() {
-                                    let left = BindingPattern::new_object_pattern(
-                                        span,
-                                        [BindingProperty::new(
-                                            span,
-                                            PropertyKey::new_static_identifier(
-                                                span,
-                                                Ident::from_str_in("default", ast_builder),
-                                                ast_builder,
-                                            ),
-                                            BindingPattern::new_binding_identifier(
-                                                span,
-                                                Ident::from_str_in(&local_name, ast_builder),
-                                                ast_builder,
-                                            ),
-                                            true,
-                                            ast_builder,
-                                        )],
-                                        None,
-                                        ast_builder,
-                                    );
-                                    statements.push(
-                                        if transformer.use_require {
-                                            utils::make_require(
-                                                ast_builder,
-                                                left,
-                                                &remote_filepath,
-                                                span,
-                                            )
-                                        } else {
-                                            utils::make_dynamic_import(
-                                                ast_builder,
-                                                left,
-                                                &remote_filepath,
-                                                span,
-                                            )
-                                        },
-                                    );
-                                    continue;
-                                }
-
-                                (
-                                    local_name,
-                                    Some(DEFAULT_EXPORT.to_string()),
-                                    import_default_specifier.span,
-                                )
-                            }
-                            oxc_ast::ast::ImportDeclarationSpecifier::ImportNamespaceSpecifier(
-                                import,
-                            ) => {
-                                let namespace_name = import.local.name.to_string();
-
-                                if !referenced_idents.contains(&namespace_name) {
-                                    continue;
-                                }
-
-                                let span = import.span;
-
-                                // node_modules imports
-                                if code.is_empty() {
-                                    let left = BindingPattern::new_binding_identifier(
-                                        span,
-                                        Ident::from_str_in(&namespace_name, ast_builder),
-                                        ast_builder,
-                                    );
-                                    statements.push(
-                                        if transformer.use_require {
-                                            utils::make_require(
-                                                ast_builder,
-                                                left,
-                                                &remote_filepath,
-                                                span,
-                                            )
-                                        } else {
-                                            utils::make_dynamic_import(
-                                                ast_builder,
-                                                left,
-                                                &remote_filepath,
-                                                span,
-                                            )
-                                        },
-                                    );
-                                    continue;
-                                }
-
-                                (namespace_name, None, import.span)
-                            }
-                        };
+                    // node_modules imports
+                    if code.is_empty() {
+                        // `require()`/`import()` name the default export `default`
+                        let node_module_name = remote_name
+                            .map(|name| if name == DEFAULT_EXPORT { "default" } else { name });
+                        statements.push(utils::make_node_module_import(
+                            ast_builder,
+                            transformer.use_require,
+                            local_name,
+                            node_module_name,
+                            &remote_filepath,
+                            span,
+                        ));
+                        continue;
+                    }
 
                     let cache_ref = &transformer.value_cache_ref;
                     let module_source = if import_chain.contains(&remote_filepath) {
@@ -441,55 +323,29 @@ fn evaluate_dependencies<'alloc>(
                     } else {
                         format!("{cache_ref}[{}]", JsString(&remote_filepath))
                     };
-                    let cache_source = if let Some(remote_name) = &remote_name {
-                        format!("{module_source}[{}]", JsString(remote_name))
-                    } else {
-                        module_source
+                    let cache_source = match remote_name {
+                        Some(remote_name) => format!("{module_source}[{}]", JsString(remote_name)),
+                        None => module_source,
                     };
 
                     // add new variable declaration to our tmp program
-                    let variable_declaration = Statement::new_variable_declaration(
+                    statements.push(ast::build_variable_declaration_ident(
+                        ast_builder,
                         span,
                         VariableDeclarationKind::Const,
-                        [VariableDeclarator::new(
-                            span,
-                            BindingPattern::new_binding_identifier(
-                                span,
-                                Ident::from_str_in(&local_name, ast_builder),
-                                ast_builder,
-                            ),
-                            None,
-                            Some(Expression::new_identifier(
-                                span,
-                                Ident::from_str_in(&cache_source, ast_builder),
-                                ast_builder,
-                            )),
-                            false,
-                            ast_builder,
-                        )],
-                        false,
-                        ast_builder,
-                    );
-                    statements.push(variable_declaration);
-                    
+                        local_name,
+                        &cache_source,
+                    ));
+
                     // Track this import dependency
-                    let var_name_for_tracking = if let Some(ref remote_name) = remote_name {
-                        remote_name.as_str()
-                    } else {
-                        STAR_IMPORT
-                    };
-                    
-                    transformer.cache_registry
-                        .dependency_tracker()
-                        .borrow()
-                        .register_import(
-                            &remote_filepath,
-                            var_name_for_tracking,
-                            &program_filepath,
-                        );
-                    
+                    transformer.cache_registry.dependency_tracker().borrow().register_import(
+                        &remote_filepath,
+                        remote_name.unwrap_or(STAR_IMPORT),
+                        &program_filepath,
+                    );
+
                     if let Some(remote_name) = remote_name {
-                        remote_referenced_idents.insert(remote_name);
+                        remote_referenced_idents.insert(remote_name.to_string());
                     }
                 }
 
@@ -584,21 +440,13 @@ pub(crate) fn program_imports<'a, 'alloc>(
                             ),
                             ast_builder,
                         );
-                        if specifier.local.name() == "default" {
-                            ImportDeclarationSpecifier::new_import_default_specifier(
-                                span,
-                                local,
-                                ast_builder,
-                            )
-                        } else {
-                            ImportDeclarationSpecifier::new_import_specifier(
-                                span,
-                                specifier.local.clone_in(ast_builder.allocator()),
-                                local,
-                                specifier.export_kind,
-                                ast_builder,
-                            )
-                        }
+                        ImportDeclarationSpecifier::new_import_specifier(
+                            span,
+                            specifier.local.clone_in(ast_builder.allocator()),
+                            local,
+                            specifier.export_kind,
+                            ast_builder,
+                        )
                     }),
                     ast_builder,
                 );

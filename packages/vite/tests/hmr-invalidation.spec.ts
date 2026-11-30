@@ -108,9 +108,9 @@ export const Header = css\`
   }
 \`;
 `,
-  "p.ts": `export const width = "1px";\n`,
+  "p.ts": `export default "1px";\n`,
   "q.ts": `export const style = "solid";\n`,
-  "pq.ts": `import { width } from "./p";
+  "pq.ts": `import { default as width } from "./p";
 import { style } from "./q";
 
 export const border = \`\${width} \${style}\`;
@@ -329,6 +329,7 @@ describe.each([false, true])("HMR invalidation (atomic: %s)", (atomic) => {
   });
 
   test("exports depending on multiple files are invalidated by each of them", async () => {
+    // `pq.ts` imports the default export of `p.ts` as `{ default as width }`
     expect(await edit("p.ts", (code) => code.replace("1px", "2px"))).toEqual(["p.ts", "pq.ts", "w.tsx"]);
     expect(await edit("q.ts", (code) => code.replace("solid", "dashed"))).toEqual(["pq.ts", "q.ts", "w.tsx"]);
 

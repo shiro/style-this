@@ -1,6 +1,7 @@
 use crate::*;
 use oxc_allocator::GetAllocator;
-use oxc_ast::ast::{Argument, BindingPattern};
+use oxc_ast::ast::{Argument, BindingPattern, BindingProperty};
+use oxc_syntax::identifier::is_identifier_name;
 
 pub fn set_panic_hook() {
     // When the `console_error_panic_hook` feature is enabled, we can call the
@@ -556,72 +557,81 @@ pub fn transpile_ts_to_js<'a>(allocator: &'a Allocator, program: &mut Program<'a
     t.build_with_scoping(scoping, program);
 }
 
-pub fn make_require<'a>(
+/// `let { remote_name: local_name } = require(source)` or `await import(source)`, binds the whole
+/// module if `remote_name` is `None`.
+pub fn make_node_module_import<'a>(
     ast_builder: &AstBuilder<'a>,
-    binding_pattern: BindingPattern<'a>,
+    use_require: bool,
+    local_name: &str,
+    remote_name: Option<&str>,
     source: &str,
     span: Span,
 ) -> Statement<'a> {
-    Statement::new_variable_declaration(
+    let local = BindingPattern::new_binding_identifier(
         span,
-        VariableDeclarationKind::Let,
-        [VariableDeclarator::new(
-            span,
-            binding_pattern,
-            None,
-            Some(Expression::new_call_expression(
-                span,
-                Expression::new_identifier(span, "require", ast_builder),
-                None,
-                [Argument::new_string_literal(
-                    span,
-                    Str::from_str_in(source, ast_builder),
-                    None,
-                    ast_builder,
-                )],
-                false,
-                ast_builder,
-            )),
-            false,
-            ast_builder,
-        )],
-        false,
+        Ident::from_str_in(local_name, ast_builder),
         ast_builder,
-    )
-}
-
-pub fn make_dynamic_import<'a>(
-    ast_builder: &AstBuilder<'a>,
-    binding_pattern: BindingPattern<'a>,
-    source: &str,
-    span: Span,
-) -> Statement<'a> {
-    Statement::new_variable_declaration(
-        span,
-        VariableDeclarationKind::Let,
-        [VariableDeclarator::new(
+    );
+    let binding_pattern = match remote_name {
+        Some(remote_name) => BindingPattern::new_object_pattern(
             span,
-            binding_pattern,
-            None,
-            Some(Expression::new_await_expression(
+            [BindingProperty::new(
                 span,
-                Expression::new_import_expression(
-                    span,
-                    Expression::new_string_literal(
+                // e.g. `import { "a-b" as c }`
+                if is_identifier_name(remote_name) {
+                    PropertyKey::new_static_identifier(
                         span,
-                        Str::from_str_in(source, ast_builder),
+                        Ident::from_str_in(remote_name, ast_builder),
+                        ast_builder,
+                    )
+                } else {
+                    PropertyKey::new_static_string_literal(
+                        span,
+                        Str::from_str_in(remote_name, ast_builder),
                         None,
                         ast_builder,
-                    ),
-                    None,
-                    None,
-                    ast_builder,
-                ),
+                    )
+                },
+                local,
+                remote_name == local_name,
                 ast_builder,
-            )),
+            )],
+            None,
+            ast_builder,
+        ),
+        None => local,
+    };
+    let module = if use_require {
+        Expression::new_call_expression(
+            span,
+            Expression::new_identifier(span, "require", ast_builder),
+            None,
+            [Argument::new_string_literal(
+                span,
+                Str::from_str_in(source, ast_builder),
+                None,
+                ast_builder,
+            )],
             false,
             ast_builder,
-        )],
+        )
+    } else {
+        Expression::new_await_expression(
+            span,
+            Expression::new_import_expression(
+                span,
+                ast::build_string(ast_builder, span, source),
+                None,
+                None,
+                ast_builder,
+            ),
+            ast_builder,
+        )
+    };
+    Statement::new_variable_declaration(
+        span,
+        VariableDeclarationKind::Let,
+        [ast::build_variable_declarator_pattern(ast_builder, span, binding_pattern, module)],
         false,
         ast_builder,
     )
@@ -969,6 +979,30 @@ mod tests {
                 format!("{PREFIX}_reexport_default"),
             ]
         );
+    }
+
+    #[test]
+    fn node_module_imports() {
+        let allocator = Allocator::default();
+        let ast_builder = AstBuilder::new(&allocator);
+        let import = |use_require, remote_name| {
+            let source_type = oxc_span::SourceType::mjs();
+            let mut program = Parser::new(&allocator, "", source_type).parse().program;
+            program.body.push(make_node_module_import(
+                &ast_builder,
+                use_require,
+                "b",
+                remote_name,
+                "lib",
+                Span::default(),
+            ));
+            oxc_codegen::Codegen::new().build(&program).code
+        };
+        assert_eq!(import(true, Some("b")), "let { b } = require(\"lib\");\n");
+        assert_eq!(import(true, Some("a")), "let { a: b } = require(\"lib\");\n");
+        assert_eq!(import(true, Some("a-b")), "let { \"a-b\": b } = require(\"lib\");\n");
+        assert_eq!(import(false, Some("default")), "let { default: b } = await import(\"lib\");\n");
+        assert_eq!(import(false, None), "let b = await import(\"lib\");\n");
     }
 
     #[test]

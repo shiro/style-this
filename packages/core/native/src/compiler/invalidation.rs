@@ -4,8 +4,10 @@
 //! needed to evaluate it (its slice) and the imports that slice reads. Exports are considered
 //! changed if their slice or its imports differ, or if one of the imported values changed.
 
-use super::dependency_tracker::{DEFAULT_EXPORT, STAR_IMPORT};
-use super::evaluator::{program_imports, slice_program};
+use super::dependency_tracker::STAR_IMPORT;
+use super::evaluator::{
+    get_import_export_name, get_import_local_name, program_imports, slice_program,
+};
 use super::transformer::Transformer;
 use crate::utils::{
     binding_pattern_get_idents, statement_get_references, transformed_source_type,
@@ -13,7 +15,7 @@ use crate::utils::{
 };
 use js_sys::Array;
 use oxc_allocator::{Allocator, CloneIn};
-use oxc_ast::ast::{Expression, ImportDeclarationSpecifier, Program, Statement};
+use oxc_ast::ast::{Expression, Program, Statement};
 use oxc_ast::builder::AstBuilder;
 use oxc_codegen::Codegen;
 use oxc_parser::{ParseOptions, Parser};
@@ -149,19 +151,9 @@ fn slice_export<'alloc>(
             continue;
         };
         for specifier in specifiers {
-            let (local, imported) = match specifier {
-                ImportDeclarationSpecifier::ImportSpecifier(spec) => {
-                    (spec.local.name.as_str(), spec.imported.to_string())
-                }
-                ImportDeclarationSpecifier::ImportDefaultSpecifier(spec) => {
-                    (spec.local.name.as_str(), DEFAULT_EXPORT.to_string())
-                }
-                ImportDeclarationSpecifier::ImportNamespaceSpecifier(spec) => {
-                    (spec.local.name.as_str(), STAR_IMPORT.to_string())
-                }
-            };
-            if references.contains(local) {
-                imports.insert((import.source.value.display().to_string(), imported));
+            if references.contains(get_import_local_name(specifier)) {
+                let imported = get_import_export_name(specifier).unwrap_or(STAR_IMPORT);
+                imports.insert((import.source.value.display().to_string(), imported.to_string()));
             }
         }
     }

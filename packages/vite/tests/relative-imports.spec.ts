@@ -22,4 +22,5 @@ test("relative imports resolve against the importing file", async () => {
   const buttonCss = await cssOf("nested/button.tsx");
   expect(buttonCss).toContain("color: blue;");
   expect(buttonCss).toContain("background: red;");
+  expect(buttonCss).toContain("outline-color: green;");
 });
