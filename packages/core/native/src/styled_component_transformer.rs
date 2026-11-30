@@ -4,12 +4,12 @@ use oxc_ast::ast::{
     Argument, ArrowFunctionBody, AssignmentOperator, AssignmentTarget, BindingPattern,
     FormalParameterKind, FormalParameters, IdentifierName, JSXAttributeItem, JSXAttributeName,
     JSXAttributeValue, JSXElement, JSXElementName, JSXIdentifier, JSXMemberExpression,
-    JSXMemberExpressionObject, JSXOpeningElement, LogicalOperator, ObjectPropertyKind,
+    JSXMemberExpressionObject, JSXOpeningElement, ObjectPropertyKind,
     PropertyKey, PropertyKind, StaticMemberExpression,
 };
 
 pub const MERGE_STYLES_LOCAL_NAME: &str = "__styleThis__mergeStyles";
-pub const MERGE_INLINE_STYLES_LOCAL_NAME: &str = "__styleThis__mergeInlineStyles";
+const MERGE_INLINE_STYLES_LOCAL_NAME: &str = "__styleThis__mergeInlineStyles";
 
 // locals of the generated wrapper, prefixed so they don't shadow user variables referenced by
 // captured style functions (e.g. `${() => props.color}` with a module-level `props`)
@@ -26,20 +26,6 @@ pub const CSS_TAG_LOCAL_NAME: &str = "__styleThis__css";
 /// Span of a generated `let __styleThis__class = __styleThis__css\`...\`` template -> name the compiler uses
 /// for its class name and atomic export key (e.g. `Button` for `const Button = styled.button`).
 pub type ClassDisplayNames = HashMap<oxc_span::Span, String>;
-
-/// Inserts `import { mergeStyles as __styleThis__mergeStyles } from "@style-this/core"` after the last import.
-pub fn insert_merge_styles_import<'alloc>(
-    ast_builder: &AstBuilder<'alloc>,
-    program: &mut Program<'alloc>,
-) {
-    insert_named_import(
-        ast_builder,
-        program,
-        "mergeStyles",
-        MERGE_STYLES_LOCAL_NAME,
-        LIBRARY_CORE_IMPORT_NAME,
-    );
-}
 
 /// Inserts `import { imported as local } from "source"` after the last import.
 pub fn insert_named_import<'alloc>(
@@ -116,6 +102,7 @@ pub struct StyledComponentTransformer<'a, 'alloc> {
     anonymous_component_name_counter: usize,
     filepath: String,
     pub component_counter: usize,
+    uses_merge_inline_styles: bool,
     class_prop_name: &'static str,
     pub class_display_names: ClassDisplayNames,
 }
@@ -139,8 +126,26 @@ impl<'a, 'alloc> StyledComponentTransformer<'a, 'alloc> {
             current_statement_index: 0,
             anonymous_component_name_counter: 0,
             component_counter: 0,
+            uses_merge_inline_styles: false,
             class_prop_name,
             class_display_names: Default::default(),
+        }
+    }
+
+    /// Imports the `@style-this/core` runtime helpers used by the generated components.
+    pub fn insert_core_imports(&self, program: &mut Program<'alloc>) {
+        if self.component_counter == 0 || self.skip_jsx {
+            return;
+        }
+        insert_named_import(self.ast_builder, program, "mergeStyles", MERGE_STYLES_LOCAL_NAME, LIBRARY_CORE_IMPORT_NAME);
+        if self.uses_merge_inline_styles {
+            insert_named_import(
+                self.ast_builder,
+                program,
+                "mergeInlineStyles",
+                MERGE_INLINE_STYLES_LOCAL_NAME,
+                LIBRARY_CORE_IMPORT_NAME,
+            );
         }
     }
 
@@ -286,66 +291,39 @@ impl<'a, 'alloc> StyledComponentTransformer<'a, 'alloc> {
             .collect()
     }
 
-    /// Builds the `style` attribute merging the CSS variables with `props.style`, either as
-    /// `{...vars, ...props.style ?? {}}` or, when `props.style` may be a string (Solid), as
-    /// `__styleThis__mergeInlineStyles({...vars}, props.style)`.
+    /// Builds `style={__styleThis__mergeInlineStyles({...vars}, props.style)}`, placed after the
+    /// props spread so it also replaces the parent's `style`.
     pub fn build_style_attribute(
-        &self,
+        &mut self,
         span: oxc_span::Span,
         style_properties: Vec<oxc_ast::ast::ObjectPropertyKind<'alloc>>,
-        use_merge_inline_styles: bool,
     ) -> Option<JSXAttributeItem<'alloc>> {
         if style_properties.is_empty() {
             return None;
         }
+        self.uses_merge_inline_styles = true;
 
-        let props_style = Expression::new_static_member_expression(
+        let style_expression = JSXExpression::new_call_expression(
             span,
-            Expression::new_identifier(span, PROPS_LOCAL_NAME, self.ast_builder),
-            IdentifierName::new(span, "style", self.ast_builder),
+            Expression::new_identifier(span, MERGE_INLINE_STYLES_LOCAL_NAME, self.ast_builder),
+            None,
+            [
+                Argument::new_object_expression(
+                    span,
+                    ArenaVec::from_iter_in(style_properties, self.ast_builder),
+                    self.ast_builder,
+                ),
+                Argument::new_static_member_expression(
+                    span,
+                    Expression::new_identifier(span, PROPS_LOCAL_NAME, self.ast_builder),
+                    IdentifierName::new(span, "style", self.ast_builder),
+                    false,
+                    self.ast_builder,
+                ),
+            ],
             false,
             self.ast_builder,
         );
-
-        let style_expression = if use_merge_inline_styles {
-            JSXExpression::new_call_expression(
-                span,
-                Expression::new_identifier(span, MERGE_INLINE_STYLES_LOCAL_NAME, self.ast_builder),
-                None,
-                [
-                    Argument::new_object_expression(
-                        span,
-                        ArenaVec::from_iter_in(style_properties, self.ast_builder),
-                        self.ast_builder,
-                    ),
-                    props_style.into(),
-                ],
-                false,
-                self.ast_builder,
-            )
-        } else {
-            let mut all_style_properties = style_properties;
-            all_style_properties.push(ObjectPropertyKind::new_spread_property(
-                span,
-                Expression::new_logical_expression(
-                    span,
-                    props_style,
-                    LogicalOperator::Coalesce,
-                    Expression::new_object_expression(
-                        span,
-                        ArenaVec::new_in(self.ast_builder),
-                        self.ast_builder,
-                    ),
-                    self.ast_builder,
-                ),
-                self.ast_builder,
-            ));
-            JSXExpression::new_object_expression(
-                span,
-                ArenaVec::from_iter_in(all_style_properties, self.ast_builder),
-                self.ast_builder,
-            )
-        };
 
         Some(JSXAttributeItem::new_attribute(
             span,

@@ -2,7 +2,6 @@
 import { styled } from "@style-this/solid";
 import { css } from "@style-this/core";
 import { joinStyles as __styleThis__mergeStyles } from "@style-this/core";
-import { splitProps as __styleThis__splitProps } from "solid-js";
 import "virtual:style-this:/entry.tsx.css";
 export const Base = (() => {
 	let __styleThis__class = "Base-fw9e3s";

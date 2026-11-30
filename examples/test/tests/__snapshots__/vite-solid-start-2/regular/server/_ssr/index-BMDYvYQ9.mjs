@@ -1,5 +1,5 @@
 import { D as createSignal, L as splitProps, a as escape, d as ssrAttribute, f as ssrElement, j as mergeProps, p as ssrHydrationKey, u as ssr, x as createComponent } from "../_libs/solid-js.mjs";
-//#region node_modules/.nitro/vite/services/ssr/_build/assets/index-nF-Q9RLQ.js
+//#region node_modules/.nitro/vite/services/ssr/_build/assets/index-BMDYvYQ9.js
 var atomicPrefixes_default = {
 	margin: "m",
 	"margin-top": "mt",
@@ -358,7 +358,7 @@ var _tmpl$$1 = [
 var FancyButton = (() => {
 	let __styleThis__class = "FancyButton-diz892";
 	let __styleThis__comp = (__styleThis__props) => {
-		const [, __styleThis__rest] = splitProps(__styleThis__props, ["styleProps", "style"]);
+		const [, __styleThis__rest] = splitProps(__styleThis__props, ["styleProps"]);
 		return ssrElement("button", mergeProps(__styleThis__rest, {
 			get ["class"]() {
 				return joinStyles(__styleThis__class, __styleThis__props.class);

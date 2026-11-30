@@ -120,7 +120,7 @@ var clientViteManifest = {
 		"name": "web"
 	},
 	"src/entry-client.tsx": {
-		"file": "_build/assets/entry-client-Ds1sE4ft.js",
+		"file": "_build/assets/entry-client-B-tMvcu3.js",
 		"name": "entry-client",
 		"src": "src/entry-client.tsx",
 		"isEntry": true,
@@ -155,7 +155,7 @@ var clientViteManifest = {
 		"imports": ["_web-lT-EAg3V.js", "_dist-CPkBsN0R.js"]
 	},
 	"src/routes/index.tsx?pick=default&pick=$css&lang.tsx": {
-		"file": "_build/assets/index-Dg9DMvg2.js",
+		"file": "_build/assets/index-BxrF_fAC.js",
 		"name": "index",
 		"src": "src/routes/index.tsx?pick=default&pick=$css&lang.tsx",
 		"isEntry": true,
@@ -1009,8 +1009,8 @@ var solid_start_routes_default = [
 		"page": true,
 		"$component": {
 			"src": "src/routes/index.tsx?pick=default&pick=$css&lang.tsx",
-			"build": () => import("./index-eTh8BzNb.mjs"),
-			"import": () => import("./index-eTh8BzNb.mjs")
+			"build": () => import("./index-_gu1L-Yp.mjs"),
+			"import": () => import("./index-_gu1L-Yp.mjs")
 		},
 		"path": "/"
 	}

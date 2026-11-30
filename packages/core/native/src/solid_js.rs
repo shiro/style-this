@@ -9,7 +9,7 @@ const SPLIT_PROPS_LOCAL_NAME: &str = "__styleThis__splitProps";
 
 struct SolidStyledComponentTransformer<'a, 'alloc> {
     base: StyledComponentTransformer<'a, 'alloc>,
-    uses_merge_inline_styles: bool,
+    uses_split_props: bool,
 }
 
 impl<'a, 'alloc> SolidStyledComponentTransformer<'a, 'alloc> {
@@ -21,7 +21,7 @@ impl<'a, 'alloc> SolidStyledComponentTransformer<'a, 'alloc> {
     ) -> Self {
         Self {
             base: StyledComponentTransformer::new(ast_builder, references, LibraryExport::SolidStyled, skip_jsx, filepath, "class"),
-            uses_merge_inline_styles: false,
+            uses_split_props: false,
         }
     }
 
@@ -57,12 +57,12 @@ impl<'a, 'alloc> SolidStyledComponentTransformer<'a, 'alloc> {
         
         let style_properties = self.base.build_style_properties(span, &captured_expressions);
         // Solid's `style` prop may be a string, so it can't be spread
-        let style_attribute = self.base.build_style_attribute(span, style_properties, true);
-        self.uses_merge_inline_styles |= style_attribute.is_some();
+        let style_attribute = self.base.build_style_attribute(span, style_properties);
 
-        // For Solid, we need to use splitProps to filter out styleProps and style
-        // BUT only if we're extending an HTML element, not a custom component
+        // filter out styleProps when extending an HTML element, `style` is overridden by the
+        // style attribute
         let should_filter_props = !is_extending_custom_component && !captured_expressions.is_empty();
+        self.uses_split_props |= should_filter_props;
         let ast_builder = self.base.ast_builder;
         let split_props_statement = if should_filter_props {
             Some(Statement::new_variable_declaration(
@@ -92,14 +92,12 @@ impl<'a, 'alloc> SolidStyledComponentTransformer<'a, 'alloc> {
                             Argument::new_identifier(span, PROPS_LOCAL_NAME, ast_builder),
                             Argument::new_array_expression(
                                 span,
-                                ["styleProps", "style"].map(|name| {
-                                    ArrayExpressionElement::new_string_literal(
-                                        span,
-                                        name,
-                                        None,
-                                        ast_builder,
-                                    )
-                                }),
+                                [ArrayExpressionElement::new_string_literal(
+                                    span,
+                                    "styleProps",
+                                    None,
+                                    ast_builder,
+                                )],
                                 ast_builder,
                             ),
                         ],
@@ -239,22 +237,8 @@ pub fn solid_js_prepass<'alloc>(
     transformer.visit_program(program);
     class_display_names.extend(std::mem::take(&mut transformer.base.class_display_names));
 
-    if transformer.base.component_counter > 0 && !transformer.base.skip_jsx {
-        insert_merge_styles_import(ast_builder, program);
-    }
-
-    if transformer.uses_merge_inline_styles {
-        insert_named_import(
-            ast_builder,
-            program,
-            "mergeInlineStyles",
-            MERGE_INLINE_STYLES_LOCAL_NAME,
-            LIBRARY_CORE_IMPORT_NAME,
-        );
-    }
-
-    // Add import for splitProps if we generated any styled components with captured expressions
-    if transformer.base.component_counter > 0 && !transformer.base.skip_jsx {
+    transformer.base.insert_core_imports(program);
+    if transformer.uses_split_props {
         insert_named_import(ast_builder, program, "splitProps", SPLIT_PROPS_LOCAL_NAME, "solid-js");
     }
 }

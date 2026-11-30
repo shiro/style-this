@@ -56,23 +56,15 @@ impl<'a, 'alloc> ReactStyledComponentTransformer<'a, 'alloc> {
         let css_declaration = self.base.build_css_declaration(span, class_display_name, simple_tagged_template_expression);
         
         let style_properties = self.base.build_style_properties(span, &captured_expressions);
-        let style_attribute = self.base.build_style_attribute(span, style_properties, false);
+        let style_attribute = self.base.build_style_attribute(span, style_properties);
 
-        // For React, filter props only when extending an HTML element (not a custom component) and we have captured expressions
+        // filter out styleProps when extending an HTML element, `style` is overridden by the
+        // style attribute
         let should_filter_props = !is_extending_custom_component && !captured_expressions.is_empty();
         let spread_identifier = if should_filter_props { REST_PROPS_LOCAL_NAME } else { PROPS_LOCAL_NAME };
-        
-        // Build destructuring statement: const { styleProps, style, ...rest } = props;
+
+        // const { styleProps: __styleThis__styleProps, ...__styleThis__rest } = __styleThis__props;
         let ast_builder = self.base.ast_builder;
-        let binding_property = |key: &'static str, local: &'static str| {
-            BindingProperty::new(
-                span,
-                PropertyKey::new_static_identifier(span, key, ast_builder),
-                BindingPattern::new_binding_identifier(span, local, ast_builder),
-                false,
-                ast_builder,
-            )
-        };
         let destructure_statement = if should_filter_props {
             Some(Statement::new_variable_declaration(
                 span,
@@ -82,10 +74,17 @@ impl<'a, 'alloc> ReactStyledComponentTransformer<'a, 'alloc> {
                     span,
                     BindingPattern::new_object_pattern(
                         span,
-                        [
-                            binding_property("styleProps", "__styleThis__styleProps"),
-                            binding_property("style", "__styleThis__style"),
-                        ],
+                        [BindingProperty::new(
+                            span,
+                            PropertyKey::new_static_identifier(span, "styleProps", ast_builder),
+                            BindingPattern::new_binding_identifier(
+                                span,
+                                "__styleThis__styleProps",
+                                ast_builder,
+                            ),
+                            false,
+                            ast_builder,
+                        )],
                         Some(BindingRestElement::boxed(
                             span,
                             BindingPattern::new_binding_identifier(
@@ -258,8 +257,8 @@ pub fn react_prepass<'alloc>(
     transformer.visit_program(program);
     class_display_names.extend(std::mem::take(&mut transformer.base.class_display_names));
 
+    transformer.base.insert_core_imports(program);
     if transformer.base.component_counter > 0 && !transformer.base.skip_jsx {
-        insert_merge_styles_import(ast_builder, program);
         insert_named_import(ast_builder, program, "forwardRef", FORWARD_REF_LOCAL_NAME, "react");
     }
 }

@@ -12,7 +12,7 @@ const props = { gap: 4 };
 export const FancyButton = (() => {
 	let __styleThis__class = _styleThisClasses.__styleThis_var_FancyButton_28;
 	let __styleThis__comp = (__styleThis__props) => {
-		const [, __styleThis__rest] = __styleThis__splitProps(__styleThis__props, ["styleProps", "style"]);
+		const [, __styleThis__rest] = __styleThis__splitProps(__styleThis__props, ["styleProps"]);
 		return <button {...__styleThis__rest} class={__styleThis__mergeStyles(__styleThis__class, __styleThis__props.class)} style={__styleThis__mergeInlineStyles({
 			"--var1-q3ctyv": (({ a }) => a)({
 				...__styleThis__props.styleProps,
@@ -33,7 +33,7 @@ const ui = {
 	Card: (() => {
 		let __styleThis__class = _styleThisClasses.__styleThis_var_ui_25;
 		let __styleThis__comp = (__styleThis__props) => {
-			const [, __styleThis__rest] = __styleThis__splitProps(__styleThis__props, ["styleProps", "style"]);
+			const [, __styleThis__rest] = __styleThis__splitProps(__styleThis__props, ["styleProps"]);
 			return <div {...__styleThis__rest} class={__styleThis__mergeStyles(__styleThis__class, __styleThis__props.class)} style={__styleThis__mergeInlineStyles({ "--var1-xazw1e": (() => ui.accent)({
 				...__styleThis__props.styleProps,
 				"props": __styleThis__props
@@ -46,7 +46,7 @@ const ui = {
 export default (() => {
 	let __styleThis__class = _styleThisClasses.__styleThis_var_component_0_22;
 	let __styleThis__comp = (__styleThis__props) => {
-		const [, __styleThis__rest] = __styleThis__splitProps(__styleThis__props, ["styleProps", "style"]);
+		const [, __styleThis__rest] = __styleThis__splitProps(__styleThis__props, ["styleProps"]);
 		return <div {...__styleThis__rest} class={__styleThis__mergeStyles(__styleThis__class, __styleThis__props.class)} style={__styleThis__mergeInlineStyles({ "--var1-eb8x63": (() => ui.accent)({
 			...__styleThis__props.styleProps,
 			"props": __styleThis__props
@@ -59,7 +59,7 @@ const unrelated = _styleThisClasses.unrelated;
 export const Link = (() => {
 	let __styleThis__class = _styleThisClasses.__styleThis_var_Link_19;
 	let __styleThis__comp = (__styleThis__props) => {
-		const [, __styleThis__rest] = __styleThis__splitProps(__styleThis__props, ["styleProps", "style"]);
+		const [, __styleThis__rest] = __styleThis__splitProps(__styleThis__props, ["styleProps"]);
 		return <a {...__styleThis__rest} class={__styleThis__mergeStyles(__styleThis__class, __styleThis__props.class)} style={__styleThis__mergeInlineStyles({ "--var1-8dybk9": (({ size }) => size)({
 			...__styleThis__props.styleProps,
 			"props": __styleThis__props
@@ -117,7 +117,7 @@ export const TemplateTag = (() => {
 export const StyleFunctions = (() => {
 	let __styleThis__class = _styleThisClasses.__styleThis_var_StyleFunctions_6;
 	let __styleThis__comp = (__styleThis__props) => {
-		const [, __styleThis__rest] = __styleThis__splitProps(__styleThis__props, ["styleProps", "style"]);
+		const [, __styleThis__rest] = __styleThis__splitProps(__styleThis__props, ["styleProps"]);
 		return <div {...__styleThis__rest} class={__styleThis__mergeStyles(__styleThis__class, __styleThis__props.class)} style={__styleThis__mergeInlineStyles({
 			"--var1-7g9y7o": function({ size }) {
 				return size;
