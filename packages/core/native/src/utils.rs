@@ -558,10 +558,13 @@ pub fn class_get_references<'a>(
     visitor.references
 }
 
+/// See `declaration_get_references`.
 pub fn tagged_template_expression_get_references<'a>(
     it: &TaggedTemplateExpression<'a>,
+    replacements: &Replacements,
 ) -> Vec<String> {
     let mut visitor = ExpressionCollectorVisitor {
+        replacements: Some(replacements),
         ..Default::default()
     };
     visitor.visit_tagged_template_expression(it);

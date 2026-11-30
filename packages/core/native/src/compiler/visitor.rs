@@ -1108,10 +1108,13 @@ impl<'a, 'alloc> VisitorTransformer<'a, 'alloc> {
         variable_name: &str,
     ) -> Option<Expression<'alloc>> {
         let pos = self.tmp_program_statement_buffer.last().unwrap().len();
-        // before the walk rewrites the CSS inside
-        let right_references = utils::tagged_template_expression_get_references(template);
 
         oxc_ast_visit::walk_mut::walk_tagged_template_expression(self, template);
+
+        // after the walk hoisted the CSS inside, the copy points to it, e.g. to a styled
+        // wrapper's class instead of the wrapper
+        let right_references =
+            utils::tagged_template_expression_get_references(template, &self.replacements);
 
         // the statements are reversed later, templates nested in this one have to come first
         let nested_statements = self

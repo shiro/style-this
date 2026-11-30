@@ -72,3 +72,10 @@ export const composed = css`
   ${FancyButton.css}
   ${LowercaseBase.css}
 `;
+
+// nor are wrappers written inside a template, or their bases and style functions
+export const inlineWrapper = css`
+  ${styled(card)`
+    color: ${() => ui.accent};
+  `.css}
+`;

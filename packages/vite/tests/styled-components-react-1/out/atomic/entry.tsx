@@ -9,7 +9,7 @@ import "virtual:style-this:/entry.tsx.css";
 // must not be shadowed by the generated wrapper's props
 const props = { gap: 4 };
 export const FancyButton = (() => {
-	let __styleThis__class = _styleThisClasses.__styleThis_var_FancyButton_30;
+	let __styleThis__class = _styleThisClasses.__styleThis_var_FancyButton_33;
 	let __styleThis__comp = __styleThis__forwardRef((__styleThis__props, __styleThis__ref) => {
 		const { styleProps: __styleThis__styleProps, ...__styleThis__rest } = __styleThis__props;
 		return <button {...__styleThis__rest} ref={__styleThis__ref} className={__styleThis__mergeStyles(__styleThis__class, __styleThis__rest.className)} style={__styleThis__mergeInlineStyles({
@@ -30,7 +30,7 @@ export const FancyButton = (() => {
 const ui = {
 	accent: "red",
 	Card: (() => {
-		let __styleThis__class = _styleThisClasses.__styleThis_var_ui_26;
+		let __styleThis__class = _styleThisClasses.__styleThis_var_ui_29;
 		let __styleThis__comp = __styleThis__forwardRef((__styleThis__props, __styleThis__ref) => {
 			const { styleProps: __styleThis__styleProps, ...__styleThis__rest } = __styleThis__props;
 			return <div {...__styleThis__rest} ref={__styleThis__ref} className={__styleThis__mergeStyles(__styleThis__class, __styleThis__rest.className)} style={__styleThis__mergeInlineStyles({ "--var1-52r4dq": (() => ui.accent)({
@@ -43,7 +43,7 @@ const ui = {
 	})()
 };
 export default (() => {
-	let __styleThis__class = _styleThisClasses.__styleThis_var_component_0_22;
+	let __styleThis__class = _styleThisClasses.__styleThis_var_component_0_25;
 	let __styleThis__comp = __styleThis__forwardRef((__styleThis__props, __styleThis__ref) => {
 		const { styleProps: __styleThis__styleProps, ...__styleThis__rest } = __styleThis__props;
 		return <div {...__styleThis__rest} ref={__styleThis__ref} className={__styleThis__mergeStyles(__styleThis__class, __styleThis__rest.className)} style={__styleThis__mergeInlineStyles({ "--var1-9a7oly": (() => ui.accent)({
@@ -56,7 +56,7 @@ export default (() => {
 })();
 const unrelated = _styleThisClasses.unrelated;
 export const Link = (() => {
-	let __styleThis__class = _styleThisClasses.__styleThis_var_Link_18;
+	let __styleThis__class = _styleThisClasses.__styleThis_var_Link_21;
 	let __styleThis__comp = __styleThis__forwardRef((__styleThis__props, __styleThis__ref) => {
 		const { styleProps: __styleThis__styleProps, ...__styleThis__rest } = __styleThis__props;
 		return <a {...__styleThis__rest} ref={__styleThis__ref} className={__styleThis__mergeStyles(__styleThis__class, __styleThis__rest.className)} style={__styleThis__mergeInlineStyles({ "--var1-o5uvsl": (({ size }) => size)({
@@ -68,7 +68,7 @@ export const Link = (() => {
 	return __styleThis__comp;
 })();
 export const Panel = (() => {
-	let __styleThis__class = _styleThisClasses.__styleThis_var_Panel_16;
+	let __styleThis__class = _styleThisClasses.__styleThis_var_Panel_19;
 	let __styleThis__comp = __styleThis__forwardRef((__styleThis__props, __styleThis__ref) => <ui.Card {...__styleThis__props} ref={__styleThis__ref} className={__styleThis__mergeStyles(__styleThis__class, __styleThis__props.className)} style={__styleThis__mergeInlineStyles({ "--var1-wh6b89": (() => ui.accent)({
 		...__styleThis__props.styleProps,
 		"props": __styleThis__props
@@ -83,14 +83,14 @@ const card = (p: {
 const components = { Card: card };
 export const LowercaseBase = (() => {
 	const __styleThis__Base = card;
-	let __styleThis__class = _styleThisClasses.__styleThis_var_LowercaseBase_13;
+	let __styleThis__class = _styleThisClasses.__styleThis_var_LowercaseBase_16;
 	let __styleThis__comp = __styleThis__forwardRef((__styleThis__props, __styleThis__ref) => <__styleThis__Base {...__styleThis__props} ref={__styleThis__ref} className={__styleThis__mergeStyles(__styleThis__class, __styleThis__props.className)} />);
 	__styleThis__comp.toString = () => __styleThis__class;
 	return __styleThis__comp;
 })();
 export const ComputedBase = (() => {
 	const __styleThis__Base = components["Card"];
-	let __styleThis__class = _styleThisClasses.__styleThis_var_ComputedBase_10;
+	let __styleThis__class = _styleThisClasses.__styleThis_var_ComputedBase_13;
 	let __styleThis__comp = __styleThis__forwardRef((__styleThis__props, __styleThis__ref) => <__styleThis__Base {...__styleThis__props} ref={__styleThis__ref} className={__styleThis__mergeStyles(__styleThis__class, __styleThis__props.className)} style={__styleThis__mergeInlineStyles({ "--var1-rwtif4": (() => ui.accent)({
 		...__styleThis__props.styleProps,
 		"props": __styleThis__props
@@ -99,14 +99,14 @@ export const ComputedBase = (() => {
 	return __styleThis__comp;
 })();
 export const TemplateTag = (() => {
-	let __styleThis__class = _styleThisClasses.__styleThis_var_TemplateTag_8;
+	let __styleThis__class = _styleThisClasses.__styleThis_var_TemplateTag_11;
 	let __styleThis__comp = __styleThis__forwardRef((__styleThis__props, __styleThis__ref) => <span {...__styleThis__props} ref={__styleThis__ref} className={__styleThis__mergeStyles(__styleThis__class, __styleThis__props.className)} />);
 	__styleThis__comp.toString = () => __styleThis__class;
 	return __styleThis__comp;
 })();
 // wrapped and non-arrow functions are runtime style functions too
 export const StyleFunctions = (() => {
-	let __styleThis__class = _styleThisClasses.__styleThis_var_StyleFunctions_4;
+	let __styleThis__class = _styleThisClasses.__styleThis_var_StyleFunctions_7;
 	let __styleThis__comp = __styleThis__forwardRef((__styleThis__props, __styleThis__ref) => {
 		const { styleProps: __styleThis__styleProps, ...__styleThis__rest } = __styleThis__props;
 		return <div {...__styleThis__rest} ref={__styleThis__ref} className={__styleThis__mergeStyles(__styleThis__class, __styleThis__rest.className)} style={__styleThis__mergeInlineStyles({
@@ -135,10 +135,12 @@ export const StyleFunctions = (() => {
 })();
 // styled components are scoped even with a `_Global` name
 export const _GlobalBar = (() => {
-	let __styleThis__class = _styleThisClasses.__styleThis_var__GlobalBar_2;
+	let __styleThis__class = _styleThisClasses.__styleThis_var__GlobalBar_5;
 	let __styleThis__comp = __styleThis__forwardRef((__styleThis__props, __styleThis__ref) => <div {...__styleThis__props} ref={__styleThis__ref} className={__styleThis__mergeStyles(__styleThis__class, __styleThis__props.className)} />);
 	__styleThis__comp.toString = () => __styleThis__class;
 	return __styleThis__comp;
 })();
 // the wrappers aren't evaluated, only their classes
 export const composed = _styleThisClasses.composed;
+// nor are wrappers written inside a template, or their bases and style functions
+export const inlineWrapper = _styleThisClasses.inlineWrapper;
