@@ -67,7 +67,7 @@ pub struct VisitorTransformer<'a, 'alloc> {
     /// what's included or aliased
     anonymous_number_counter: u32,
 
-    replacement_points: HashMap<Span, Expression<'alloc>>,
+    replacements: utils::Replacements<'alloc>,
 
     random: utils::SeededRandom,
     tmp_program: Program<'alloc>,
@@ -127,7 +127,7 @@ impl<'a, 'alloc> VisitorTransformer<'a, 'alloc> {
             scope_flags: Default::default(),
             declaration_kind: VariableDeclarationKind::Let,
 
-            replacement_points: Default::default(),
+            replacements: Default::default(),
 
             scan_pass: false,
             scan_depth: 0,
@@ -469,6 +469,11 @@ impl<'a, 'alloc> VisitorTransformer<'a, 'alloc> {
         right_references: Vec<String>,
         pos: usize,
     ) {
+        let span = declaration.span();
+        let is_class = matches!(declaration, VirtualProgramInsert::ClassDeclaration(_));
+        // the copies in the enclosing declarations point to the included one instead of
+        // evaluating to a different object, functions keep theirs, they're hoisted
+        let mut pointed_to_name = None;
         let declaration = match declaration {
             VirtualProgramInsert::FunctionDeclaration(mut function) => {
                 if let Some(body) = &mut function.body {
@@ -484,7 +489,7 @@ impl<'a, 'alloc> VisitorTransformer<'a, 'alloc> {
                 replace_in_function_using_spans(
                     self.ast_builder,
                     &mut function,
-                    &self.replacement_points,
+                    &self.replacements,
                 );
                 replace_in_function_using_identifiers(self.ast_builder, &mut function, &|name| {
                     self.get_alias(name).map(|v| v.to_string())
@@ -501,10 +506,11 @@ impl<'a, 'alloc> VisitorTransformer<'a, 'alloc> {
                     self.reference_variable(ident);
                 }
 
+                pointed_to_name = class.id.as_ref().map(|id| id.name.to_string());
                 replace_in_class_body_using_spans(
                     self.ast_builder,
                     &mut class.body,
-                    &self.replacement_points,
+                    &self.replacements,
                 );
 
                 replace_in_class_using_identifiers(self.ast_builder, &mut class, &|name| {
@@ -537,10 +543,15 @@ impl<'a, 'alloc> VisitorTransformer<'a, 'alloc> {
                     self.reference_variable(ident);
                 }
 
+                // aliases evaluate to the object they point to
+                if !matches!(declaration, Declaration::TSImportEqualsDeclaration(_)) {
+                    pointed_to_name = utils::ts_declaration_id(&declaration)
+                        .map(|id| id.name.to_string());
+                }
                 replace_in_declaration_using_spans(
                     self.ast_builder,
                     &mut declaration,
-                    &self.replacement_points,
+                    &self.replacements,
                 );
                 replace_in_declaration_using_identifiers(
                     self.ast_builder,
@@ -566,7 +577,7 @@ impl<'a, 'alloc> VisitorTransformer<'a, 'alloc> {
                 replace_in_expression_using_spans(
                     self.ast_builder,
                     &mut right,
-                    &self.replacement_points,
+                    &self.replacements,
                 );
 
                 replace_in_expression_using_identifiers(self.ast_builder, &mut right, &|name| {
@@ -590,7 +601,7 @@ impl<'a, 'alloc> VisitorTransformer<'a, 'alloc> {
 
                 // point to the newly hoisted variable on global level
                 if let Some(variable_name) = ret {
-                    self.replacement_points.insert(
+                    self.replacements.expressions.insert(
                         init_span,
                         ast::build_identifier(self.ast_builder, span, &variable_name),
                     );
@@ -599,7 +610,29 @@ impl<'a, 'alloc> VisitorTransformer<'a, 'alloc> {
             }
         };
 
-        self.insert_into_virtual_program(declaration, Some(pos));
+        // nested ones are included under their alias, top level ones have no enclosing copy
+        if let Some(alias) = self.insert_into_virtual_program(declaration, Some(pos))
+            && let Some(name) = pointed_to_name
+            && alias != name
+        {
+            // `var`, merged declarations each point to it, e.g. a class and a namespace. A class
+            // in a block can't be merged, its `var` would leak into the function instead
+            let kind = if is_class && !self.scope_flags.last().is_some_and(|flags| flags.is_var())
+            {
+                VariableDeclarationKind::Let
+            } else {
+                VariableDeclarationKind::Var
+            };
+            let value = ast::build_identifier(self.ast_builder, span, &alias);
+            let declaration = Declaration::new_variable_declaration(
+                span,
+                kind,
+                [ast::build_variable_declarator(self.ast_builder, span, &name, value)],
+                false,
+                self.ast_builder,
+            );
+            self.replacements.declarations.insert(span, declaration);
+        }
     }
 
     fn create_virtual_css_template(&mut self, variable_name: &str, global: bool) -> String {
@@ -934,7 +967,7 @@ impl<'a, 'alloc> VisitorTransformer<'a, 'alloc> {
             replace_in_expression_using_spans(
                 self.ast_builder,
                 expression,
-                &self.replacement_points,
+                &self.replacements,
             );
             replace_in_expression_using_identifiers(self.ast_builder, expression, &|name| {
                 self.get_alias(name).map(|v| v.to_string())
@@ -1063,7 +1096,7 @@ impl<'a, 'alloc> VisitorTransformer<'a, 'alloc> {
             None,
         );
 
-        self.replacement_points.insert(
+        self.replacements.expressions.insert(
             span,
             ast::build_identifier(self.ast_builder, span, variable_name),
         );
@@ -1157,7 +1190,7 @@ impl<'a, 'alloc> VisitorTransformer<'a, 'alloc> {
                     None,
                 );
 
-                self.replacement_points.insert(
+                self.replacements.expressions.insert(
                     span,
                     ast::build_identifier(self.ast_builder, span, &resolved_variable_name),
                 );

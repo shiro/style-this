@@ -30,9 +30,13 @@ export namespace Sizes {
 	export namespace Inner {
 		export const gap = "3px";
 	}
-	// hoisted with the template
+	export class Unit {
+		static gap = "4px";
+	}
+	// hoisted with the template, the same objects as the members
 import Nested = Inner;
 	import type NestedType = Inner;
+	export const members = [Nested, Unit];
 	export const card = "card-7styr4";
 }
 export enum Weight {

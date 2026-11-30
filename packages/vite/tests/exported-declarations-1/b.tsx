@@ -44,12 +44,17 @@ export namespace Sizes {
   export namespace Inner {
     export const gap = "3px";
   }
-  // hoisted with the template
+  export class Unit {
+    static gap = "4px";
+  }
+  // hoisted with the template, the same objects as the members
   import Nested = Inner;
   import type NestedType = Inner;
+  export const members = [Nested, Unit];
   export const card = css`
     gap: ${gap};
     padding: ${Nested.gap};
+    margin: ${members[1].gap};
   `;
 }
 
@@ -75,6 +80,7 @@ const grid = css`
   padding: ${Inner.gap};
   font-weight: ${Weight.Bold};
   color: ${Badge.color};
+  --same-members: ${Sizes.members[0] === Sizes.Inner && Sizes.members[1] === Sizes.Unit};
 `;
 
 // references itself under its local name

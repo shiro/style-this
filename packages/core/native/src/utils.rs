@@ -663,25 +663,41 @@ pub fn escape_raw_quasis<'alloc>(
     }
 }
 
+/// What the copies of declarations get rewritten to, keyed by the span of the original node.
+#[derive(Default)]
+pub struct Replacements<'alloc> {
+    /// e.g. a `css` template becomes the variable it's hoisted to
+    pub expressions: HashMap<Span, Expression<'alloc>>,
+    /// a nested declaration included on its own becomes a variable pointing to it, so the
+    /// enclosing one doesn't evaluate it a second time, e.g. a namespace inside a namespace
+    pub declarations: HashMap<Span, Declaration<'alloc>>,
+}
+
+impl Replacements<'_> {
+    fn is_empty(&self) -> bool {
+        self.expressions.is_empty() && self.declarations.is_empty()
+    }
+}
+
 /// The replacements are kept, each copy of a declaration needs them, e.g. a nested class is
 /// included on its own and as part of the function declaring it.
 struct SpanReplacer<'a, 'alloc> {
     ast_builder: &'a AstBuilder<'alloc>,
-    replacement_points: &'a HashMap<Span, Expression<'alloc>>,
+    replacements: &'a Replacements<'alloc>,
 }
 
 pub fn replace_in_expression_using_spans<'alloc>(
     ast_builder: &AstBuilder<'alloc>,
     expression: &mut Expression<'alloc>,
-    replacement_points: &HashMap<Span, Expression<'alloc>>,
+    replacements: &Replacements<'alloc>,
 ) {
-    if replacement_points.is_empty() {
+    if replacements.is_empty() {
         return;
     }
 
     SpanReplacer {
         ast_builder,
-        replacement_points,
+        replacements,
     }
     .visit_expression(expression);
 }
@@ -689,15 +705,15 @@ pub fn replace_in_expression_using_spans<'alloc>(
 pub fn replace_in_function_using_spans<'alloc>(
     ast_builder: &AstBuilder<'alloc>,
     function: &mut oxc_ast::ast::Function<'alloc>,
-    replacement_points: &HashMap<Span, Expression<'alloc>>,
+    replacements: &Replacements<'alloc>,
 ) {
-    if replacement_points.is_empty() {
+    if replacements.is_empty() {
         return;
     }
 
     SpanReplacer {
         ast_builder,
-        replacement_points,
+        replacements,
     }
     .visit_function(function, ScopeFlags::Function);
 }
@@ -705,15 +721,15 @@ pub fn replace_in_function_using_spans<'alloc>(
 pub fn replace_in_class_body_using_spans<'alloc>(
     ast_builder: &AstBuilder<'alloc>,
     class_body: &mut ClassBody<'alloc>,
-    replacement_points: &HashMap<Span, Expression<'alloc>>,
+    replacements: &Replacements<'alloc>,
 ) {
-    if replacement_points.is_empty() {
+    if replacements.is_empty() {
         return;
     }
 
     SpanReplacer {
         ast_builder,
-        replacement_points,
+        replacements,
     }
     .visit_class_body(class_body);
 }
@@ -721,27 +737,36 @@ pub fn replace_in_class_body_using_spans<'alloc>(
 pub fn replace_in_declaration_using_spans<'alloc>(
     ast_builder: &AstBuilder<'alloc>,
     declaration: &mut Declaration<'alloc>,
-    replacement_points: &HashMap<Span, Expression<'alloc>>,
+    replacements: &Replacements<'alloc>,
 ) {
-    if replacement_points.is_empty() {
+    if replacements.is_empty() {
         return;
     }
 
     SpanReplacer {
         ast_builder,
-        replacement_points,
+        replacements,
     }
     .visit_declaration(declaration);
 }
 
 impl<'a, 'alloc> VisitMut<'alloc> for SpanReplacer<'a, 'alloc> {
     fn visit_expression(&mut self, it: &mut Expression<'alloc>) {
-        if let Some(replacement) = self.replacement_points.get(&it.span()) {
+        if let Some(replacement) = self.replacements.expressions.get(&it.span()) {
             *it = replacement.clone_in(self.ast_builder.allocator());
             return;
         }
 
         oxc_ast_visit::walk_mut::walk_expression(self, it);
+    }
+
+    fn visit_declaration(&mut self, it: &mut Declaration<'alloc>) {
+        if let Some(replacement) = self.replacements.declarations.get(&it.span()) {
+            *it = replacement.clone_in(self.ast_builder.allocator());
+            return;
+        }
+
+        oxc_ast_visit::walk_mut::walk_declaration(self, it);
     }
 }
 

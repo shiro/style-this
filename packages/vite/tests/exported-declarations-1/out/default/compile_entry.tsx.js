@@ -30,25 +30,29 @@ __styleThis_2.css = `color: ${accent};
 class Theme {
 	static accent = __styleThis_2;
 }
-let __styleThis_expression_7 = { weight: "bold" };
-let { weight } = __styleThis_expression_7;
-let __styleThis_var_gap_5 = "2px";
-let __styleThis_var_Inner_4;
-(function(__styleThis_var_Inner_5) {
-	const gap = __styleThis_var_Inner_5.gap = "3px";
-})(__styleThis_var_Inner_4 || (__styleThis_var_Inner_4 = {}));
-let __styleThis_var_Nested_3 = __styleThis_var_Inner_4;
+let __styleThis_expression_9 = { weight: "bold" };
+let { weight } = __styleThis_expression_9;
+let __styleThis_var_gap_7 = "2px";
+let __styleThis_var_Inner_6;
+(function(__styleThis_var_Inner_7) {
+	const gap = __styleThis_var_Inner_7.gap = "3px";
+})(__styleThis_var_Inner_6 || (__styleThis_var_Inner_6 = {}));
+class __styleThis_var_Unit_5 {
+	static gap = "4px";
+}
+let __styleThis_var_Nested_4 = __styleThis_var_Inner_6;
+let __styleThis_var_members_3 = [__styleThis_var_Nested_4, __styleThis_var_Unit_5];
 let __styleThis_var_card_2 = new String("card-7styr4");
-__styleThis_var_card_2.css = `gap: ${__styleThis_var_gap_5};
-    padding: ${__styleThis_var_Nested_3.gap};
+__styleThis_var_card_2.css = `gap: ${__styleThis_var_gap_7};
+    padding: ${__styleThis_var_Nested_4.gap};
+    margin: ${__styleThis_var_members_3[1].gap};
   `;
 let Sizes;
 (function(_Sizes) {
-	const gap = _Sizes.gap = __styleThis_var_gap_5;
-	let Inner;
-	(function(_Inner) {
-		const gap = _Inner.gap = "3px";
-	})(Inner || (Inner = _Sizes.Inner || (_Sizes.Inner = {})));
+	const gap = _Sizes.gap = __styleThis_var_gap_7;
+	var Inner = _Sizes.Inner = __styleThis_var_Inner_6;
+	var Unit = _Sizes.Unit = __styleThis_var_Unit_5;
+	const members = _Sizes.members = __styleThis_var_members_3;
 	const card = _Sizes.card = __styleThis_var_card_2;
 })(Sizes || (Sizes = {}));
 var Weight = /* @__PURE__ */ function(Weight) {
@@ -67,7 +71,8 @@ let grid = new String("grid-9erkd2");
 grid.css = `gap: ${Sizes.gap};
   padding: ${Inner.gap};
   font-weight: ${Weight.Bold};
-  color: ${Badge.color};`;
+  color: ${Badge.color};
+  --same-members: ${Sizes.members[0] === Sizes.Inner && Sizes.members[1] === Sizes.Unit};`;
 let __styleThis_1 = new String("__styleThis_1-hi3g5a");
 class Palette {
 	static primary = "teal";

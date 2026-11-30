@@ -16,6 +16,7 @@ color: blue;
 .card-7styr4 {
 gap: 2px;
     padding: 3px;
+    margin: 4px;
   
 }
 .grid-9erkd2 {
@@ -23,6 +24,7 @@ gap: 2px;
   padding: 3px;
   font-weight: bold;
   color: olive;
+  --same-members: true;
 }
 .__styleThis_1-hi3g5a {
 color: teal;
