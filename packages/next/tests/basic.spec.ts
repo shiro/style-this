@@ -58,7 +58,11 @@ describe("withStyleThis", () => {
     );
     expect(config.turbopack?.resolveAlias?.["@style-this/core/atomic"]).toBe(`@style-this/next/${aliasFile}`);
 
-    const webpackConfig: Configuration = { module: { rules: [] }, plugins: [] };
+    const webpackConfig: Configuration = {
+      module: { rules: [] },
+      plugins: [],
+      cache: { type: "filesystem", version: "next" },
+    };
     config.webpack!(webpackConfig, {} as any);
     expect(webpackConfig.module!.rules!.map((rule: any) => rule.options)).toEqual(
       Array(3).fill({ bundler: "webpack", atomic, pageExtensions }),
@@ -66,6 +70,8 @@ describe("withStyleThis", () => {
     expect(path.basename((webpackConfig.resolve!.alias as Record<string, string>)["@style-this/core/atomic$"])).toBe(
       aliasFile,
     );
+    // the mode can change without editing next.config (e.g. from env vars), Next's cache must not be reused
+    expect(webpackConfig.cache).toMatchObject({ version: `next|style-this-atomic:${atomic}` });
   });
 
   it.each([

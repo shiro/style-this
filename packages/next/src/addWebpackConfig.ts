@@ -78,6 +78,12 @@ export function addWebpackConfig(
     if (config.module?.rules && config.plugins) {
       modifyCssLoaderConfig(config.module.rules as Webpack.RuleSetRule[]);
 
+      // Next's persistent cache is only invalidated by the next.config file and Next's own options, not by options
+      // that change without editing the file (e.g. set from env vars)
+      if (typeof config.cache === "object" && config.cache.type === "filesystem") {
+        config.cache.version = `${config.cache.version}|style-this-atomic:${atomic}`;
+      }
+
       config.resolve ??= {};
       config.resolve.alias = {
         ...(config.resolve.alias as Record<string, string>),
