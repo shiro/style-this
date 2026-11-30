@@ -91,14 +91,14 @@ interface JsCacheRegistry {
 }
 ```
 
-`initializeRefs` must store two `Map<string, CssCachEntry>` instances on `globalThis` under the
-given names. Before transforming a file, register a `CssCachEntry` (a promise with a `resolve`
+`initializeRefs` must store two `Map<string, CssCacheEntry>` instances on `globalThis` under the
+given names. Before transforming a file, register a `CssCacheEntry` (a promise with a `resolve`
 method and the source `code`) under `<filepath>.<cssExtension>`, and in atomic mode under
 `<filepath>.style-this.js`. The evaluation resolves the entries it started with, with the final
 CSS and source map data, or with an `Error`:
 
 ```ts
-type CssCachEntry = Promise<string | Error> & {
+type CssCacheEntry = Promise<string | Error> & {
   resolve: (value: string | Error, sourcemapData?: CssSourceMapData, filepath?: string) => void;
   code: string;
 };

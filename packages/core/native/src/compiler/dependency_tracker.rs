@@ -54,8 +54,9 @@ impl DependencyTracker {
     ///
     /// Handles:
     /// - Named imports: `import { foo } from './bar'` -> variable_name = "foo"
-    /// - Default imports: `import foo from './bar'` -> variable_name = "__default__"
-    /// - Namespace imports: `import * as foo from './bar'` -> variable_name = "__star__"
+    /// - Default imports: `import foo from './bar'` -> variable_name = `DEFAULT_EXPORT`
+    /// - Namespace imports: `import * as foo from './bar'` -> variable_name = `STAR_IMPORT`
+    /// - Query modules: `x.ts?raw` registers on `x.ts` -> variable_name = `QUERY_SOURCE_IMPORT`
     pub fn register_import(
         &self,
         source_file: &str,
@@ -332,7 +333,7 @@ mod tests {
         tracker.register_import("a.ts", "color", "b.tsx");
         tracker.register_import("a.ts", "size", "e.tsx");
         tracker.register_import("b.tsx", "derived", "c.tsx");
-        tracker.register_import("c.tsx", "__default__", "d.tsx");
+        tracker.register_import("c.tsx", DEFAULT_EXPORT, "d.tsx");
 
         let all = tracker.get_transitive_importers("a.ts", &HashSet::new());
         assert_eq!(all, ["b.tsx", "c.tsx", "d.tsx", "e.tsx"].map(String::from).into());

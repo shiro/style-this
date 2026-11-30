@@ -13,7 +13,7 @@ pub enum TransformError {
         column: usize,
     },
     #[error("failed to determine program type from extension '{filepath}'")]
-    UknownExtension {
+    UnknownExtension {
         filepath: String,
         row: usize,
         column: usize,
@@ -118,7 +118,7 @@ impl From<&TransformError> for JsValue {
                 column,
                 ..
             }
-            | TransformError::UknownExtension {
+            | TransformError::UnknownExtension {
                 filepath,
                 row,
                 column,

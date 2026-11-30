@@ -37,7 +37,7 @@ impl Transformer {
             let Some(source_type) = transformed_source_type(&filepath) else {
                 report(
                     tx,
-                    TransformError::UknownExtension {
+                    TransformError::UnknownExtension {
                         filepath: filepath.clone(),
                         row: 1,
                         column: 1,

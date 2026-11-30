@@ -4,7 +4,7 @@ import { dirname, resolve as resolvePath } from "path";
 import {
   Transformer,
   initializeStyleThis,
-  CssCachEntry,
+  CssCacheEntry,
   CssSourceMapData,
 } from "@style-this/core/compiler";
 import { generateCssSourceMap } from "@style-this/core/cssSourceMap";
@@ -198,8 +198,8 @@ const vitePlugin = (options: StyleThisViteOptions = {}): Plugin & ExtraFields =>
   const createCachePromise = (
     originalSource: string,
     mapOffset: (offset: number) => number = (offset) => offset,
-  ): CssCachEntry => {
-    let resolve: CssCachEntry["resolve"] | undefined;
+  ): CssCacheEntry => {
+    let resolve: CssCacheEntry["resolve"] | undefined;
     let settled = false;
     const entry = new Promise((_resolve, _reject) => {
       resolve = (
@@ -227,7 +227,7 @@ const vitePlugin = (options: StyleThisViteOptions = {}): Plugin & ExtraFields =>
         }
         _resolve(css);
       };
-    }) as CssCachEntry;
+    }) as CssCacheEntry;
     entry.resolve = resolve!;
     entry.code = originalSource;
     return entry;

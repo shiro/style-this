@@ -1,4 +1,4 @@
-import { CssCachEntry } from "@style-this/core/compiler";
+import { CssCacheEntry } from "@style-this/core/compiler";
 
 /**
  * TypeScript implementation of CacheRegistry for use in the Vite plugin.
@@ -16,12 +16,12 @@ export class CacheRegistry {
   /**
    * CSS cache storing virtual modules by their full path (e.g., /path/file.tsx.css)
    */
-  private cssCache = new Map<string, CssCachEntry>();
+  private cssCache = new Map<string, CssCacheEntry>();
 
   /**
    * Atomic cache storing .style-this.js modules by their full path
    */
-  private atomicCache = new Map<string, CssCachEntry>();
+  private atomicCache = new Map<string, CssCacheEntry>();
 
   constructor() {
     // TS-side cache initialization
@@ -48,28 +48,28 @@ export class CacheRegistry {
   /**
    * Get CSS module from cache by filepath (including .css extension)
    */
-  getCssModule(filepath: string): CssCachEntry | undefined {
+  getCssModule(filepath: string): CssCacheEntry | undefined {
     return this.cssCache.get(filepath);
   }
 
   /**
    * Get atomic module from cache by filepath (including .style-this.js extension)
    */
-  getAtomicModule(filepath: string): CssCachEntry | undefined {
+  getAtomicModule(filepath: string): CssCacheEntry | undefined {
     return this.atomicCache.get(filepath);
   }
 
   /**
    * Set CSS module in cache by full filepath (including .css extension)
    */
-  setCssModule(filepath: string, value: CssCachEntry): void {
+  setCssModule(filepath: string, value: CssCacheEntry): void {
     this.cssCache.set(filepath, value);
   }
 
   /**
    * Set atomic module in cache by full filepath (including .style-this.js extension)
    */
-  setAtomicModule(filepath: string, value: CssCachEntry): void {
+  setAtomicModule(filepath: string, value: CssCacheEntry): void {
     this.atomicCache.set(filepath, value);
   }
 

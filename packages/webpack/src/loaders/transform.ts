@@ -2,7 +2,7 @@ import type { Compiler, RawLoaderDefinitionFunction } from "webpack";
 import {
   initializeStyleThis,
   Transformer,
-  type CssCachEntry,
+  type CssCacheEntry,
   type VirtualImportKind,
 } from "@style-this/core/compiler";
 import { locateTransformError } from "@style-this/core/transformError";
@@ -36,8 +36,8 @@ export const atomicProgramExtension = "style-this.js";
  */
 type State = {
   transformer: Promise<Transformer>;
-  cssFiles: Map<string, CssCachEntry>;
-  atomicFiles: Map<string, CssCachEntry>;
+  cssFiles: Map<string, CssCacheEntry>;
+  atomicFiles: Map<string, CssCacheEntry>;
 };
 
 // per process and config rather than per compiler: Turbopack runs the loaders without one (in a pool of
@@ -47,8 +47,8 @@ const states = new Map<string, State>();
 export const getState = (config: LoaderConfig) => {
   let state = states.get(config.key);
   if (!state) {
-    const cssFiles = new Map<string, CssCachEntry>();
-    const atomicFiles = new Map<string, CssCachEntry>();
+    const cssFiles = new Map<string, CssCacheEntry>();
+    const atomicFiles = new Map<string, CssCacheEntry>();
     const transformer = initializeStyleThis().then(
       () =>
         new Transformer({
@@ -100,10 +100,10 @@ export const dropRemovedFiles = (compiler: Compiler, config: LoaderConfig) =>
   });
 
 const createEntry = (code: string) => {
-  let resolve: CssCachEntry["resolve"] | undefined;
+  let resolve: CssCacheEntry["resolve"] | undefined;
   const entry = new Promise((_resolve) => {
     resolve = (value: string | Error) => _resolve(value);
-  }) as CssCachEntry;
+  }) as CssCacheEntry;
   entry.resolve = resolve!;
   entry.code = code;
   return entry;

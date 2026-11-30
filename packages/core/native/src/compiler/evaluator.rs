@@ -510,7 +510,7 @@ fn evaluate_dependencies<'alloc>(
                     (SourceType::mjs(), json_module(&remote_filepath, &code)?)
                 } else {
                     let source_type = SourceType::from_path(&remote_filepath).map_err(|_| {
-                        TransformError::UknownExtension {
+                        TransformError::UnknownExtension {
                             filepath: remote_filepath.clone(),
                             row: 1,
                             column: 1,
@@ -979,7 +979,7 @@ pub async fn evaluate_program<'alloc>(
         }
     }
 
-    // first evaluate dependencies (imports) and transform imports into varible assignments
+    // first evaluate dependencies (imports) and transform imports into variable assignments
     // NOTE: We MUST do this even when skip_css_eval is true, because import registration
     // happens inside evaluate_dependencies. If we skip it, dependency tracking won't work.
     let mut eval_program = tmp_program;
@@ -1011,7 +1011,9 @@ pub async fn evaluate_program<'alloc>(
         Ok(statements) => statements,
         Err(err) => return report_error(entries.as_ref(), err),
     };
-    // inserted in import order, independent of which dependency finished loading first
+    // prepended in reverse import order, independent of which dependency finished loading first.
+    // The declarations don't reference each other, so only the external modules they load
+    // (`require` / `import()`) run in reverse order
     for statement in dependency_statements.into_iter().flatten() {
         eval_program.body.insert(0, statement);
     }

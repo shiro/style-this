@@ -41,7 +41,7 @@ export type CssSourceMapData = Array<{
   start: number;
 }>;
 
-export type CssCachEntry = Promise<string | Error> & {
+export type CssCacheEntry = Promise<string | Error> & {
   resolve: (
     value: string | Error,
     sourcemapData?: CssSourceMapData,
@@ -49,6 +49,9 @@ export type CssCachEntry = Promise<string | Error> & {
   ) => void;
   code: string;
 };
+
+/** @deprecated Use `CssCacheEntry`. */
+export type CssCachEntry = CssCacheEntry;
 
 // fix types on rust-generated types
 export const Transformer = _Transformer as unknown as new (opts: {
