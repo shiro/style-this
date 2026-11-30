@@ -3,7 +3,7 @@ use oxc_ast::AstKind;
 use oxc_ast::ast::{Expression, ImportDeclarationSpecifier, Program, Statement};
 use oxc_semantic::SemanticBuilder;
 use oxc_span::{GetSpan, Span};
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 /// An export of ours the compiler transforms.
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -35,6 +35,9 @@ pub struct LibraryReferences {
     /// Whether the program imports any of our exports, also when it doesn't use them.
     pub imported: bool,
     exports: HashMap<Span, LibraryExport>,
+    /// `ns.mergeStyles` with `import * as ns` from core, by span. Named imports are rewritten at
+    /// the import instead.
+    pub namespace_merge_styles: HashSet<Span>,
 }
 
 impl LibraryReferences {
@@ -72,6 +75,7 @@ impl LibraryReferences {
         let mut references = Self {
             imported: !imports.is_empty(),
             exports: HashMap::new(),
+            namespace_merge_styles: HashSet::new(),
         };
         if imports.is_empty() {
             return references;
@@ -90,11 +94,18 @@ impl LibraryReferences {
                     }
                     // `ns.css`, the reference is the member expression's object
                     None => {
-                        if let AstKind::StaticMemberExpression(member) = nodes.parent_kind(node_id)
-                            && let Some(export) =
-                                LibraryExport::from_import(source, &member.property.name)
+                        let AstKind::StaticMemberExpression(member) = nodes.parent_kind(node_id)
+                        else {
+                            continue;
+                        };
+                        if let Some(export) =
+                            LibraryExport::from_import(source, &member.property.name)
                         {
                             references.exports.insert(member.span, export);
+                        } else if source == LIBRARY_CORE_IMPORT_NAME
+                            && member.property.name == "mergeStyles"
+                        {
+                            references.namespace_merge_styles.insert(member.span);
                         }
                     }
                 }

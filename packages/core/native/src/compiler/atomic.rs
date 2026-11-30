@@ -2,12 +2,15 @@ use super::cache_registry::CacheRegistry;
 use super::error::TransformError;
 use super::transformer::{Transformer, VirtualImport};
 use crate::LIBRARY_CORE_IMPORT_NAME;
+use crate::library_references::LibraryReferences;
 use oxc_allocator::ArenaVec;
 use oxc_ast::ast::{
     BindingIdentifier, ImportDeclaration, ImportDeclarationSpecifier, ImportOrExportKind, Program,
-    Statement, Str, StringLiteral,
+    StaticMemberExpression, Statement, Str, StringLiteral,
 };
 use oxc_ast::builder::AstBuilder;
+use oxc_ast_visit::{VisitMut, walk_mut};
+use oxc_span::Span;
 use once_cell::sync::Lazy;
 use std::cmp::Reverse;
 use std::collections::{BTreeMap, HashMap, HashSet};
@@ -255,14 +258,29 @@ pub fn add_atomic(declaration: &str, cache_registry: &CacheRegistry) -> Option<S
 }
 
 /// In non-atomic mode there are no atomic classes to de-dupe, so `mergeStyles` imports from
-/// `@style-this/core` are swapped for the plain `joinStyles`.
+/// `@style-this/core` (and `ns.mergeStyles` of namespace imports) are swapped for the plain
+/// `joinStyles`.
 pub fn rewrite_merge_styles_imports<'alloc>(
     program: &mut Program<'alloc>,
     ast_builder: &AstBuilder<'alloc>,
+    library_references: &LibraryReferences,
 ) -> bool {
     use oxc_ast::ast::ModuleExportName;
 
-    let mut rewrote = false;
+    struct NamespaceMembers<'a>(&'a HashSet<Span>);
+    impl<'alloc> VisitMut<'alloc> for NamespaceMembers<'_> {
+        fn visit_static_member_expression(&mut self, member: &mut StaticMemberExpression<'alloc>) {
+            if self.0.contains(&member.span) {
+                member.property.name = "joinStyles".into();
+            }
+            walk_mut::walk_static_member_expression(self, member);
+        }
+    }
+
+    let mut rewrote = !library_references.namespace_merge_styles.is_empty();
+    if rewrote {
+        NamespaceMembers(&library_references.namespace_merge_styles).visit_program(program);
+    }
     for stmt in program.body.iter_mut() {
         let Statement::ImportDeclaration(import_decl) = stmt else {
             continue;

@@ -824,7 +824,7 @@ pub(crate) fn slice_program<'alloc>(
         );
     }
 
-    let rewrote_merge_styles = !transformer.atomic && rewrite_merge_styles_imports(program, ast_builder);
+    let rewrote_merge_styles = !transformer.atomic && rewrite_merge_styles_imports(program, ast_builder, &library_references);
 
     // Always run CSS transformer to extract exports, even if we'll return early
     // This is necessary for dependency tracking to know what a file exports

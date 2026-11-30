@@ -50,6 +50,19 @@ export const merged = merge(a, "foo");
     expect(code).not.toMatch(/mergeStyles as merge/);
   });
 
+  test("namespace imports: only non-atomic members are rewritten", async () => {
+    const source = `import * as st from "@style-this/core";
+
+const a = st.css\`
+  color: red;
+\`;
+
+export const merged = st.mergeStyles(a, "foo");
+`;
+    expect(await transform(false, source)).toContain("st.joinStyles(a, \"foo\")");
+    expect(await transform(true, source)).toContain("st.mergeStyles(a, \"foo\")");
+  });
+
   test("other imports from core are untouched", async () => {
     const code = await transform(
       false,
