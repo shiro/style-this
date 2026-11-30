@@ -370,6 +370,7 @@ describe.each([false, true])("HMR invalidation (atomic: %s)", (atomic) => {
       ["barrel.ts"],
     );
     expect(await edit("star.ts", (code) => `export const other = 1;\n${code}`)).toEqual(["star.ts"]);
+    expect(await edit("star.ts", (code) => `export type * from "./types";\n${code}`)).toEqual(["star.ts"]);
   });
 
   test("star re-exports invalidate importers of the changed exports", async () => {

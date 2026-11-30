@@ -564,7 +564,7 @@ fn evaluate_dependencies<'alloc>(
 
 /// Imports of `program`, re-exports (`export { x as y } from "./b"`, `export * from "./b"`) are
 /// included as imports bound to their `utils::reexport_local_name`s and
-/// `utils::star_reexport_namespace_name`s.
+/// `utils::star_reexport_namespace_name`s, type-only `export * from` are left out.
 pub(crate) fn program_imports<'a, 'alloc>(
     program: &'a Program<'alloc>,
     ast_builder: &'a AstBuilder<'alloc>,
@@ -619,6 +619,8 @@ pub(crate) fn program_imports<'a, 'alloc>(
             Statement::ExportAllDeclaration(export) => {
                 let local = match &export.exported {
                     Some(exported) => utils::reexport_local_name(&exported.name()),
+                    // never evaluated, numbering them would rename the namespaces after them
+                    None if export.export_kind.is_type() => return None,
                     None => {
                         let name = utils::star_reexport_namespace_name(star_reexport_idx);
                         star_reexport_idx += 1;

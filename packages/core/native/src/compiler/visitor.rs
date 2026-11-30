@@ -1313,13 +1313,8 @@ impl<'a, 'alloc> VisitorTransformer<'a, 'alloc> {
             .cloned()
             .collect();
 
-        // counts type-only ones too, like `program_imports`
-        let mut star_reexport_idx = 0;
         for stmt in statements {
             if let Statement::ExportAllDeclaration(export) = stmt {
-                if export.exported.is_none() {
-                    star_reexport_idx += 1;
-                }
                 if export.export_kind.is_type() {
                     continue;
                 }
@@ -1346,7 +1341,7 @@ impl<'a, 'alloc> VisitorTransformer<'a, 'alloc> {
                         }
                     }
                     None => star_reexports.push((
-                        utils::star_reexport_namespace_name(star_reexport_idx - 1),
+                        utils::star_reexport_namespace_name(star_reexports.len()),
                         export.source.value.display().to_string(),
                     )),
                 }

@@ -81,7 +81,7 @@ pub fn reexport_local_name(exported: &str) -> String {
 }
 
 /// Name the namespace of an `export * from "./b"` is bound to during evaluation, `idx` is its
-/// index among the `export * from` declarations of the program.
+/// index among the non-type-only `export * from` declarations of the program.
 pub fn star_reexport_namespace_name(idx: usize) -> String {
     format!("{PREFIX}_star_namespace_{idx}")
 }
