@@ -3,6 +3,7 @@ use super::error::TransformError;
 use super::transformer::{Transformer, VirtualImport};
 use crate::LIBRARY_CORE_IMPORT_NAME;
 use crate::library_references::LibraryReferences;
+use crate::utils::insert_after_imports;
 use oxc_allocator::ArenaVec;
 use oxc_ast::ast::{
     BindingIdentifier, ImportDeclaration, ImportDeclarationSpecifier, ImportOrExportKind, Program,
@@ -355,13 +356,7 @@ pub fn insert_virtual_atomic_program_import<'alloc>(
         ast_builder,
     );
 
-    let insert_pos = program
-        .body
-        .iter()
-        .position(|stmt| !matches!(stmt, Statement::ImportDeclaration(_)))
-        .unwrap_or(0);
-
-    program.body.insert(insert_pos, style_this_import);
+    insert_after_imports(program, style_this_import);
     Ok(())
 }
 

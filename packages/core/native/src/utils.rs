@@ -555,6 +555,16 @@ pub fn tagged_template_expression_get_references<'a>(
     visitor.references
 }
 
+/// Inserts `statement` before the first non-import statement, or at the end if there is none.
+pub fn insert_after_imports<'alloc>(program: &mut Program<'alloc>, statement: Statement<'alloc>) {
+    let insert_pos = program
+        .body
+        .iter()
+        .position(|stmt| !matches!(stmt, Statement::ImportDeclaration(_)))
+        .unwrap_or(program.body.len());
+    program.body.insert(insert_pos, statement);
+}
+
 pub fn build_new_ast<'a>(allocator: &'a Allocator) -> oxc_parser::ParserReturn<'a> {
     let source_type = SourceType::tsx();
 
@@ -960,6 +970,28 @@ mod tests {
                 format!("{PREFIX}_reexport_a$24$2d$24$b"),
                 format!("{PREFIX}_reexport_default"),
             ]
+        );
+    }
+
+    #[test]
+    fn insert_after_imports_appends_to_imports_only_body() {
+        let allocator = Allocator::default();
+        let insert = |code: &str| {
+            let source_type = oxc_span::SourceType::mjs();
+            let mut program = Parser::new(&allocator, code, source_type).parse().program;
+            let statement = Parser::new(&allocator, "import \"new\";", source_type)
+                .parse()
+                .program
+                .body
+                .remove(0);
+            insert_after_imports(&mut program, statement);
+            oxc_codegen::Codegen::new().build(&program).code
+        };
+        assert_eq!(insert(""), "import \"new\";\n");
+        assert_eq!(insert("import \"a\";"), "import \"a\";\nimport \"new\";\n");
+        assert_eq!(
+            insert("import \"a\";\nlet b;"),
+            "import \"a\";\nimport \"new\";\nlet b;\n"
         );
     }
 

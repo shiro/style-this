@@ -11,7 +11,7 @@ use crate::library_references::{LibraryExport, LibraryReferences};
 use crate::react::react_prepass;
 use crate::solid_js::solid_js_prepass;
 use crate::styled_component_transformer::ClassDisplayNames;
-use crate::utils::{self, transpile_ts_to_js, JsString};
+use crate::utils::{self, insert_after_imports, transpile_ts_to_js, JsString};
 use crate::LIBRARY_CORE_IMPORT_NAME;
 use indoc::formatdoc;
 use oxc_allocator::{Allocator, ArenaVec, CloneIn, GetAllocator};
@@ -745,13 +745,7 @@ fn insert_virtual_css_import<'alloc>(
         ast_builder,
     );
 
-    let insert_pos = program
-        .body
-        .iter()
-        .position(|stmt| !matches!(stmt, Statement::ImportDeclaration(_)))
-        .unwrap_or(0);
-
-    program.body.insert(insert_pos, import_declaration);
+    insert_after_imports(program, import_declaration);
     Ok(())
 }
 

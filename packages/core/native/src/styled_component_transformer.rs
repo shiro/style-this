@@ -1,5 +1,5 @@
 use crate::library_references::{LibraryExport, LibraryReferences};
-use crate::{utils::SeededRandom, *};
+use crate::{utils::{insert_after_imports, SeededRandom}, *};
 use oxc_ast::ast::{
     Argument, ArrowFunctionBody, AssignmentOperator, AssignmentTarget, BindingPattern,
     FormalParameterKind, FormalParameters, IdentifierName, JSXAttributeItem, JSXAttributeName,
@@ -27,7 +27,7 @@ pub const CSS_TAG_LOCAL_NAME: &str = "__styleThis__css";
 /// for its class name and atomic export key (e.g. `Button` for `const Button = styled.button`).
 pub type ClassDisplayNames = HashMap<oxc_span::Span, String>;
 
-/// Inserts `import { imported as local } from "source"` after the last import.
+/// Inserts `import { imported as local } from "source"` after the leading imports.
 pub fn insert_named_import<'alloc>(
     ast_builder: &AstBuilder<'alloc>,
     program: &mut Program<'alloc>,
@@ -62,15 +62,7 @@ pub fn insert_named_import<'alloc>(
         ast_builder,
     );
 
-    let insert_pos = program
-        .body
-        .iter()
-        .position(|stmt| !matches!(stmt, Statement::ImportDeclaration(_)))
-        .unwrap_or(0);
-
-    program
-        .body
-        .insert(insert_pos, import_declaration);
+    insert_after_imports(program, import_declaration);
 }
 
 pub struct CapturedExpression<'alloc> {
