@@ -11,7 +11,7 @@ use crate::library_references::{LibraryExport, LibraryReferences};
 use crate::react::react_prepass;
 use crate::solid_js::solid_js_prepass;
 use crate::styled_component_transformer::ClassDisplayNames;
-use crate::utils::{self, transpile_ts_to_js};
+use crate::utils::{self, transpile_ts_to_js, JsString};
 use crate::LIBRARY_CORE_IMPORT_NAME;
 use indoc::formatdoc;
 use oxc_allocator::{Allocator, ArenaVec, CloneIn, GetAllocator};
@@ -436,13 +436,15 @@ fn evaluate_dependencies<'alloc>(
                             "circular import of '{remote_filepath}' from '{program_filepath}', its values can't be used before it's evaluated"
                         );
                         format!(
-                            "({cache_ref}[{remote_filepath:?}] ?? (() => {{ throw new Error({message:?}); }})())"
+                            "({cache_ref}[{}] ?? (() => {{ throw new Error({}); }})())",
+                            JsString(&remote_filepath),
+                            JsString(&message),
                         )
                     } else {
-                        format!("{cache_ref}[{remote_filepath:?}]")
+                        format!("{cache_ref}[{}]", JsString(&remote_filepath))
                     };
                     let cache_source = if let Some(remote_name) = &remote_name {
-                        format!("{module_source}[{remote_name:?}]")
+                        format!("{module_source}[{}]", JsString(remote_name))
                     } else {
                         module_source
                     };
@@ -752,7 +754,7 @@ fn insert_virtual_css_import<'alloc>(
 /// JS expression of the object evaluated exports of `filepath` are stored in.
 fn value_store(transformer: &Transformer, filepath: &str) -> String {
     let cache_ref = &transformer.value_cache_ref;
-    format!("global.{cache_ref}[{filepath:?}]")
+    format!("global.{cache_ref}[{}]", JsString(filepath))
 }
 
 pub(crate) struct ProgramSlice<'alloc> {
@@ -1075,7 +1077,7 @@ pub async fn evaluate_program<'alloc>(
                 if exported == local {
                     local
                 } else {
-                    format!("{exported:?}: {local}")
+                    format!("{}: {local}", JsString(&exported))
                 }
             })
             .collect();
@@ -1248,7 +1250,7 @@ pub async fn evaluate_program<'alloc>(
                 all_classes.extend(css_var.extra_classes.iter().cloned());
 
                 let class_list = all_classes.join(" ");
-                format!("export const {var} = {class_list:?}")
+                format!("export const {var} = {}", JsString(&class_list))
             })
             .collect::<Vec<_>>()
             .join(";\n");

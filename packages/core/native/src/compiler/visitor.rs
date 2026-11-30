@@ -831,7 +831,7 @@ impl<'a, 'alloc> VisitorTransformer<'a, 'alloc> {
                     span,
                     kind,
                     self.get_alias(variable_name).unwrap_or(variable_name),
-                    &format!("{}[{exported:?}]", self.store),
+                    &format!("{}[{}]", self.store, utils::JsString(exported)),
                 );
 
                 self.tmp_program_statement_buffer

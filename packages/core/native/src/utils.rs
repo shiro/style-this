@@ -630,6 +630,27 @@ pub fn trim_newlines<'alloc>(
     }
 }
 
+/// Displays a string as a JS string literal. Rust's `{:?}` isn't one: its `\0` followed by a
+/// digit is a legacy octal escape, a syntax error in strict mode.
+pub struct JsString<'a>(pub &'a str);
+
+impl std::fmt::Display for JsString<'_> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        use std::fmt::Write;
+
+        f.write_char('"')?;
+        for c in self.0.chars() {
+            match c {
+                '\0' => f.write_str("\\x00")?,
+                '\'' => f.write_char(c)?,
+                // the remaining escapes (`\"`, `\n`, `\u{…}`, ...) are valid JS
+                _ => write!(f, "{}", c.escape_debug())?,
+            }
+        }
+        f.write_char('"')
+    }
+}
+
 /// Escapes the quasis of a tagged template so that, re-emitted as an untagged template, they
 /// evaluate to the raw text as written. Otherwise CSS escapes like `\2014` or `\f101` would be
 /// interpreted as JS escapes (or be a syntax error).
@@ -897,6 +918,14 @@ mod tests {
                 format!("{PREFIX}_reexport_a$24$2d$24$b"),
                 format!("{PREFIX}_reexport_default"),
             ]
+        );
+    }
+
+    #[test]
+    fn js_string_is_a_strict_mode_string_literal() {
+        assert_eq!(
+            JsString("a\x001'\"\\\n\u{1}é").to_string(),
+            r#""a\x001'\"\\\n\u{1}é""#
         );
     }
 }
