@@ -251,14 +251,13 @@ pub fn react_prepass<'alloc>(
     filepath: String,
     program: &mut Program<'alloc>,
     skip_jsx: bool,
-    class_display_names: &mut ClassDisplayNames,
-) {
+) -> ClassDisplayNames {
     let mut transformer = ReactStyledComponentTransformer::new(ast_builder, references, skip_jsx, filepath);
     transformer.visit_program(program);
-    class_display_names.extend(std::mem::take(&mut transformer.base.class_display_names));
 
     transformer.base.insert_core_imports(program);
     if transformer.base.component_counter > 0 && !transformer.base.skip_jsx {
         insert_named_import(ast_builder, program, "forwardRef", FORWARD_REF_LOCAL_NAME, "react");
     }
+    transformer.base.class_display_names
 }

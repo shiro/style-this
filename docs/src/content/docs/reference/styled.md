@@ -12,7 +12,8 @@ import { styled } from "@style-this/solid"; // requires solid-js
 ```
 
 Both packages export a single `styled` with the same shape. See
-[Styled components](/guides/styled-components/).
+[Styled components](/guides/styled-components/). A file can only import from one of them,
+importing both is a compile error (type-only imports are fine).
 
 ## `styled.<element>`
 

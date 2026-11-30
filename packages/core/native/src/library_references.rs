@@ -38,11 +38,16 @@ pub struct LibraryReferences {
     /// `ns.mergeStyles` with `import * as ns` from core, by span. Named imports are rewritten at
     /// the import instead.
     pub namespace_merge_styles: HashSet<Span>,
+    /// The first value import of a second framework, `@style-this/react` and `@style-this/solid`
+    /// can't be mixed in a file.
+    pub mixed_framework_import: Option<Span>,
 }
 
 impl LibraryReferences {
     pub fn new(program: &Program) -> Self {
         let mut imports = vec![];
+        let mut framework = None;
+        let mut mixed_framework_import = None;
         for statement in &program.body {
             let Statement::ImportDeclaration(import) = statement else {
                 continue;
@@ -55,6 +60,23 @@ impl LibraryReferences {
                 LIBRARY_CORE_IMPORT_NAME | LIBRARY_SOLID_JS_IMPORT_NAME | LIBRARY_REACT_IMPORT_NAME
             ) {
                 continue;
+            }
+            // type-only imports are erased, they don't pull in the framework's runtime
+            let value_import = !import.import_kind.is_type()
+                && import.specifiers.as_ref().is_none_or(|specifiers| {
+                    specifiers.is_empty()
+                        || specifiers.iter().any(|specifier| {
+                            !matches!(specifier, ImportDeclarationSpecifier::ImportSpecifier(spec) if spec.import_kind.is_type())
+                        })
+                });
+            if source != LIBRARY_CORE_IMPORT_NAME && value_import {
+                match framework {
+                    None => framework = Some(source),
+                    Some(first) if first != source && mixed_framework_import.is_none() => {
+                        mixed_framework_import = Some(import.span);
+                    }
+                    _ => {}
+                }
             }
             for specifier in import.specifiers.iter().flatten() {
                 // `None` for namespaces
@@ -76,6 +98,7 @@ impl LibraryReferences {
             imported: !imports.is_empty(),
             exports: HashMap::new(),
             namespace_merge_styles: HashSet::new(),
+            mixed_framework_import,
         };
         if imports.is_empty() {
             return references;

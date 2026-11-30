@@ -786,6 +786,14 @@ pub(crate) fn slice_program<'alloc>(
     let store = value_store(transformer, program_filepath);
 
     let library_references = LibraryReferences::new(program);
+    if let Some(span) = library_references.mixed_framework_import {
+        let (row, column) = error_mapping::get_pos_from_offset(program_code, span.start as usize);
+        return Err(TransformError::MixedFrameworkImportError {
+            filepath: program_filepath.to_string(),
+            row,
+            column,
+        });
+    }
     // quit early if the entrypoint doesn't use us
     let return_early = entrypoint && !library_references.imported;
 
@@ -794,29 +802,13 @@ pub(crate) fn slice_program<'alloc>(
         .unwrap_or(program_filepath)
         .to_string();
 
-    let mut class_display_names = ClassDisplayNames::new();
-
-    if library_references.uses(LibraryExport::SolidStyled) {
-        solid_js_prepass(
-            ast_builder,
-            &library_references,
-            relative_program_filepath.clone(),
-            program,
-            false,
-            &mut class_display_names,
-        );
-    }
-
-    if library_references.uses(LibraryExport::ReactStyled) {
-        react_prepass(
-            ast_builder,
-            &library_references,
-            relative_program_filepath,
-            program,
-            false,
-            &mut class_display_names,
-        );
-    }
+    let class_display_names = if library_references.uses(LibraryExport::SolidStyled) {
+        solid_js_prepass(ast_builder, &library_references, relative_program_filepath, program, false)
+    } else if library_references.uses(LibraryExport::ReactStyled) {
+        react_prepass(ast_builder, &library_references, relative_program_filepath, program, false)
+    } else {
+        ClassDisplayNames::new()
+    };
 
     let rewrote_merge_styles = !transformer.atomic && rewrite_merge_styles_imports(program, ast_builder, &library_references);
 

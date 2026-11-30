@@ -51,6 +51,12 @@ pub enum TransformError {
         row: usize,
         column: usize,
     },
+    #[error("'@style-this/react' and '@style-this/solid' can't be imported in the same file")]
+    MixedFrameworkImportError {
+        filepath: String,
+        row: usize,
+        column: usize,
+    },
     #[error("invalid option '{option}', expected {expected}")]
     InvalidOption {
         option: &'static str,
@@ -134,6 +140,11 @@ impl From<&TransformError> for JsValue {
                 row,
                 column,
                 ..
+            }
+            | TransformError::MixedFrameworkImportError {
+                filepath,
+                row,
+                column,
             } => {
                 let message = from.to_string();
                 let stack_trace =
