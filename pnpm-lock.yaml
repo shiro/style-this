@@ -340,6 +340,9 @@ importers:
 
   packages/react:
     dependencies:
+      '@style-this/core':
+        specifier: workspace:0.6.1
+        version: link:../core
       react:
         specifier: ^18.0.0 || ^19.0.0
         version: 19.2.8
@@ -349,6 +352,10 @@ importers:
         version: 18.3.31
 
   packages/solid:
+    dependencies:
+      '@style-this/core':
+        specifier: workspace:0.6.1
+        version: link:../core
     devDependencies:
       solid-js:
         specifier: 1.9.10
