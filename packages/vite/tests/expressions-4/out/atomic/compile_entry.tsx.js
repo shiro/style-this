@@ -22,7 +22,7 @@ arrow.css = `.${(() => __styleThis_10)()} & {
     color: gray;
   }`;
 let __styleThis_9 = new String("__styleThis_9-ebk52z");
-__styleThis_9.css = `color: orange; `;
+__styleThis_9.css = `color: orange;`;
 let __styleThis_8 = new String("__styleThis_8-k1in8h");
 __styleThis_8.css = `.${__styleThis_9} & { color: purple; }`;
 let multiLevel = new String("multiLevel-6no9a3");
@@ -46,15 +46,13 @@ let [__styleThis_var_tone_1 = __styleThis_var_color_2] = __styleThis_expression_
 let __styleThis_1 = new String("__styleThis_1-ez4tqj");
 __styleThis_1.css = `.${patternDefault} & {
       color: ${__styleThis_var_tone_1};
-    }
-  `;
+    }`;
 let __styleThis_4 = new String("__styleThis_4-4hinch");
 __styleThis_4.css = `color: lime;`;
 let __styleThis_3 = new String("__styleThis_3-fst6n8");
 __styleThis_3.css = `.${__styleThis_4} & {
       color: maroon;
-    }
-  `;
+    }`;
 let __styleThis_var_color_6 = "olive";
 let __styleThis_var_tint_5 = `background: ${__styleThis_var_color_6};`;
 let __styleThis_6 = new String("__styleThis_6-gtuzot");
@@ -62,8 +60,7 @@ __styleThis_6.css = `color: ${__styleThis_var_color_6};`;
 let __styleThis_5 = new String("__styleThis_5-4dmvst");
 __styleThis_5.css = `.${__styleThis_6} & {
       ${__styleThis_var_tint_5}
-    }
-  `;
+    }`;
 return {
 "direct": direct.css,
 "__styleThis_13": __styleThis_13.css,

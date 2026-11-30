@@ -12,8 +12,7 @@ function focus() {
 }
 __styleThis_4.css = `text-decoration: ${underline(false)};
     border-bottom: ${border};
-    ${focus().css}
-  `;
+    ${focus().css}`;
 function getLink() {
 	return __styleThis_4;
 }
@@ -24,8 +23,7 @@ let outline = accent;
 let __styleThis_2 = new String("__styleThis_2-fkp63g");
 __styleThis_2.css = `color: ${accent};
     outline-color: ${outline};
-    text-decoration: ${underline(true)};
-  `;
+    text-decoration: ${underline(true)};`;
 class Theme {
 	static accent = __styleThis_2;
 }
@@ -44,8 +42,7 @@ let __styleThis_var_members_3 = [__styleThis_var_Nested_4, __styleThis_var_Unit_
 let __styleThis_var_card_2 = new String("card-7styr4");
 __styleThis_var_card_2.css = `gap: ${__styleThis_var_gap_7};
     padding: ${__styleThis_var_Nested_4.gap};
-    margin: ${__styleThis_var_members_3[1].gap};
-  `;
+    margin: ${__styleThis_var_members_3[1].gap};`;
 let Sizes;
 (function(_Sizes) {
 	const gap = _Sizes.gap = __styleThis_var_gap_7;
@@ -77,8 +74,7 @@ class Palette {
 	static primary = "teal";
 	static accent = __styleThis_1;
 }
-__styleThis_1.css = `color: ${Palette.primary};
-  `;
+__styleThis_1.css = `color: ${Palette.primary};`;
 let __global__export__ = Palette;
 
 global.__styleThis_value_cache_ggghhhii["/packages/vite/tests/exported-declarations-1/b.tsx"] = {...(global.__styleThis_value_cache_ggghhhii["/packages/vite/tests/exported-declarations-1/b.tsx"] ?? {}), Badge,InnerSizes,Sizes,Theme,Weight,__global__export__,getLink,weight};
@@ -103,8 +99,7 @@ let __styleThis_var_members_3 = [__styleThis_var_Nested_4, __styleThis_var_Unit_
 let __styleThis_var_card_2 = new String("card-7styr4");
 __styleThis_var_card_2.css = `gap: ${__styleThis_var_gap_7};
     padding: ${__styleThis_var_Nested_4.gap};
-    margin: ${__styleThis_var_members_3[1].gap};
-  `;
+    margin: ${__styleThis_var_members_3[1].gap};`;
 let Sizes = global.__styleThis_value_cache_ggghhhii["/packages/vite/tests/exported-declarations-1/b.tsx"]["Sizes"];
 let Weight = global.__styleThis_value_cache_ggghhhii["/packages/vite/tests/exported-declarations-1/b.tsx"]["Weight"];
 var Badge = global.__styleThis_value_cache_ggghhhii["/packages/vite/tests/exported-declarations-1/b.tsx"]["Badge"];
@@ -121,14 +116,12 @@ class Palette {
 	static primary = "teal";
 	static accent = __styleThis_1;
 }
-__styleThis_1.css = `color: ${Palette.primary};
-  `;
+__styleThis_1.css = `color: ${Palette.primary};`;
 let __styleThis_2 = new String("__styleThis_2-fkp63g");
 let decoration = "none";
 __styleThis_2.css = `color: ${accent};
     outline-color: ${outline};
-    text-decoration: ${underline(true)};
-  `;
+    text-decoration: ${underline(true)};`;
 let __styleThis_4 = new String("__styleThis_4-in0x67");
 let borderStyle = "solid";
 let border = `1px ${borderStyle} ${accent}`;
@@ -139,8 +132,7 @@ function focus() {
 }
 __styleThis_4.css = `text-decoration: ${underline(false)};
     border-bottom: ${border};
-    ${focus().css}
-  `;
+    ${focus().css}`;
 
 global.__styleThis_value_cache_ggghhhii["/packages/vite/tests/exported-declarations-1/b.tsx"] = {...(global.__styleThis_value_cache_ggghhhii["/packages/vite/tests/exported-declarations-1/b.tsx"] ?? {}), Badge,Sizes,Weight};return {
 "__styleThis_4": __styleThis_4.css,
@@ -180,8 +172,7 @@ nav.css = `.${getLink()}, .${Theme.accent} {
   }`;
 let page = new String("page-4xyb4t");
 let __styleThis_1 = new String("__styleThis_1-t6jshu");
-__styleThis_1.css = `display: flex;
-  `;
+__styleThis_1.css = `display: flex;`;
 function Page() {
 	return __styleThis_1;
 }
@@ -192,14 +183,11 @@ page.css = `.${Page()} > .${Palette.accent}, .${rounded()}, .${Sizes.card} {
     padding: ${InnerSizes.gap};
   }`;
 let __styleThis_var_button_1 = new String("button-lajgtq");
-__styleThis_var_button_1.css = `color: ${color};
-  `;
+__styleThis_var_button_1.css = `color: ${color};`;
 let __styleThis_3 = new String("__styleThis_3-avo1ib");
-__styleThis_3.css = `margin: 8px;
-    `;
+__styleThis_3.css = `margin: 8px;`;
 let __styleThis_2 = new String("__styleThis_2-nwt6zk");
-__styleThis_2.css = `padding: 4px;
-  `;
+__styleThis_2.css = `padding: 4px;`;
 return {
 "nav": nav.css,
 "page": page.css,

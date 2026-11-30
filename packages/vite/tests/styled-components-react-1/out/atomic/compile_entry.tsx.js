@@ -18,8 +18,7 @@ let composed = new String("composed-2r0luv");
 composed.css = `${FancyButton.css}
   ${LowercaseBase.css}`;
 let __styleThis_var_inlineWrapper_2 = new String("inlineWrapper-hqnklm");
-__styleThis_var_inlineWrapper_2.css = `color: ${"var(--var1-tq7wpq)"};
-  `;
+__styleThis_var_inlineWrapper_2.css = `color: ${"var(--var1-tq7wpq)"};`;
 let inlineWrapper = new String("inlineWrapper-b05mnk");
 inlineWrapper.css = `${__styleThis_var_inlineWrapper_2.css}`;
 let __styleThis_var__GlobalBar_5 = new String("_GlobalBar-6j4xij");
@@ -38,8 +37,7 @@ __styleThis_var_Panel_19.css = `border-color: ${"var(--var1-wh6b89)"};`;
 let __styleThis_var_Link_21 = new String("Link-4lizkh");
 __styleThis_var_Link_21.css = `font-size: ${"var(--var1-o5uvsl)"}px;`;
 let __styleThis_var_ui_29 = new String("ui-y7spub");
-__styleThis_var_ui_29.css = `color: ${"var(--var1-52r4dq)"};
-  `;
+__styleThis_var_ui_29.css = `color: ${"var(--var1-52r4dq)"};`;
 
 global.__styleThis_value_cache_ggghhhii["/packages/vite/tests/styled-components-react-1/entry.tsx"] = {...(global.__styleThis_value_cache_ggghhhii["/packages/vite/tests/styled-components-react-1/entry.tsx"] ?? {}), FancyButton,LowercaseBase};return {
 "__styleThis_var_FancyButton_33": __styleThis_var_FancyButton_33.css,

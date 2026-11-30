@@ -1,14 +1,12 @@
 // /packages/vite/tests/styled-extra-class-react-1/entry.tsx: {"__styleThis__css", "css", "extraClass", "unrelated"}
 "use strict";
 let unrelated = new String("unrelated-l2rcte");
-unrelated.css = `background: none;
-  `;
+unrelated.css = `background: none;`;
 let __styleThis_var_FancyButton_2 = new String("FancyButton-bsxab0");
 __styleThis_var_FancyButton_2.css = `background: none;
   border: 1px solid blue;
   border-radius: 2px;
-  padding: ${"var(--var1-30dyns)"}px;
-  `;
+  padding: ${"var(--var1-30dyns)"}px;`;
 return [
 `.FancyButton-bsxab0 {
 ${__styleThis_var_FancyButton_2.css}

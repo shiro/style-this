@@ -7,8 +7,7 @@ global.__styleThis_value_cache_ggghhhii["/packages/core/dist/index.mjs"] = {...(
 "use strict";
 let st = require("/packages/core/dist/index.mjs");
 let NsBase = new String("NsBase-56jct6");
-NsBase.css = `color: red;
-  `;
+NsBase.css = `color: red;`;
 let Base = new String("Base-7open0");
 Base.css = `color: blue;`;
 let __styleThis_var_FancyButton_2 = new String("FancyButton-e781ej");

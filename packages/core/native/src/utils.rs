@@ -681,18 +681,23 @@ pub fn make_dynamic_import<'a>(
     )
 }
 
-pub fn trim_newlines<'alloc>(
+pub fn trim_whitespace<'alloc>(
     ast_builder: &AstBuilder<'alloc>,
     quasis: &mut oxc_allocator::Vec<'alloc, TemplateElement<'alloc>>,
 ) {
+    const WHITESPACE: [char; 4] = [' ', '\n', '\r', '\t'];
     if !quasis.is_empty() {
         let last_idx = quasis.len() - 1;
-        let trimmed_first = quasis[0]
-            .value
-            .raw
-            .trim_start_matches([' ', '\n', '\r', '\t']);
+        let trimmed_first = quasis[0].value.raw.trim_start_matches(WHITESPACE);
         quasis[0].value.raw = Str::from_str_in(trimmed_first, ast_builder);
-        let trimmed = quasis[last_idx].value.raw.trim_end_matches(['\n']);
+        let raw = quasis[last_idx].value.raw.as_str();
+        let mut trimmed = raw.trim_end_matches(WHITESPACE);
+        // keep the whitespace of a trailing CSS escape like `\ `
+        if trimmed.len() < raw.len()
+            && trimmed.chars().rev().take_while(|c| *c == '\\').count() % 2 == 1
+        {
+            trimmed = &raw[..trimmed.len() + 1];
+        }
         quasis[last_idx].value.raw = Str::from_str_in(trimmed, ast_builder);
     }
 }
@@ -1040,6 +1045,30 @@ mod tests {
             insert("import \"a\";\nlet b;"),
             "import \"a\";\nimport \"new\";\nlet b;\n"
         );
+    }
+
+    #[test]
+    fn trim_whitespace_trims_template_ends() {
+        let allocator = Allocator::default();
+        let ast_builder = AstBuilder::new(&allocator);
+        let trim = |code: &str| {
+            let source_type = oxc_span::SourceType::mjs();
+            let program = Parser::new(&allocator, code, source_type).parse().program;
+            let Some(Statement::ExpressionStatement(statement)) = program.body.into_iter().next()
+            else {
+                unreachable!()
+            };
+            let Expression::TemplateLiteral(template) = statement.unbox().expression else {
+                unreachable!()
+            };
+            let mut quasis = template.unbox().quasis;
+            trim_whitespace(&ast_builder, &mut quasis);
+            quasis.iter().map(|q| q.value.raw.to_string()).collect::<Vec<_>>()
+        };
+        assert_eq!(trim("`\n  a: b;\n  `"), ["a: b;"]);
+        assert_eq!(trim("`\n  ${x} \n ${y}\t\n  `"), ["", " \n ", ""]);
+        assert_eq!(trim("`.a\\ \n`"), [".a\\ "]);
+        assert_eq!(trim("`.a\\\\ \n`"), [".a\\\\"]);
     }
 
     #[test]

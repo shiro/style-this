@@ -3,8 +3,7 @@
 let foo = new String("foo-l6j05a");
 foo.css = `color: white;`;
 let __styleThis_1 = new String("__styleThis_1-gp6rwx");
-__styleThis_1.css = `color: green;
-    `;
+__styleThis_1.css = `color: green;`;
 class M {
 	static foo() {
 		return __styleThis_1;
@@ -12,8 +11,7 @@ class M {
 }
 let __global__export__ = M;
 let __styleThis_2 = new String("__styleThis_2-wduf4d");
-__styleThis_2.css = `color: hotpink;
-  `;
+__styleThis_2.css = `color: hotpink;`;
 
 global.__styleThis_value_cache_ggghhhii["/packages/vite/tests/correctness-1/a.tsx"] = {...(global.__styleThis_value_cache_ggghhhii["/packages/vite/tests/correctness-1/a.tsx"] ?? {}), __global__export__,foo};
 
@@ -94,8 +92,7 @@ let __styleThis_var_a2_12 = () => {
 };
 let __styleThis_var_wi_11 = __styleThis_var_a2_12();
 let __styleThis_var_m_10 = new String("m-olmb8t");
-__styleThis_var_m_10.css = `${__styleThis_var_wi_11}
-  `;
+__styleThis_var_m_10.css = `${__styleThis_var_wi_11}`;
 let a1 = () => {
 	const a2 = __styleThis_var_a2_12;
 	const wi = __styleThis_var_wi_11;
@@ -107,15 +104,12 @@ b.css = `${a1()}`;
 let __styleThis_6 = new String("__styleThis_6-no9e3s");
 __styleThis_6.css = `@media (max-width: 500px) {
       background: blue;
-    }
-  `;
+    }`;
 let __styleThis_7 = new String("__styleThis_7-ghy34l");
-__styleThis_7.css = `background: blue;
-    `;
+__styleThis_7.css = `background: blue;`;
 let __styleThis_var_c_9 = () => __styleThis_7;
 let __styleThis_var_s1_8 = new String("s1-7o5eb8");
-__styleThis_var_s1_8.css = `${__styleThis_var_c_9().css}
-    `;
+__styleThis_var_s1_8.css = `${__styleThis_var_c_9().css}`;
 let comp = () => {
 	("foob");
 	const b = () => {

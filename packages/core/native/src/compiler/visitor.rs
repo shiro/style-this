@@ -958,7 +958,7 @@ impl<'a, 'alloc> VisitorTransformer<'a, 'alloc> {
         mut quasis: ArenaVec<'alloc, TemplateElement<'alloc>>,
         mut expressions: ArenaVec<'alloc, Expression<'alloc>>,
     ) -> Expression<'alloc> {
-        utils::trim_newlines(self.ast_builder, &mut quasis);
+        utils::trim_whitespace(self.ast_builder, &mut quasis);
         utils::escape_raw_quasis(self.ast_builder, &mut quasis);
 
         for expression in expressions.iter_mut() {

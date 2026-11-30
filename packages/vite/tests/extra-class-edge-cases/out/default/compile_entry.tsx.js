@@ -5,8 +5,7 @@ test1.css = `background: red;
   color: white;`;
 let test2 = new String("test2-rkpq3k");
 test2.css = `background: blue;
-  color: black;
-  `;
+  color: black;`;
 let test3 = new String("test3-mvkpe7");
 test3.css = ``;
 let test4 = new String("test4-cxebwl");
@@ -14,8 +13,7 @@ test4.css = `background: green;
   
   padding: 10px;
   
-  margin: 5px;
-  `;
+  margin: 5px;`;
 let test5 = new String("test5-9ibg5y");
 test5.css = `display: flex;
   
@@ -26,8 +24,7 @@ test6.css = `background: orange;
   
   color: white;`;
 let test7 = new String("test7-ijc9m3");
-test7.css = `background: pink;
-  `;
+test7.css = `background: pink;`;
 let __styleThis_var_ChildStyled_2 = new String("ChildStyled-hyrg5m");
 __styleThis_var_ChildStyled_2.css = `color: purple;
   

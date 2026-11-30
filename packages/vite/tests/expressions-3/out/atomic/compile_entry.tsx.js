@@ -22,8 +22,7 @@ __styleThis_var_button_1.css = `color: ${__styleThis_var_theme_6.color};
     outline-color: ${__styleThis_var_methods_4.color()};
     background: ${__styleThis_var_pick_3({ color: "yellow" })};
     margin: ${__styleThis_var_theme_6["size"]}px ${__styleThis_var_shorthand_5.size}px;
-    padding: ${__styleThis_var_padding_2}px;
-  `;
+    padding: ${__styleThis_var_padding_2}px;`;
 return {
 "__styleThis_var_button_1": __styleThis_var_button_1.css
 };

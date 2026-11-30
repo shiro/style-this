@@ -52,8 +52,7 @@ __styleThis_var_Panel_17.css = `border-color: ${"var(--var1-i7wlu7)"};`;
 let __styleThis_var_Link_19 = new String("Link-s9abk5");
 __styleThis_var_Link_19.css = `font-size: ${"var(--var1-8dybk9)"}px;`;
 let __styleThis_var_ui_25 = new String("ui-3k1an4");
-__styleThis_var_ui_25.css = `color: ${"var(--var1-xazw1e)"};
-  `;
+__styleThis_var_ui_25.css = `color: ${"var(--var1-xazw1e)"};`;
 
 global.__styleThis_value_cache_ggghhhii["/packages/vite/tests/styled-components-solid-1/entry.tsx"] = {...(global.__styleThis_value_cache_ggghhhii["/packages/vite/tests/styled-components-solid-1/entry.tsx"] ?? {}), FancyButton,LowercaseBase,TemplateTag};return {
 "__styleThis_var_FancyButton_28": __styleThis_var_FancyButton_28.css,

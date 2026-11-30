@@ -8,7 +8,7 @@
 //     "import { css, extraClass } from \"@style-this/core\";\n\nconst a = css`\n  background: red;\n  ${extraClass(\"foo bar\")}\n`;\n\nconst b = css`\n  color: blue;\n  ${extraClass('baz bg-[url(\"x.png\")]')}\n`;\n\nconst c = css`\n  .${a} {\n    color: green;\n  }\n`;\n"
 //   ],
 //   "names": [],
-//   "mappings": "AAEU;;;;AAKA;;;;AAKA"
+//   "mappings": "AAEU;;;AAKA;;;AAKA"
 // }
 
 import { css, extraClass } from "@style-this/core";

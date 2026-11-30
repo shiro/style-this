@@ -8,7 +8,7 @@
 //     "import { css as cx } from \"@style-this/core\";\nimport { styled as s } from \"@style-this/solid\";\nimport * as st from \"@style-this/core\";\nimport * as sd from \"@style-this/solid\";\n\nexport const NsBase = st.css`\n  color: red;\n  ${st.extraClass(\"extra\")}\n`;\n\nexport const NsButton = sd.styled.span`\n  margin: 0;\n`;\n\n// shadowed by the parameter, not ours\nexport const shadowed = (cx: any) => cx`color: green;`;\n\nexport const Base = cx`\n  color: blue;\n`;\n\nexport const FancyButton = s.button`\n  background: none;\n`;\n"
 //   ],
 //   "names": [],
-//   "mappings": "AAKsB;;;;AAKE;;;AAOJ;;;AAIO"
+//   "mappings": "AAKsB;;;AAKE;;;AAOJ;;;AAIO"
 // }
 
 import { css as cx } from "@style-this/core";
