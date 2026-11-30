@@ -10,13 +10,14 @@ import {
   regexNoopAtomicProgram,
   transformRuleConditions,
 } from "@style-this/webpack/core";
-import { loaderConfig, noopAtomicCssFile, regexNoopCss, type LoaderOptions } from "./loaders/consts";
-import { isCssLoader, isCssModule } from "./utils/webpack-utils";
+import { loaderConfig, noopAtomicCssFile, noopCssFiles, regexNoopCss, type LoaderOptions } from "./loaders/consts";
+import { isCssLoader, isCssModule, isLightningCssClientModule } from "./utils/webpack-utils";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 /**
- * Prevents Next's css-loader from generating classnames for style-this's CSS modules.
+ * Prevents Next's css-loader / lightningcss-loader (`experimental.useLightningcss`) from generating classnames for
+ * style-this's CSS modules.
  */
 function modifyCssLoaderConfig(rules: Webpack.RuleSetRule[]) {
   for (const rule of rules) {
@@ -38,6 +39,21 @@ function modifyCssLoaderConfig(rules: Webpack.RuleSetRule[]) {
           return nextGetLocalIdent(context, _, exportName, ...rest);
         };
       }
+    }
+    if (Array.isArray(rule.use) && rule.use.some(isLightningCssClientModule)) {
+      // lightningcss-loader always renames the classes of CSS modules, handle the noop CSS as plain CSS
+      const { use } = rule;
+      delete rule.use;
+      rule.oneOf = [
+        {
+          test: noopCssFiles.module,
+          use: use.map((entry) =>
+            isLightningCssClientModule(entry) ? { ...entry, options: { ...entry.options, modules: false } } : entry,
+          ),
+        },
+        { use },
+      ];
+      continue;
     }
     if (typeof rule.use === "object") {
       const useRules = rule.use as Webpack.RuleSetRule | Webpack.RuleSetRule[];

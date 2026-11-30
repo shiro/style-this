@@ -50,3 +50,20 @@ const regexCssLoader = /(^|[\\/])css-loader([\\/?]|$)/;
 export function isCssLoader(rule: Webpack.RuleSetRule): boolean {
   return typeof rule?.loader === 'string' && regexCssLoader.test(rule.loader);
 }
+
+const regexLightningCssLoader = /[\\/]lightningcss-loader[\\/]/;
+
+/** Next's `lightningcss-loader` of CSS modules for the client, the server only exports the class names. */
+export function isLightningCssClientModule(
+  rule: Webpack.RuleSetUseItem | undefined | null | false | 0,
+): rule is { loader: string; options: { modules: Partial<CssModuleType> } } {
+  return (
+    !!rule &&
+    typeof rule === 'object' &&
+    typeof rule.loader === 'string' &&
+    regexLightningCssLoader.test(rule.loader) &&
+    typeof rule.options === 'object' &&
+    typeof rule.options.modules === 'object' &&
+    !rule.options.modules.exportOnlyLocals
+  );
+}

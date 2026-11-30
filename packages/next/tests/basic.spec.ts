@@ -4,7 +4,7 @@ import path from "path";
 import { describe, it, expect, vi } from "vitest";
 import webpack, { type Configuration } from "webpack";
 import { withStyleThis } from "../src/index";
-import { loaderConfig } from "../src/loaders/consts";
+import { loaderConfig, noopCssFiles } from "../src/loaders/consts";
 
 const transformGlob = "*.{tsx,ts,jsx,js,mjs,cjs,mts,cts}";
 const pageExtensions = ["tsx", "ts", "jsx", "js"];
@@ -84,6 +84,40 @@ describe("withStyleThis", () => {
     expect(effects.flatMap((effect) => (effect.type === "use" ? [path.basename(effect.value.loader)] : []))).toEqual(
       expected,
     );
+  });
+
+  it.each([
+    [noopCssFiles.module, false, false],
+    ["/app/page.module.css", false, {}],
+    // the server only exports the class names
+    [noopCssFiles.module, true, { exportOnlyLocals: true }],
+  ])("disables CSS modules of lightningcss-loader for %s (server: %s)", (resource, isServer, expected) => {
+    const lightningCssLoader = "/next/dist/build/webpack/loaders/lightningcss-loader/src/index.js";
+    const webpackConfig: Configuration = {
+      module: {
+        rules: [
+          {
+            oneOf: [
+              {
+                test: /\.module\.css$/,
+                use: [
+                  { loader: "style-loader" },
+                  { loader: lightningCssLoader, options: { modules: isServer ? { exportOnlyLocals: true } : {} } },
+                ],
+              },
+            ],
+          },
+        ],
+      },
+      plugins: [],
+    };
+    withStyleThis({}).webpack!(webpackConfig, {} as any);
+    const { ruleSet } = webpack(webpackConfig).newCompilationParams().normalModuleFactory;
+
+    const effects = ruleSet.exec({ resource, resourceQuery: "", dependency: "esm", issuer: "", issuerLayer: "" });
+    const loaders = effects.flatMap((effect) => (effect.type === "use" ? [effect.value] : []));
+    expect(loaders.map((loader) => loader.loader)).toEqual(["style-loader", lightningCssLoader]);
+    expect(loaders[1].options.modules).toEqual(expected);
   });
 });
 
