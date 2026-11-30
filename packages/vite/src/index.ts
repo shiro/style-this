@@ -408,94 +408,51 @@ const vitePlugin = (options: StyleThisViteOptions = {}): Plugin & ExtraFields =>
       const filepath = fromVirtualId(id);
       const isAtomicProgram = filepath.endsWith('.style-this.js');
 
-      let cacheKey: string;
-      if (filepath.endsWith(`.${cssExtension}`)) {
-        const sourceFile = filepath.slice(0, -(cssExtension.length + 1));
-        cacheKey = `${sourceFile}.${cssExtension}`;
-      } else if (filepath.endsWith('.style-this.js')) {
-        const sourceFile = filepath.slice(0, -'.style-this.js'.length);
-        cacheKey = `${sourceFile}.style-this.js`;
-      } else {
-        cacheKey = filepath;
-      }
-
-      let entry = isAtomicProgram
-        ? cacheRegistry.getAtomicModule(cacheKey)
-        : cacheRegistry.getCssModule(cacheKey);
-
-      if ((!entry || entry === undefined) && filepath.startsWith('./')) {
-        // Try to find a matching absolute path in the cache
-        // For now, we'll skip this optimization as it requires iterating through cache
-        // This can be enhanced later with additional registry methods if needed
-      }
-
+      // cache keys are the source file path with the virtual module's suffix
+      const entry = isAtomicProgram ? cacheRegistry.getAtomicModule(filepath) : cacheRegistry.getCssModule(filepath);
       if (entry == undefined) {
         throw new Error(
           `failed to load virtual file '${filepath}' from id '${id}'`,
         );
       }
 
-      if (typeof entry == "function")
-        throw new Error(
-          `virtual CSS file '${filepath}' from id '${id}' not yet ready`,
-        );
-
-      let sourceFilepath: string;
-      if (filepath.endsWith(`.${cssExtension}`)) {
-        sourceFilepath = filepath.slice(0, -(cssExtension.length + 1));
-      } else if (filepath.endsWith('.style-this.js')) {
-        sourceFilepath = filepath.slice(0, -'.style-this.js'.length);
-      } else {
-        sourceFilepath = filepath;
-      }
+      const sourceFilepath = filepath.slice(0, -(isAtomicProgram ? '.style-this.js' : `.${cssExtension}`).length);
       // in dev, HMR is handled by `hotUpdate`, watching here would reload the virtual module
       // before its source file is re-transformed
       if (!server) this.addWatchFile(sourceFilepath);
 
-      let time = 0;
-
-      while (true) {
-        try {
-          const resolved = await timeoutPromise(entry, TIMEOUT_DURATION);
-
-          if (resolved instanceof Error)
-            handleTransformError(sourceFilepath, entry.code, resolved);
-
-          // Ensure resolved is a string
-          if (typeof resolved !== "string") {
-            throw new Error(`Unexpected CSS resolution type: ${typeof resolved}`);
-          }
-
-          if (!isAtomicProgram) {
-            const metadata = cssSourceMapMetadata.get(filepath);
-            if (metadata) {
-              const sourcemap = generateCssSourceMap(
-                resolved,
-                metadata.sourcemapData,
-                sourceFilepath,
-                metadata.originalSource,
-                filepath,
-              );
-
-              return {
-                code: resolved,
-                map: sourcemap,
-              };
-            }
-          }
-
-          return {
-            code: resolved,
-          };
-        } catch (error) {
-          if (error == TIMEOUT) {
-            time += TIMEOUT_DURATION;
-            throw new Error(`CSS entry '${filepath}' did not resolve within ${time / 1000 / 60} minutes (timeout)`);
-          } else {
-            throw error;
-          }
+      const resolved = await timeoutPromise(entry, TIMEOUT_DURATION).catch((error) => {
+        if (error == TIMEOUT) {
+          throw new Error(`CSS entry '${filepath}' did not resolve within ${TIMEOUT_DURATION / 1000 / 60} minutes (timeout)`);
         }
+        throw error;
+      });
+
+      if (resolved instanceof Error)
+        handleTransformError(sourceFilepath, entry.code, resolved);
+
+      // Ensure resolved is a string
+      if (typeof resolved !== "string") {
+        throw new Error(`Unexpected CSS resolution type: ${typeof resolved}`);
       }
+
+      const metadata = isAtomicProgram ? undefined : cssSourceMapMetadata.get(filepath);
+      if (metadata) {
+        return {
+          code: resolved,
+          map: generateCssSourceMap(
+            resolved,
+            metadata.sourcemapData,
+            sourceFilepath,
+            metadata.originalSource,
+            filepath,
+          ),
+        };
+      }
+
+      return {
+        code: resolved,
+      };
     },
 
     buildEnd(error) {
