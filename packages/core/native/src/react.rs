@@ -207,11 +207,6 @@ impl<'a, 'alloc> ReactStyledComponentTransformer<'a, 'alloc> {
 
         let mut function_body_statements = Vec::from_iter(base_declaration);
         function_body_statements.extend([css_declaration, define_jsx_element_statement]);
-
-        if captured_expressions.is_empty() {
-            function_body_statements.push(self.base.build_assign_css_statement(span));
-        }
-
         function_body_statements.push(self.base.build_assign_to_string_statement(span));
         function_body_statements.push(self.base.build_return_statement(span));
 

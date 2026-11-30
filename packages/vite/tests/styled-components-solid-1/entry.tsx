@@ -1,5 +1,6 @@
 import { styled } from "@style-this/solid";
 import { css } from "@style-this/core";
+import { Button } from "./button";
 
 // must not be shadowed by the generated wrapper's props
 const props = { gap: 4 };
@@ -65,4 +66,19 @@ export const StyleFunctions = styled.div<{ size: number }>`
 // styled components are scoped even with a `_Global` name
 export const _GlobalBar = styled.div`
   color: green;
+`;
+
+const makeChip = () => styled.span`
+  color: purple;
+`;
+
+// styled components interpolate like `css` templates, also from other files and functions
+export const composed = css`
+  .${Button}, .${TemplateTag} {
+    margin: 0;
+  }
+  ${Button.css}
+  ${TemplateTag.css}
+  ${LowercaseBase.css}
+  ${makeChip().css}
 `;

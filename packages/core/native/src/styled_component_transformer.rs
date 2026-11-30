@@ -518,23 +518,6 @@ impl<'a, 'alloc> StyledComponentTransformer<'a, 'alloc> {
         )
     }
 
-    pub fn build_assign_css_statement(
-        &self,
-        span: oxc_span::Span,
-    ) -> Statement<'alloc> {
-        self.build_assign_component_member_statement(
-            span,
-            "css",
-            Expression::new_static_member_expression(
-                span,
-                Expression::new_identifier(span, CLASS_LOCAL_NAME, self.ast_builder),
-                IdentifierName::new(span, "css", self.ast_builder),
-                false,
-                self.ast_builder,
-            ),
-        )
-    }
-
     /// `__styleThis__comp.<member> = <value>`
     fn build_assign_component_member_statement(
         &self,

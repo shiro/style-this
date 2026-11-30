@@ -9,7 +9,6 @@ export const Base = (() => {
 	let __styleThis__comp = (__styleThis__props) => {
 		return <button {...__styleThis__props} class={__styleThis__mergeStyles(__styleThis__class, __styleThis__props.class)} />;
 	};
-	__styleThis__comp.css = __styleThis__class.css;
 	__styleThis__comp.toString = () => __styleThis__class;
 	return __styleThis__comp;
 })();
@@ -19,7 +18,6 @@ export const Extended = (() => {
 	let __styleThis__comp = (__styleThis__props) => {
 		return <Base {...__styleThis__props} class={__styleThis__mergeStyles(__styleThis__class, __styleThis__props.class)} />;
 	};
-	__styleThis__comp.css = __styleThis__class.css;
 	__styleThis__comp.toString = () => __styleThis__class;
 	return __styleThis__comp;
 })();

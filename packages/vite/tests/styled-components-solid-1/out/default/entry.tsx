@@ -1,6 +1,7 @@
 // @ts-nocheck
 import { styled } from "@style-this/solid";
 import { css } from "@style-this/core";
+import { Button } from "./button";
 import { joinStyles as __styleThis__mergeStyles } from "@style-this/core";
 import { mergeInlineStyles as __styleThis__mergeInlineStyles } from "@style-this/core";
 import { splitProps as __styleThis__splitProps } from "solid-js";
@@ -8,7 +9,7 @@ import "virtual:style-this:/entry.tsx.css";
 // must not be shadowed by the generated wrapper's props
 const props = { gap: 4 };
 export const FancyButton = (() => {
-	let __styleThis__class = "FancyButton-kdmfwx";
+	let __styleThis__class = "FancyButton-m74lmb";
 	let __styleThis__comp = (__styleThis__props) => {
 		const [, __styleThis__rest] = __styleThis__splitProps(__styleThis__props, ["styleProps", "style"]);
 		return <button {...__styleThis__rest} class={__styleThis__mergeStyles(__styleThis__class, __styleThis__props.class)} style={__styleThis__mergeInlineStyles({
@@ -29,7 +30,7 @@ export const FancyButton = (() => {
 const ui = {
 	accent: "red",
 	Card: (() => {
-		let __styleThis__class = "ui-ox634h";
+		let __styleThis__class = "ui-3k1an4";
 		let __styleThis__comp = (__styleThis__props) => {
 			const [, __styleThis__rest] = __styleThis__splitProps(__styleThis__props, ["styleProps", "style"]);
 			return <div {...__styleThis__rest} class={__styleThis__mergeStyles(__styleThis__class, __styleThis__props.class)} style={__styleThis__mergeInlineStyles({ "--var1-xazw1e": (() => ui.accent)({
@@ -42,7 +43,7 @@ const ui = {
 	})()
 };
 export default (() => {
-	let __styleThis__class = "component_0-s9abk5";
+	let __styleThis__class = "component_0-kdmfwx";
 	let __styleThis__comp = (__styleThis__props) => {
 		const [, __styleThis__rest] = __styleThis__splitProps(__styleThis__props, ["styleProps", "style"]);
 		return <div {...__styleThis__rest} class={__styleThis__mergeStyles(__styleThis__class, __styleThis__props.class)} style={__styleThis__mergeInlineStyles({ "--var1-eb8x63": (() => ui.accent)({
@@ -53,9 +54,9 @@ export default (() => {
 	__styleThis__comp.toString = () => __styleThis__class;
 	return __styleThis__comp;
 })();
-const unrelated = "unrelated-r81ubc";
+const unrelated = "unrelated-ox634h";
 export const Link = (() => {
-	let __styleThis__class = "Link-xavwp2";
+	let __styleThis__class = "Link-s9abk5";
 	let __styleThis__comp = (__styleThis__props) => {
 		const [, __styleThis__rest] = __styleThis__splitProps(__styleThis__props, ["styleProps", "style"]);
 		return <a {...__styleThis__rest} class={__styleThis__mergeStyles(__styleThis__class, __styleThis__props.class)} style={__styleThis__mergeInlineStyles({ "--var1-8dybk9": (({ size }) => size)({
@@ -67,7 +68,7 @@ export const Link = (() => {
 	return __styleThis__comp;
 })();
 export const Panel = (() => {
-	let __styleThis__class = "Panel-o5uj8x";
+	let __styleThis__class = "Panel-r81ubc";
 	let __styleThis__comp = (__styleThis__props) => {
 		return <ui.Card {...__styleThis__props} class={__styleThis__mergeStyles(__styleThis__class, __styleThis__props.class)} style={__styleThis__mergeInlineStyles({ "--var1-i7wlu7": (() => ui.accent)({
 			...__styleThis__props.styleProps,
@@ -84,17 +85,16 @@ const card = (p: {
 const components = { Card: card };
 export const LowercaseBase = (() => {
 	const __styleThis__Base = card;
-	let __styleThis__class = "LowercaseBase-fs5q7g";
+	let __styleThis__class = "LowercaseBase-xavwp2";
 	let __styleThis__comp = (__styleThis__props) => {
 		return <__styleThis__Base {...__styleThis__props} class={__styleThis__mergeStyles(__styleThis__class, __styleThis__props.class)} />;
 	};
-	__styleThis__comp.css = __styleThis__class.css;
 	__styleThis__comp.toString = () => __styleThis__class;
 	return __styleThis__comp;
 })();
 export const ComputedBase = (() => {
 	const __styleThis__Base = components["Card"];
-	let __styleThis__class = "ComputedBase-p2r0he";
+	let __styleThis__class = "ComputedBase-o5uj8x";
 	let __styleThis__comp = (__styleThis__props) => {
 		return <__styleThis__Base {...__styleThis__props} class={__styleThis__mergeStyles(__styleThis__class, __styleThis__props.class)} style={__styleThis__mergeInlineStyles({ "--var1-xu3sdu": (() => ui.accent)({
 			...__styleThis__props.styleProps,
@@ -105,17 +105,16 @@ export const ComputedBase = (() => {
 	return __styleThis__comp;
 })();
 export const TemplateTag = (() => {
-	let __styleThis__class = "TemplateTag-052fkl";
+	let __styleThis__class = "TemplateTag-fs5q7g";
 	let __styleThis__comp = (__styleThis__props) => {
 		return <span {...__styleThis__props} class={__styleThis__mergeStyles(__styleThis__class, __styleThis__props.class)} />;
 	};
-	__styleThis__comp.css = __styleThis__class.css;
 	__styleThis__comp.toString = () => __styleThis__class;
 	return __styleThis__comp;
 })();
 // wrapped and non-arrow functions are runtime style functions too
 export const StyleFunctions = (() => {
-	let __styleThis__class = "StyleFunctions-3slijs";
+	let __styleThis__class = "StyleFunctions-p2r0he";
 	let __styleThis__comp = (__styleThis__props) => {
 		const [, __styleThis__rest] = __styleThis__splitProps(__styleThis__props, ["styleProps", "style"]);
 		return <div {...__styleThis__rest} class={__styleThis__mergeStyles(__styleThis__class, __styleThis__props.class)} style={__styleThis__mergeInlineStyles({
@@ -144,11 +143,20 @@ export const StyleFunctions = (() => {
 })();
 // styled components are scoped even with a `_Global` name
 export const _GlobalBar = (() => {
-	let __styleThis__class = "_GlobalBar-96jgdy";
+	let __styleThis__class = "_GlobalBar-052fkl";
 	let __styleThis__comp = (__styleThis__props) => {
 		return <div {...__styleThis__props} class={__styleThis__mergeStyles(__styleThis__class, __styleThis__props.class)} />;
 	};
-	__styleThis__comp.css = __styleThis__class.css;
 	__styleThis__comp.toString = () => __styleThis__class;
 	return __styleThis__comp;
 })();
+const makeChip = () => (() => {
+	let __styleThis__class = "makeChip-3slijs";
+	let __styleThis__comp = (__styleThis__props) => {
+		return <span {...__styleThis__props} class={__styleThis__mergeStyles(__styleThis__class, __styleThis__props.class)} />;
+	};
+	__styleThis__comp.toString = () => __styleThis__class;
+	return __styleThis__comp;
+})();
+// styled components interpolate like `css` templates, also from other files and functions
+export const composed = "composed-96jgdy";

@@ -96,7 +96,6 @@ export const LowercaseBase = (() => {
 	const __styleThis__Base = card;
 	let __styleThis__class = "LowercaseBase-di3she";
 	let __styleThis__comp = __styleThis__forwardRef((__styleThis__props, __styleThis__ref) => <__styleThis__Base {...__styleThis__props} ref={__styleThis__ref} className={__styleThis__mergeStyles(__styleThis__class, __styleThis__props.className)} />);
-	__styleThis__comp.css = __styleThis__class.css;
 	__styleThis__comp.toString = () => __styleThis__class;
 	return __styleThis__comp;
 })();
@@ -116,7 +115,6 @@ export const ComputedBase = (() => {
 export const TemplateTag = (() => {
 	let __styleThis__class = "TemplateTag-2r0luv";
 	let __styleThis__comp = __styleThis__forwardRef((__styleThis__props, __styleThis__ref) => <span {...__styleThis__props} ref={__styleThis__ref} className={__styleThis__mergeStyles(__styleThis__class, __styleThis__props.className)} />);
-	__styleThis__comp.css = __styleThis__class.css;
 	__styleThis__comp.toString = () => __styleThis__class;
 	return __styleThis__comp;
 })();
@@ -154,7 +152,6 @@ export const StyleFunctions = (() => {
 export const _GlobalBar = (() => {
 	let __styleThis__class = "_GlobalBar-hqnklm";
 	let __styleThis__comp = __styleThis__forwardRef((__styleThis__props, __styleThis__ref) => <div {...__styleThis__props} ref={__styleThis__ref} className={__styleThis__mergeStyles(__styleThis__class, __styleThis__props.className)} />);
-	__styleThis__comp.css = __styleThis__class.css;
 	__styleThis__comp.toString = () => __styleThis__class;
 	return __styleThis__comp;
 })();
