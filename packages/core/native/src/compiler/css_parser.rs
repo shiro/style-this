@@ -32,7 +32,7 @@ pub fn parse_css(css: &str) -> ParseCssResult {
         match segment {
             TopLevelSegment::Declaration(decl_text) if has_empty_value(decl_text) => {}
             TopLevelSegment::Declaration(decl_text) if is_atomizable_declaration(decl_text) => {
-                let normalized = decl_text.trim().trim_end_matches(';').to_string();
+                let normalized = collapse_whitespace(decl_text.trim().trim_end_matches(';').trim_end());
                 atomizable.retain(|existing| existing != &normalized);
                 atomizable.push(normalized);
             }
@@ -156,6 +156,55 @@ fn ends_with_url_function_name(css: &str) -> bool {
         && !css[..name_start].ends_with(|ch: char| {
             ch.is_ascii_alphanumeric() || !ch.is_ascii() || matches!(ch, '-' | '_' | '\\')
         })
+}
+
+/// Collapses whitespace runs (e.g. from stripped comments or line breaks) into a single space, so
+/// equivalent declarations get the same atomic class. Whitespace in strings and unquoted urls is
+/// kept, the optional whitespace ending a hex escape becomes its own space, e.g. `\31  a` is `1 a`.
+fn collapse_whitespace(css: &str) -> String {
+    let mut output = String::with_capacity(css.len());
+    let mut chars = css.char_indices().peekable();
+    let mut string_char: Option<char> = None;
+
+    while let Some((idx, ch)) = chars.next() {
+        output.push(ch);
+        match ch {
+            '\\' => match chars.next() {
+                Some((_, digit)) if digit.is_ascii_hexdigit() => {
+                    output.push(digit);
+                    for _ in 1..6 {
+                        match chars.next_if(|(_, ch)| ch.is_ascii_hexdigit()) {
+                            Some((_, digit)) => output.push(digit),
+                            None => break,
+                        }
+                    }
+                    output.extend(chars.next_if(|(_, ch)| ch.is_ascii_whitespace()).map(|_| ' '));
+                }
+                Some((_, escaped)) => output.push(escaped),
+                None => {}
+            },
+            _ if string_char.is_some() => {
+                if string_char == Some(ch) {
+                    string_char = None;
+                }
+            }
+            '\'' | '"' => string_char = Some(ch),
+            '(' => {
+                if let Some(url_end) = unquoted_url_end(css, idx) {
+                    output.push_str(&css[idx + 1..url_end]);
+                    while chars.next_if(|(idx, _)| *idx < url_end).is_some() {}
+                }
+            }
+            _ if ch.is_ascii_whitespace() => {
+                output.pop();
+                output.push(' ');
+                while chars.next_if(|(_, ch)| ch.is_ascii_whitespace()).is_some() {}
+            }
+            _ => {}
+        }
+    }
+
+    output
 }
 
 /// Split CSS into top-level segments (declarations and blocks), `;` and braces inside parentheses
@@ -412,9 +461,9 @@ mod tests {
         assert_eq!(
             result.atomizable,
             vec![
-                "grid-template-columns:\n  minmax(0, 1fr)\n  auto".to_string(),
-                "transition:\n  color 0.2s,\n  background 0.2s".to_string(),
-                "margin-top:\n  var(--mt)".to_string(),
+                "grid-template-columns: minmax(0, 1fr) auto".to_string(),
+                "transition: color 0.2s, background 0.2s".to_string(),
+                "margin-top: var(--mt)".to_string(),
             ]
         );
         assert_eq!(
@@ -462,6 +511,31 @@ mod tests {
     }
 
     #[test]
+    fn whitespace_is_collapsed() {
+        let input = indoc! {r#"
+            color: /* a */ red ;
+            margin:	1px
+              2px;
+            content: "a  b" 'c	 d';
+            background: url(  a.png  );
+            font-family: \31
+              a;
+        "#};
+        let result = parse_css(input);
+
+        assert_eq!(
+            result.atomizable,
+            vec![
+                "color: red".to_string(),
+                "margin: 1px 2px".to_string(),
+                "content: \"a  b\" 'c\t d'".to_string(),
+                "background: url(  a.png  )".to_string(),
+                r"font-family: \31  a".to_string(),
+            ]
+        );
+    }
+
+    #[test]
     fn multiline_css_grid() {
         let input = indoc! {"
             display: grid;
@@ -475,13 +549,8 @@ mod tests {
         let expected_atomics = HashSet::from([
             "display: grid".to_string(),
             "grid-template-columns: repeat(3, 1fr)".to_string(),
-            indoc! {"
-                grid-template-areas:
-                    \"header header header\"
-                    \"sidebar main main\"
-                    \"footer footer footer\""
-            }
-            .to_string(),
+            "grid-template-areas: \"header header header\" \"sidebar main main\" \"footer footer footer\""
+                .to_string(),
             "gap: 16px".to_string(),
         ]);
         let expected_non_atomizable = None;

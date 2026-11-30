@@ -1,1 +1,1 @@
-export const grid = "grid-1ajg1y d-CIdxp grid-cols-G1cgt transition-M8OXE"
+export const grid = "grid-1ajg1y d-CIdxp grid-cols-IG-u5 transition-DcqX7"
