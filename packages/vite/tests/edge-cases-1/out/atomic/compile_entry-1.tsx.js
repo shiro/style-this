@@ -2,7 +2,6 @@
 "use strict";
 const top = __styleThis_value_cache_ggghhhii["/packages/vite/tests/edge-cases-1/shared.tsx"]["top"];
 const num = __styleThis_value_cache_ggghhhii["/packages/vite/tests/edge-cases-1/shared.tsx"]["num"];
-let { css } = require("/packages/core/dist/index.mjs");
 let a = new String("a-gxu385");
 a.css = `margin: ${num}px;
   top: ${top}px;`;
@@ -13,7 +12,6 @@ return {
 
 // /packages/vite/tests/edge-cases-1/shared.tsx (/packages/vite/tests/edge-cases-1/entry-1.tsx): {"Math", "css", "num", "shared", "top"}
 "use strict";
-let { css } = require("/packages/core/dist/index.mjs");
 let num = Math.random();
 let __styleThis_expression_1 = {
 	top: 1,

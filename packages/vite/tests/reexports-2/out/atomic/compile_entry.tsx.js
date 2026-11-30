@@ -43,7 +43,6 @@ const palette = __styleThis_value_cache_ggghhhii["/packages/vite/tests/reexports
 const own = __styleThis_value_cache_ggghhhii["/packages/vite/tests/reexports-2/b.ts"]["own"];
 const secondary = __styleThis_value_cache_ggghhhii["/packages/vite/tests/reexports-2/b.ts"]["secondary"];
 const primary = __styleThis_value_cache_ggghhhii["/packages/vite/tests/reexports-2/b.ts"]["primary"];
-let { css } = require("/packages/core/dist/index.mjs");
 let scale = 2;
 let total = (values) => Object.values(values).reduce((a, b) => a + b);
 let box = new String("box-wt6b8t");

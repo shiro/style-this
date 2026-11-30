@@ -3,7 +3,6 @@
 const __styleThis_reexport_border = __styleThis_value_cache_ggghhhii["/packages/vite/tests/reexports-1/c.ts"]["__global__export__"];
 const __styleThis_reexport_fromC = __styleThis_value_cache_ggghhhii["/packages/vite/tests/reexports-1/c.ts"]["primary"];
 const secondary = __styleThis_value_cache_ggghhhii["/packages/vite/tests/reexports-1/c.ts"]["secondary"];
-let { css } = require("/packages/core/dist/index.mjs");
 let color = "red";
 let internal = "blue";
 let size = 4;
@@ -38,7 +37,6 @@ const renamed = __styleThis_value_cache_ggghhhii["/packages/vite/tests/reexports
 const color = __styleThis_value_cache_ggghhhii["/packages/vite/tests/reexports-1/b.tsx"]["color"];
 const late = __styleThis_value_cache_ggghhhii["/packages/vite/tests/reexports-1/b.tsx"]["late"];
 const getGap = __styleThis_value_cache_ggghhhii["/packages/vite/tests/reexports-1/b.tsx"]["__global__export__"];
-let { css } = require("/packages/core/dist/index.mjs");
 let pad = (props) => props.gap;
 let box = new String("box-qnol2j");
 box.css = `color: ${color};

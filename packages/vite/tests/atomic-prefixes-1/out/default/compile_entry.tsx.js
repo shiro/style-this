@@ -1,6 +1,5 @@
 // /packages/vite/tests/atomic-prefixes-1/entry.tsx: {"css", "duplicates", "fallbacks", "important", "sameDeclaration", "shorthands"}
 "use strict";
-let { css } = require("/packages/core/dist/index.mjs");
 let duplicates = new String("duplicates-hyrgl2");
 duplicates.css = `--accent: red;
   padding: 16px;

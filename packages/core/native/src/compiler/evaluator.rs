@@ -17,7 +17,7 @@ use indoc::formatdoc;
 use oxc_allocator::{Allocator, ArenaVec, CloneIn, GetAllocator};
 use oxc_ast::ast::{
     BindingIdentifier, BindingPattern, BindingProperty, Expression, Ident, ImportDeclaration,
-    ImportDeclarationSpecifier, ImportOrExportKind, ModuleExportName, Program, PropertyKey,
+    ImportDeclarationSpecifier, ImportOrExportKind, Program, PropertyKey,
     Statement, Str, StringLiteral, VariableDeclarationKind, VariableDeclarator,
 };
 use oxc_ast::builder::AstBuilder;
@@ -259,15 +259,16 @@ fn evaluate_dependencies<'alloc>(
                 }
 
                 for specifier in specifiers.iter() {
-                    // ignore `css` imports from us
+                    // `css`, `style` and `extraClass` uses are compiled away, the tag is only
+                    // referenced by the declarations the templates were copied from
                     if import_declaration.source.value.as_str() == Some(LIBRARY_CORE_IMPORT_NAME)
                         && let ImportDeclarationSpecifier::ImportSpecifier(import_specifier) =
                             specifier
-                        && !matches!(
-                            &import_specifier.imported,
-                            ModuleExportName::IdentifierName(identifier_name)
-                            if identifier_name.name == "css"
+                        && LibraryExport::from_import(
+                            LIBRARY_CORE_IMPORT_NAME,
+                            &import_specifier.imported.name(),
                         )
+                        .is_some()
                     {
                         continue;
                     }

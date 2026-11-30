@@ -1,6 +1,5 @@
 // /packages/vite/tests/extra-class-1/entry.tsx: {"a", "b", "c", "css", "extraClass"}
 "use strict";
-let { css } = require("/packages/core/dist/index.mjs");
 let a = new String("a-encp6v");
 a.css = `background: red;
   `;

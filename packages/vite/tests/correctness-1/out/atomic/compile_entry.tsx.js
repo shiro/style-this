@@ -1,6 +1,5 @@
 // /packages/vite/tests/correctness-1/a.tsx (/packages/vite/tests/correctness-1/entry.tsx): {"M", "__global__export__", "__styleThis_1", "__styleThis_2", "css", "foo"}
 "use strict";
-let { css } = require("/packages/core/dist/index.mjs");
 let foo = new String("foo-l6j05a");
 foo.css = `color: white;`;
 let __styleThis_1 = new String("__styleThis_1-gp6rwx");
@@ -22,7 +21,6 @@ global.__styleThis_value_cache_ggghhhii["/packages/vite/tests/correctness-1/a.ts
 "use strict";
 const a = __styleThis_value_cache_ggghhhii["/packages/vite/tests/correctness-1/a.tsx"];
 const mib = __styleThis_value_cache_ggghhhii["/packages/vite/tests/correctness-1/a.tsx"]["__global__export__"];
-let { css } = require("/packages/core/dist/index.mjs");
 var __styleThis_var_gap_34 = 2;
 let __styleThis_18 = new String("__styleThis_18-d2zcti");
 __styleThis_18.css = `padding: ${__styleThis_var_gap_34}px;`;

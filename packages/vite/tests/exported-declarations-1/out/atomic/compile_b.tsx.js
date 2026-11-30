@@ -1,6 +1,5 @@
 // /packages/vite/tests/exported-declarations-1/b.tsx (/packages/vite/tests/exported-declarations-1/entry.tsx): {"Badge", "Inner", "InnerSizes", "Palette", "Sizes", "Theme", "Weight", "__global__export__", "__styleThis_1", "__styleThis_2", "__styleThis_3", "__styleThis_4", "accent", "border", "borderStyle", "css", "decoration", "focus", "getLink", "grid", "outline", "underline", "weight"}
 "use strict";
-let { css } = require("/packages/core/dist/index.mjs");
 let __styleThis_4 = new String("__styleThis_4-in0x67");
 let accent = "blue";
 let borderStyle = "solid";
@@ -86,7 +85,6 @@ global.__styleThis_value_cache_ggghhhii["/packages/vite/tests/exported-declarati
 
 // /packages/vite/tests/exported-declarations-1/b.tsx: {"Badge", "Inner", "Palette", "Sizes", "Weight", "__styleThis_1", "__styleThis_2", "__styleThis_3", "__styleThis_4", "accent", "border", "borderStyle", "css", "decoration", "focus", "grid", "outline", "underline"}
 "use strict";
-let { css } = require("/packages/core/dist/index.mjs");
 function underline(enabled) {
 	return enabled ? "underline" : decoration;
 }
@@ -174,7 +172,6 @@ const Sizes = __styleThis_value_cache_ggghhhii["/packages/vite/tests/exported-de
 const getLink = __styleThis_value_cache_ggghhhii["/packages/vite/tests/exported-declarations-1/b.tsx"]["getLink"];
 const Badge = __styleThis_value_cache_ggghhhii["/packages/vite/tests/exported-declarations-1/b.tsx"]["Badge"];
 const Palette = __styleThis_value_cache_ggghhhii["/packages/vite/tests/exported-declarations-1/b.tsx"]["__global__export__"];
-let { css } = require("/packages/core/dist/index.mjs");
 let InnerSizes = b.InnerSizes;
 let color = "red";
 let nav = new String("nav-4h6fk9");

@@ -1,6 +1,5 @@
 // /packages/vite/tests/styled-merge-solid-1/entry.tsx: {"__styleThis__css", "css", "override"}
 "use strict";
-let { css } = require("/packages/core/dist/index.mjs");
 let override = new String("override-k1mzgd");
 override.css = `background: blue;`;
 let __styleThis_var_Extended_2 = new String("Extended-bs963c");

@@ -1,6 +1,5 @@
 // /packages/vite/tests/expressions-4/entry.tsx: {"__styleThis_1", "__styleThis_10", "__styleThis_11", "__styleThis_2", "__styleThis_3", "__styleThis_4", "__styleThis_5", "__styleThis_6", "__styleThis_7", "__styleThis_8", "__styleThis_9", "arrow", "conditional", "css", "dark", "direct", "extraClass", "hover", "mixin", "multiLevel", "style"}
 "use strict";
-let { css } = require("/packages/core/dist/index.mjs");
 let dark = true;
 let __styleThis_11 = new String("__styleThis_11-0lajop");
 __styleThis_11.css = `color: green;`;

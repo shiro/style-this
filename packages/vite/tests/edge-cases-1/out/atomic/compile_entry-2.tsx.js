@@ -2,7 +2,6 @@
 "use strict";
 const top = __styleThis_value_cache_ggghhhii["/packages/vite/tests/edge-cases-1/shared.tsx"]["top"];
 const num = __styleThis_value_cache_ggghhhii["/packages/vite/tests/edge-cases-1/shared.tsx"]["num"];
-let { css } = require("/packages/core/dist/index.mjs");
 let a = new String("a-gxu385");
 a.css = `margin: ${num}px;
   top: ${top}px;`;
@@ -15,7 +14,6 @@ return {
 "use strict";
 const bottom = __styleThis_value_cache_ggghhhii["/packages/vite/tests/edge-cases-1/shared.tsx"]["bottom"];
 const num = __styleThis_value_cache_ggghhhii["/packages/vite/tests/edge-cases-1/shared.tsx"]["num"];
-let { css } = require("/packages/core/dist/index.mjs");
 let b = new String("b-w56741");
 b.css = `margin: ${num}px;
   bottom: ${bottom}px;`;
@@ -26,7 +24,6 @@ return {
 
 // /packages/vite/tests/edge-cases-1/shared.tsx (/packages/vite/tests/edge-cases-1/entry-1.tsx): {"Math", "css", "num", "shared", "top"}
 "use strict";
-let { css } = require("/packages/core/dist/index.mjs");
 let num = Math.random();
 let __styleThis_expression_1 = {
 	top: 1,
@@ -40,7 +37,6 @@ global.__styleThis_value_cache_ggghhhii["/packages/vite/tests/edge-cases-1/share
 
 // /packages/vite/tests/edge-cases-1/shared.tsx (/packages/vite/tests/edge-cases-1/entry-2.tsx): {"Math", "bottom", "css", "num", "shared"}
 "use strict";
-let { css } = require("/packages/core/dist/index.mjs");
 let num = global.__styleThis_value_cache_ggghhhii["/packages/vite/tests/edge-cases-1/shared.tsx"]["num"];
 let __styleThis_expression_1 = {
 	top: 1,
@@ -54,7 +50,6 @@ global.__styleThis_value_cache_ggghhhii["/packages/vite/tests/edge-cases-1/share
 
 // /packages/vite/tests/edge-cases-1/shared.tsx: {"Math", "css", "num", "shared"}
 "use strict";
-let { css } = require("/packages/core/dist/index.mjs");
 let num = global.__styleThis_value_cache_ggghhhii["/packages/vite/tests/edge-cases-1/shared.tsx"]["num"];
 let shared = new String("shared-ar0tez");
 shared.css = `margin: ${num}px;`;

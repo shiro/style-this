@@ -1,6 +1,5 @@
 // /packages/vite/tests/edge-cases-dollar-names/entry.tsx: {"$Global", "$btn", "css", "wrapper"}
 "use strict";
-let { css } = require("/packages/core/dist/index.mjs");
 let $btn = new String("__btn-cxef81");
 $btn.css = `color: red;`;
 let $Global = new String("__Global-8tarcl");

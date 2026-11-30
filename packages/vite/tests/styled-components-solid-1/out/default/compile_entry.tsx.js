@@ -1,6 +1,5 @@
 // /packages/vite/tests/styled-components-solid-1/entry.tsx: {"__styleThis__css", "css", "unrelated"}
 "use strict";
-let { css } = require("/packages/core/dist/index.mjs");
 let __styleThis_var_component_0_20 = new String("component_0-s9abk5");
 __styleThis_var_component_0_20.css = `color: ${"var(--var1-eb8x63)"};`;
 let unrelated = new String("unrelated-r81ubc");

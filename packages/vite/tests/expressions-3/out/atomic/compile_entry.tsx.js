@@ -1,6 +1,5 @@
 // /packages/vite/tests/expressions-3/entry.tsx: {"css"}
 "use strict";
-let { css } = require("/packages/core/dist/index.mjs");
 let __styleThis_var_color_8 = "red";
 let __styleThis_var_size_7 = 4;
 let __styleThis_var_theme_6 = {

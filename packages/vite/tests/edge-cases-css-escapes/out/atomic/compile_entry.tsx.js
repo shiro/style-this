@@ -1,6 +1,5 @@
 // /packages/vite/tests/edge-cases-css-escapes/entry.tsx: {"css", "dash", "icon", "iconFont", "shared", "style"}
 "use strict";
-let { css } = require("/packages/core/dist/index.mjs");
 let icon = "\\f101";
 let shared = `content: "\\f102";`;
 let dash = new String("dash-b4tmnk");

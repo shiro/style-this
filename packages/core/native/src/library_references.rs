@@ -16,7 +16,7 @@ pub enum LibraryExport {
 }
 
 impl LibraryExport {
-    fn from_import(source: &str, name: &str) -> Option<Self> {
+    pub fn from_import(source: &str, name: &str) -> Option<Self> {
         Some(match (source, name) {
             (LIBRARY_CORE_IMPORT_NAME, "css") => Self::Css,
             (LIBRARY_CORE_IMPORT_NAME, "style") => Self::Style,

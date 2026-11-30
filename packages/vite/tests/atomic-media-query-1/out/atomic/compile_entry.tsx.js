@@ -1,6 +1,5 @@
 // /packages/vite/tests/atomic-media-query-1/entry.tsx: {"css", "innerStyle", "outerStyle"}
 "use strict";
-let { css } = require("/packages/core/dist/index.mjs");
 let innerStyle = new String("innerStyle-oty7sd");
 innerStyle.css = `background: red;
   padding: 10px;`;
