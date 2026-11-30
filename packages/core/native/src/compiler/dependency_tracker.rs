@@ -152,40 +152,6 @@ impl DependencyTracker {
         result
     }
     
-    /// Get all files that transitively depend on changed exports from `source_file`.
-    ///
-    /// Empty `changed_exports` means any export might have changed. Since we don't track which
-    /// imports affect which exports, every importer is assumed to have all of its exports changed.
-    pub fn get_transitive_importers(
-        &self,
-        source_file: &str,
-        changed_exports: &HashSet<String>,
-    ) -> HashSet<String> {
-        let mut result = HashSet::new();
-        let mut visited = HashSet::new();
-
-        let mut to_visit = if changed_exports.is_empty() {
-            vec![source_file.to_string()]
-        } else {
-            visited.insert(source_file.to_string());
-            self.get_importers_of_changed_exports(source_file, changed_exports)
-                .into_iter()
-                .collect()
-        };
-
-        while let Some(file) = to_visit.pop() {
-            if file != source_file {
-                result.insert(file.clone());
-            }
-            if !visited.insert(file.clone()) {
-                continue;
-            }
-            to_visit.extend(self.get_all_importers(&file));
-        }
-
-        result
-    }
-    
     /// Drop the registrations of `importer_file` on files it no longer imports, `module_ids` are the
     /// ids of its current imports.
     ///
@@ -326,23 +292,6 @@ mod tests {
         assert!(importers.contains("d.tsx"));
     }
     
-    #[test]
-    fn test_transitive_importers() {
-        let tracker = DependencyTracker::new();
-
-        tracker.register_import("a.ts", "color", "b.tsx");
-        tracker.register_import("a.ts", "size", "e.tsx");
-        tracker.register_import("b.tsx", "derived", "c.tsx");
-        tracker.register_import("c.tsx", DEFAULT_EXPORT, "d.tsx");
-
-        let all = tracker.get_transitive_importers("a.ts", &HashSet::new());
-        assert_eq!(all, ["b.tsx", "c.tsx", "d.tsx", "e.tsx"].map(String::from).into());
-
-        let changed = HashSet::from(["color".to_string()]);
-        let selective = tracker.get_transitive_importers("a.ts", &changed);
-        assert_eq!(selective, ["b.tsx", "c.tsx", "d.tsx"].map(String::from).into());
-    }
-
     #[test]
     fn test_transitive_dependencies() {
         let tracker = DependencyTracker::new();

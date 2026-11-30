@@ -302,7 +302,6 @@ export const setupPlugin = async (
       if (css === undefined) throw new Error("no atomic CSS was rendered");
       return css;
     },
-    getTransitiveImporters: plugin.getTransitiveImporters?.bind(plugin),
     hotUpdate: plugin.hotUpdate,
     configureServer: plugin.configureServer,
   };

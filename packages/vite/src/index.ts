@@ -72,7 +72,6 @@ export interface ExtraFields {
   cssExtension: string;
   __mocks: Map<string, string>;
   __getDebugVirtualModules: () => Record<string, string>;
-  getTransitiveImporters(filepath: string, changedExports: string[]): string[];
 }
 
 const vitePlugin = (options: StyleThisViteOptions = {}): Plugin & ExtraFields => {
@@ -240,12 +239,6 @@ const vitePlugin = (options: StyleThisViteOptions = {}): Plugin & ExtraFields =>
     cssExtension,
     __mocks: mocks,
     __getDebugVirtualModules: () => Object.fromEntries(debugVirtualModules),
-
-    // Expose dependency tracking for testing
-    getTransitiveImporters(filepath: string, changedExports: string[]) {
-      if (!styleThis) return [];
-      return styleThis.get_transitive_importers(filepath, changedExports);
-    },
 
     configureServer(viteServer) {
       server = viteServer;

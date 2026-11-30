@@ -35,9 +35,10 @@ impl CacheRegistry {
     #[wasm_bindgen(constructor)]
     pub fn new() -> Self {
         // Generate unique refs for this registry instance
-        let css_cache_ref = format!("__style_this_css_cache_{}", Self::random_id());
-        let atomic_cache_ref = format!("__style_this_atomic_cache_{}", Self::random_id());
-        let value_cache_ref = format!("__style_this_value_cache_{}", Self::random_id());
+        let random_id = || crate::utils::generate_random_id(8);
+        let css_cache_ref = format!("__style_this_css_cache_{}", random_id());
+        let atomic_cache_ref = format!("__style_this_atomic_cache_{}", random_id());
+        let value_cache_ref = format!("__style_this_value_cache_{}", random_id());
 
         // Initialize the JS-side caches in global scope
         Self::init_caches(&css_cache_ref, &atomic_cache_ref, &value_cache_ref);
@@ -96,69 +97,9 @@ impl CacheRegistry {
         Self::delete_from_cache(&self.css_cache_ref, &css_key);
         Self::delete_from_cache(&self.atomic_cache_ref, &atomic_key);
     }
-
-    /// Delete a CSS cache entry
-    pub fn delete_css_module(&self, filepath: &str) {
-        let css_key = format!("{}.css", filepath);
-        Self::delete_from_cache(&self.css_cache_ref, &css_key);
-    }
-
-    /// Delete an atomic cache entry
-    pub fn delete_atomic_module(&self, filepath: &str) {
-        let atomic_key = format!("{}.style-this.js", filepath);
-        Self::delete_from_cache(&self.atomic_cache_ref, &atomic_key);
-    }
-
-    /// Delete a value cache entry
-    pub fn delete_value_cache_entry(&self, filepath: &str) {
-        Self::delete_from_cache(&self.value_cache_ref, filepath);
-    }
-
-    /// Check if CSS module exists in cache
-    pub fn has_css_module(&self, filepath: &str) -> bool {
-        let css_key = format!("{}.css", filepath);
-        Self::has_in_cache(&self.css_cache_ref, &css_key)
-    }
-
-    /// Check if atomic module exists in cache
-    pub fn has_atomic_module(&self, filepath: &str) -> bool {
-        let atomic_key = format!("{}.style-this.js", filepath);
-        Self::has_in_cache(&self.atomic_cache_ref, &atomic_key)
-    }
-
-    /// Get CSS module from cache
-    pub fn get_css_module(&self, filepath: &str) -> JsValue {
-        let css_key = format!("{}.css", filepath);
-        Self::get_from_cache(&self.css_cache_ref, &css_key)
-    }
-
-    /// Get atomic module from cache
-    pub fn get_atomic_module(&self, filepath: &str) -> JsValue {
-        let atomic_key = format!("{}.style-this.js", filepath);
-        Self::get_from_cache(&self.atomic_cache_ref, &atomic_key)
-    }
-
-    /// Set CSS module in cache
-    pub fn set_css_module(&self, filepath: &str, value: JsValue) {
-        let css_key = format!("{}.css", filepath);
-        Self::set_in_cache(&self.css_cache_ref, &css_key, value);
-    }
-
-    /// Set atomic module in cache
-    pub fn set_atomic_module(&self, filepath: &str, value: JsValue) {
-        let atomic_key = format!("{}.style-this.js", filepath);
-        Self::set_in_cache(&self.atomic_cache_ref, &atomic_key, value);
-    }
 }
 
 impl CacheRegistry {
-    /// Generate a random ID for unique cache references
-    fn random_id() -> String {
-        // Use timestamp for uniqueness
-        let now = js_sys::Date::now() as u64;
-        format!("{:x}", now % 1000000)
-    }
-
     /// Initialize JS-side caches in global scope
     fn init_caches(css_cache_ref: &str, atomic_cache_ref: &str, value_cache_ref: &str) {
         let global = js_sys::global();
@@ -188,67 +129,6 @@ impl CacheRegistry {
                         .unchecked_ref::<js_sys::Function>(),
                     &cache,
                     &js_sys::Array::of1(&key_value),
-                );
-            }
-        }
-    }
-
-    /// Check if a key exists in a cache
-    fn has_in_cache(cache_ref: &str, key: &str) -> bool {
-        let global = js_sys::global();
-
-        if let Ok(cache) = js_sys::Reflect::get(&global, &JsValue::from_str(cache_ref)) {
-            if !cache.is_undefined() && !cache.is_null() {
-                let key_value = JsValue::from_str(key);
-                if let Ok(result) = js_sys::Reflect::apply(
-                    &js_sys::Reflect::get(&cache, &JsValue::from_str("has"))
-                        .unwrap_or(JsValue::null())
-                        .unchecked_ref::<js_sys::Function>(),
-                    &cache,
-                    &js_sys::Array::of1(&key_value),
-                ) {
-                    return result.is_truthy();
-                }
-            }
-        }
-        false
-    }
-
-    /// Get a value from a cache by key
-    fn get_from_cache(cache_ref: &str, key: &str) -> JsValue {
-        let global = js_sys::global();
-
-        if let Ok(cache) = js_sys::Reflect::get(&global, &JsValue::from_str(cache_ref)) {
-            if !cache.is_undefined() && !cache.is_null() {
-                let key_value = JsValue::from_str(key);
-                if let Ok(result) = js_sys::Reflect::apply(
-                    &js_sys::Reflect::get(&cache, &JsValue::from_str("get"))
-                        .unwrap_or(JsValue::null())
-                        .unchecked_ref::<js_sys::Function>(),
-                    &cache,
-                    &js_sys::Array::of1(&key_value),
-                ) {
-                    return result;
-                }
-            }
-        }
-        JsValue::undefined()
-    }
-
-    /// Set a value in a cache by key
-    fn set_in_cache(cache_ref: &str, key: &str, value: JsValue) {
-        let global = js_sys::global();
-
-        if let Ok(cache) = js_sys::Reflect::get(&global, &JsValue::from_str(cache_ref)) {
-            if !cache.is_undefined() && !cache.is_null() {
-                let key_value = JsValue::from_str(key);
-                let args = js_sys::Array::of2(&key_value, &value);
-                let _ = js_sys::Reflect::apply(
-                    &js_sys::Reflect::get(&cache, &JsValue::from_str("set"))
-                        .unwrap_or(JsValue::null())
-                        .unchecked_ref::<js_sys::Function>(),
-                    &cache,
-                    &args,
                 );
             }
         }
@@ -300,13 +180,6 @@ impl CacheRegistry {
             Some(declarations) => super::atomic::rank_layered_atomic_css(declarations),
             None => String::new(),
         }
-    }
-
-    /// Clear all caches
-    pub fn clear(&self) {
-        self.value_cache.borrow_mut().clear();
-        self.atomic_css_cache.borrow_mut().clear();
-        self.file_atomic_declarations.borrow_mut().clear();
     }
 
     /// Clear value cache for a specific file

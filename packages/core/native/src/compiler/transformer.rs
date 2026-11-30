@@ -123,13 +123,6 @@ impl Transformer {
                 value_cache_ref_str.clone(),
             );
 
-            // Set __native on the TS CacheRegistry object to point to the Rust registry
-            let _ = js_sys::Reflect::set(
-                &cache_registry_value,
-                &JsValue::from_str("__native"),
-                &rust_cache_registry.clone().into(),
-            );
-
             (
                 rust_cache_registry,
                 css_file_store_ref_str,
@@ -204,32 +197,6 @@ impl Transformer {
     /// that can't collect the atomic CSS of all files into one stylesheet.
     pub fn get_file_atomic_css(&self, filepath: &str) -> String {
         self.cache_registry.get_file_atomic_css(filepath)
-    }
-
-    /// Get all files that transitively depend on changed exports from the given file
-    ///
-    /// `changed_exports` should be a JS Array of export names that changed, empty means any
-    pub fn get_transitive_importers(&self, filepath: &str, changed_exports: JsValue) -> Array {
-        let changed_exports_arr = Array::from(&changed_exports);
-        let mut changed_set = std::collections::HashSet::new();
-
-        for export_name in changed_exports_arr.iter() {
-            if let Some(name) = export_name.as_string() {
-                changed_set.insert(name);
-            }
-        }
-
-        let importers = self
-            .cache_registry
-            .dependency_tracker()
-            .borrow()
-            .get_transitive_importers(filepath, &changed_set);
-
-        let arr = Array::new();
-        for importer in importers {
-            arr.push(&JsValue::from_str(&importer));
-        }
-        arr
     }
 
     pub fn has_importers(&self, filepath: &str) -> bool {

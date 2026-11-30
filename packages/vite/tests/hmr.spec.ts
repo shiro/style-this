@@ -130,8 +130,6 @@ export const cStyle = css\`
       const initialEntrypoint = await loadCode(plugin, ATOMIC_ENTRYPOINT_ID);
       expect(initialEntrypoint).toContain("color: darkred");
 
-      expect(plugin.getTransitiveImporters(a, []).sort()).toEqual([b, c].sort());
-
       for (const environment of [client, ssr]) {
         environment.addModule(a);
         environment.addSourceFile(b, true);

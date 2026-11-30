@@ -8,12 +8,6 @@ import { CssCacheEntry } from "@style-this/core/compiler";
  */
 export class CacheRegistry {
   /**
-   * Reference to the Rust CacheRegistry instance once initialized.
-   * This is a pure Rust utility field - not accessed from TS code.
-   */
-  __native: any = undefined;
-
-  /**
    * CSS cache storing virtual modules by their full path (e.g., /path/file.tsx.css)
    */
   private cssCache = new Map<string, CssCacheEntry>();
@@ -22,10 +16,6 @@ export class CacheRegistry {
    * Atomic cache storing .style-this.js modules by their full path
    */
   private atomicCache = new Map<string, CssCacheEntry>();
-
-  constructor() {
-    // TS-side cache initialization
-  }
 
   /**
    * Initialize the global cache references (called by Rust)
@@ -71,27 +61,6 @@ export class CacheRegistry {
    */
   setAtomicModule(filepath: string, value: CssCacheEntry): void {
     this.atomicCache.set(filepath, value);
-  }
-
-  /**
-   * Delete a CSS cache entry
-   */
-  deleteCssModule(filepath: string): void {
-    this.cssCache.delete(filepath);
-  }
-
-  /**
-   * Delete an atomic cache entry
-   */
-  deleteAtomicModule(filepath: string): void {
-    this.atomicCache.delete(filepath);
-  }
-
-  /**
-   * Delete a value cache entry
-   */
-  deleteValueCacheEntry(filepath: string): void {
-    // TS version doesn't maintain value cache, that's Rust-side
   }
 
   /**
