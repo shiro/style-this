@@ -12,7 +12,8 @@ use crate::utils::{
     replace_in_class_using_identifiers, replace_in_declaration_using_identifiers,
     replace_in_declaration_using_spans, replace_in_expression_using_identifiers,
     replace_in_expression_using_spans, replace_in_function_using_identifiers,
-    replace_in_function_using_spans, declared_values, program_declared_values,
+    replace_in_function_using_spans, replace_in_variable_declarator_using_identifiers,
+    replace_in_variable_declarator_using_spans, declared_values, program_declared_values,
 };
 use oxc_allocator::{Allocator, ArenaBox, ArenaVec, CloneIn, TakeIn};
 use oxc_ast::ast::{
@@ -564,10 +565,11 @@ impl<'a, 'alloc> VisitorTransformer<'a, 'alloc> {
 
                 VirtualProgramInsert::TSDeclaration(declaration)
             }
-            VirtualProgramInsert::VariableDeclarator(declarator, kind) => {
-                let VariableDeclarator { span, id, init, .. } = declarator;
-                let Some(mut right) = init else { return };
-                let init_span = right.span();
+            VirtualProgramInsert::VariableDeclarator(mut declarator, kind) => {
+                let span = declarator.span;
+                let Some(init_span) = declarator.init.as_ref().map(GetSpan::span) else {
+                    return;
+                };
 
                 if self.check_dynamic_variable_access(&right_references, init_span.start) {
                     return;
@@ -577,28 +579,21 @@ impl<'a, 'alloc> VisitorTransformer<'a, 'alloc> {
                     self.reference_variable(ident);
                 }
 
-                replace_in_expression_using_spans(
+                // the pattern too, e.g. `const { a = css\`\` } = obj;`
+                replace_in_variable_declarator_using_spans(
                     self.ast_builder,
-                    &mut right,
+                    &mut declarator,
                     &self.replacements,
                 );
 
-                replace_in_expression_using_identifiers(self.ast_builder, &mut right, &|name| {
-                    self.get_alias(name).map(|v| v.to_string())
-                });
-
-                let mut aliased_idents = id;
-                self.alias_binding_pattern(&mut aliased_idents);
-
-                let variable_declarator = ast::build_variable_declarator_pattern(
+                replace_in_variable_declarator_using_identifiers(
                     self.ast_builder,
-                    span,
-                    aliased_idents,
-                    right,
+                    &mut declarator,
+                    &|name| self.get_alias(name).map(|v| v.to_string()),
                 );
 
                 let ret = self.insert_into_virtual_program(
-                    VirtualProgramInsert::VariableDeclarator(variable_declarator, kind),
+                    VirtualProgramInsert::VariableDeclarator(declarator, kind),
                     Some(pos),
                 );
 
@@ -1260,40 +1255,6 @@ impl<'a, 'alloc> VisitorTransformer<'a, 'alloc> {
         extra_classes
     }
 
-    fn alias_binding_pattern(&self, pattern: &mut BindingPattern<'alloc>) {
-        match pattern {
-            BindingPattern::BindingIdentifier(it) => {
-                if let Some(name) = self.get_alias(&it.name) {
-                    it.name = Ident::from_str_in(name, self.ast_builder);
-                }
-            }
-            BindingPattern::ObjectPattern(pattern) => {
-                pattern
-                    .properties
-                    .iter_mut()
-                    .for_each(|v| self.alias_binding_pattern(&mut v.value));
-
-                if let Some(rest) = &mut pattern.rest {
-                    self.alias_binding_pattern(&mut rest.argument);
-                }
-            }
-            BindingPattern::ArrayPattern(pattern) => {
-                pattern
-                    .elements
-                    .iter_mut()
-                    .filter_map(|element| element.as_mut())
-                    .for_each(|element| self.alias_binding_pattern(element));
-
-                if let Some(rest) = &mut pattern.rest {
-                    self.alias_binding_pattern(&mut rest.argument);
-                }
-            }
-            BindingPattern::AssignmentPattern(pattern) => {
-                self.alias_binding_pattern(&mut pattern.left);
-            }
-        };
-    }
-
     /// Handles `export { x as y }`, `export { x as y } from "./b"`, `export * as y from "./b"` and
     /// `export * from "./b"`, their locals are referenced up front since the declarations can come
     /// after the export.
@@ -1770,11 +1731,14 @@ impl<'a, 'alloc> VisitMut<'alloc> for VisitorTransformer<'a, 'alloc> {
 
         oxc_ast_visit::walk_mut::walk_variable_declarator(self, it);
 
-        // after the walk hoisted the CSS inside, the copy points to it
-        let init = it.init.as_ref().unwrap();
-        let right_references = utils::expression_get_references(init, &self.replacements);
+        // after the walk hoisted the CSS inside, the copy points to it. Its type isn't evaluated,
+        // so it doesn't reference e.g. imported types
+        let mut declarator = it.clone_in(self.allocator);
+        declarator.type_annotation = None;
+        let right_references =
+            utils::variable_declarator_get_references(&declarator, &self.replacements);
         self.include_or_defer_declaration(
-            VirtualProgramInsert::VariableDeclarator(it.clone_in(self.allocator), kind),
+            VirtualProgramInsert::VariableDeclarator(declarator, kind),
             right_references,
             pos,
         );

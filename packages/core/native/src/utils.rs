@@ -519,6 +519,19 @@ pub fn expression_get_references<'a>(
     visitor.references
 }
 
+/// See `declaration_get_references`, includes the pattern defaults.
+pub fn variable_declarator_get_references<'a>(
+    declarator: &VariableDeclarator<'a>,
+    replacements: &Replacements,
+) -> Vec<String> {
+    let mut visitor = ExpressionCollectorVisitor {
+        replacements: Some(replacements),
+        ..Default::default()
+    };
+    visitor.visit_variable_declarator(declarator);
+    visitor.references
+}
+
 /// See `declaration_get_references`.
 pub fn function_get_references<'a>(
     function: &oxc_ast::ast::Function<'a>,
@@ -775,6 +788,22 @@ pub fn replace_in_expression_using_spans<'alloc>(
     .visit_expression(expression);
 }
 
+pub fn replace_in_variable_declarator_using_spans<'alloc>(
+    ast_builder: &AstBuilder<'alloc>,
+    declarator: &mut VariableDeclarator<'alloc>,
+    replacements: &Replacements<'alloc>,
+) {
+    if replacements.is_empty() {
+        return;
+    }
+
+    SpanReplacer {
+        ast_builder,
+        replacements,
+    }
+    .visit_variable_declarator(declarator);
+}
+
 pub fn replace_in_function_using_spans<'alloc>(
     ast_builder: &AstBuilder<'alloc>,
     function: &mut oxc_ast::ast::Function<'alloc>,
@@ -867,6 +896,21 @@ pub fn replace_in_expression_using_identifiers<'alloc, F>(
         shadowed: vec![],
     }
     .visit_expression(expression);
+}
+
+pub fn replace_in_variable_declarator_using_identifiers<'alloc, F>(
+    ast_builder: &AstBuilder<'alloc>,
+    declarator: &mut VariableDeclarator<'alloc>,
+    get_replacement: &F,
+) where
+    F: Fn(&str) -> Option<String>,
+{
+    IdentifierReplacer {
+        ast_builder,
+        get_replacement,
+        shadowed: vec![],
+    }
+    .visit_variable_declarator(declarator);
 }
 
 pub fn replace_in_function_using_identifiers<'alloc, F>(

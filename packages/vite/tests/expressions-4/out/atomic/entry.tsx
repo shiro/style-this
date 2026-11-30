@@ -14,10 +14,20 @@ export const mixin = _styleThisClasses.mixin;
 function local() {
 	const color = "olive";
 	const tint = undefined;
-	return _styleThisClasses.__styleThis_3;
+	return _styleThisClasses.__styleThis_5;
 }
 export const fromFunction = local();
-function withDefault(className = _styleThisClasses.__styleThis_1) {
+function withDefault(className = _styleThisClasses.__styleThis_3) {
 	return className;
 }
 export const fromDefault = withDefault();
+// and in destructuring defaults, which can reference locals
+const { patternDefault = _styleThisClasses.__styleThis_2 }: {
+	patternDefault?: string;
+} = {};
+function localPattern() {
+	const color = "tan";
+	const [tone = color] = [];
+	return _styleThisClasses.__styleThis_1;
+}
+export const fromPattern = localPattern();

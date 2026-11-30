@@ -61,3 +61,18 @@ function withDefault(
 }
 
 export const fromDefault = withDefault();
+
+// and in destructuring defaults, which can reference locals
+const { patternDefault = css`color: coral;` }: { patternDefault?: string } = {};
+
+function localPattern() {
+  const color = "tan";
+  const [tone = color] = [];
+  return css`
+    .${patternDefault} & {
+      color: ${tone};
+    }
+  `;
+}
+
+export const fromPattern = localPattern();
