@@ -667,7 +667,8 @@ fn raw_module(code: &str) -> String {
 fn json_module(filepath: &str, code: &str) -> Result<String, TransformError> {
     let parse_error = |cause: JsValue| {
         let message = String::from(js_sys::Error::from(cause).message());
-        // V8 locates JSON syntax errors as `... in JSON at position 16 (line 3 column 6)`
+        // V8 locates JSON syntax errors as `... in JSON at position 16 (line 3 column 6)`, except
+        // unexpected tokens (`Unexpected token ',', "[1,]" is not valid JSON`) and the end of input
         let (row, column) = message
             .rsplit_once(" (line ")
             .and_then(|(_, position)| {
