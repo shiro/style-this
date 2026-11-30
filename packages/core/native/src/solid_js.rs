@@ -16,11 +16,10 @@ impl<'a, 'alloc> SolidStyledComponentTransformer<'a, 'alloc> {
     fn new(
         ast_builder: &'a AstBuilder<'alloc>,
         references: &'a LibraryReferences,
-        skip_jsx: bool,
         filepath: String,
     ) -> Self {
         Self {
-            base: StyledComponentTransformer::new(ast_builder, references, LibraryExport::SolidStyled, skip_jsx, filepath, "class"),
+            base: StyledComponentTransformer::new(ast_builder, references, LibraryExport::SolidStyled, filepath, "class"),
             uses_split_props: false,
         }
     }
@@ -46,12 +45,6 @@ impl<'a, 'alloc> SolidStyledComponentTransformer<'a, 'alloc> {
 
         let captured_expressions =
             self.base.extract_and_replace_style_functions(&mut simple_tagged_template_expression);
-
-        if self.base.skip_jsx {
-            *tagged_template_expression =
-                simple_tagged_template_expression.clone_in(self.base.ast_builder.allocator());
-            return;
-        }
 
         let css_declaration = self.base.build_css_declaration(span, class_display_name, simple_tagged_template_expression);
         
@@ -194,13 +187,6 @@ impl<'a, 'alloc> SolidStyledComponentTransformer<'a, 'alloc> {
 }
 
 impl<'a, 'alloc> VisitMut<'alloc> for SolidStyledComponentTransformer<'a, 'alloc> {
-    fn visit_statements(&mut self, statements: &mut oxc_allocator::Vec<'alloc, Statement<'alloc>>) {
-        for (idx, statement) in statements.iter_mut().enumerate() {
-            self.base.current_statement_index = idx;
-            self.visit_statement(statement);
-        }
-    }
-
     fn visit_expression(&mut self, it: &mut Expression<'alloc>) {
         if let Expression::TaggedTemplateExpression(template) = it
             && let Some(element) = self.base.styled_element(template)
@@ -230,9 +216,8 @@ pub fn solid_js_prepass<'alloc>(
     references: &LibraryReferences,
     filepath: String,
     program: &mut Program<'alloc>,
-    skip_jsx: bool,
 ) -> ClassDisplayNames {
-    let mut transformer = SolidStyledComponentTransformer::new(ast_builder, references, skip_jsx, filepath);
+    let mut transformer = SolidStyledComponentTransformer::new(ast_builder, references, filepath);
     transformer.visit_program(program);
 
     transformer.base.insert_core_imports(program);

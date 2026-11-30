@@ -80,10 +80,3 @@ impl CssVariableIdentifier {
         }
     }
 }
-
-#[allow(dead_code)]
-#[derive(PartialEq)]
-pub enum EvaluateProgramReturnStatus {
-    Transfomred,
-    NotTransformed,
-}

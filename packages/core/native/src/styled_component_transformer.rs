@@ -77,20 +77,12 @@ pub struct StyledElement<'alloc> {
     pub base_declaration: Option<Statement<'alloc>>,
 }
 
-pub struct ComponentTransformContext<'alloc> {
-    pub class_variable_name: String,
-    pub captured_expressions: Vec<CapturedExpression<'alloc>>,
-    pub span: oxc_span::Span,
-}
-
 pub struct StyledComponentTransformer<'a, 'alloc> {
     pub ast_builder: &'a AstBuilder<'alloc>,
     references: &'a LibraryReferences,
     /// the `styled` export of the framework
     styled: LibraryExport,
-    pub skip_jsx: bool,
     pub variable_name: Option<String>,
-    pub current_statement_index: usize,
     anonymous_component_name_counter: usize,
     filepath: String,
     pub component_counter: usize,
@@ -104,7 +96,6 @@ impl<'a, 'alloc> StyledComponentTransformer<'a, 'alloc> {
         ast_builder: &'a AstBuilder<'alloc>,
         references: &'a LibraryReferences,
         styled: LibraryExport,
-        skip_jsx: bool,
         filepath: String,
         class_prop_name: &'static str,
     ) -> Self {
@@ -112,10 +103,8 @@ impl<'a, 'alloc> StyledComponentTransformer<'a, 'alloc> {
             ast_builder,
             references,
             styled,
-            skip_jsx,
             filepath,
             variable_name: None,
-            current_statement_index: 0,
             anonymous_component_name_counter: 0,
             component_counter: 0,
             uses_merge_inline_styles: false,
@@ -126,7 +115,7 @@ impl<'a, 'alloc> StyledComponentTransformer<'a, 'alloc> {
 
     /// Imports the `@style-this/core` runtime helpers used by the generated components.
     pub fn insert_core_imports(&self, program: &mut Program<'alloc>) {
-        if self.component_counter == 0 || self.skip_jsx {
+        if self.component_counter == 0 {
             return;
         }
         insert_named_import(self.ast_builder, program, "mergeStyles", MERGE_STYLES_LOCAL_NAME, LIBRARY_CORE_IMPORT_NAME);

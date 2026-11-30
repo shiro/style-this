@@ -11,7 +11,6 @@ import { generateCssSourceMap } from "@style-this/core/cssSourceMap";
 import { createRequire } from "node:module";
 import { Filter, filterMatches, fromVirtualPath, isInNodeModules, normalizePath, splitQuery, timeoutPromise, TIMEOUT, toVirtualPath } from "./util";
 import { handleTransformError } from "./util";
-import { initializeSolidMocks } from "./solid";
 import {
   isSvelteFile,
   extractSvelteScript,

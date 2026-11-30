@@ -90,26 +90,6 @@ pub fn build_ts_type_name_expression<'alloc>(
     }
 }
 
-#[allow(dead_code)]
-pub fn build_assignment<'alloc>(
-    ast_builder: &AstBuilder<'alloc>,
-    span: Span,
-    variable_name: &str,
-    value: Expression<'alloc>,
-) -> Expression<'alloc> {
-    Expression::new_assignment_expression(
-        span,
-        AssignmentOperator::Assign,
-        AssignmentTarget::new_assignment_target_identifier(
-            span,
-            Ident::from_str_in(variable_name, ast_builder),
-            ast_builder,
-        ),
-        value,
-        ast_builder,
-    )
-}
-
 pub fn build_variable_declarator<'alloc>(
     ast_builder: &AstBuilder<'alloc>,
     span: Span,

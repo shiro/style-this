@@ -1,4 +1,3 @@
-mod cache;
 mod cache_registry;
 mod compiler;
 mod css_parser;

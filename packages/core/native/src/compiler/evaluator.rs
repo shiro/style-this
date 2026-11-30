@@ -28,7 +28,6 @@ use oxc_sourcemap::ConcatSourceMapBuilder;
 use oxc_span::SourceType;
 use oxc_syntax::identifier::is_identifier_name;
 use oxc_syntax::keyword::is_reserved_keyword_or_global_object;
-use std::cell::RefCell;
 use std::collections::{BTreeSet, HashMap, HashSet};
 use std::path::PathBuf;
 use std::rc::Rc;
@@ -153,7 +152,6 @@ fn evaluate_dependencies<'alloc>(
     namespace_imports: &mut HashMap<String, HashSet<String>>,
     program_filepath: String,
     cwd: &str,
-    temporary_programs: Rc<RefCell<HashMap<String, String>>>,
     skip_css_eval: bool,
     import_chain: Rc<Vec<String>>,
 ) -> Vec<
@@ -209,7 +207,6 @@ fn evaluate_dependencies<'alloc>(
         > = {
             let program_filepath = program_filepath.clone();
             let referenced_idents = referenced_idents.clone();
-            let temporary_programs = temporary_programs.clone();
             let import_chain = import_chain.clone();
             let cwd = cwd.clone();
             let transformer =
@@ -548,7 +545,6 @@ fn evaluate_dependencies<'alloc>(
                     &code,
                     &mut remote_program,
                     remote_referenced_idents,
-                    temporary_programs,
                     None,
                     skip_css_eval,
                     &import_chain,
@@ -803,9 +799,9 @@ pub(crate) fn slice_program<'alloc>(
         .to_string();
 
     let class_display_names = if library_references.uses(LibraryExport::SolidStyled) {
-        solid_js_prepass(ast_builder, &library_references, relative_program_filepath, program, false)
+        solid_js_prepass(ast_builder, &library_references, relative_program_filepath, program)
     } else if library_references.uses(LibraryExport::ReactStyled) {
-        react_prepass(ast_builder, &library_references, relative_program_filepath, program, false)
+        react_prepass(ast_builder, &library_references, relative_program_filepath, program)
     } else {
         ClassDisplayNames::new()
     };
@@ -865,7 +861,6 @@ pub async fn evaluate_program<'alloc>(
     program_code: &str,
     program: &mut Program<'alloc>,
     mut referenced_idents: HashSet<String>,
-    temporary_programs: Rc<RefCell<HashMap<String, String>>>,
     tx: Option<futures::channel::oneshot::Sender<Result<Option<JsValue>, TransformError>>>,
     skip_css_eval: bool,
     import_chain: &[String],
@@ -1001,7 +996,6 @@ pub async fn evaluate_program<'alloc>(
         &mut namespace_imports,
         program_filepath.clone(),
         cwd,
-        temporary_programs.clone(),
         skip_css_eval,
         Rc::new(
             import_chain

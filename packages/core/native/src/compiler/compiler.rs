@@ -5,9 +5,7 @@ use crate::utils::transformed_source_type;
 use crate::*;
 use oxc_allocator::Allocator;
 use oxc_parser::{ParseOptions, Parser};
-use std::cell::RefCell;
 use std::collections::HashSet;
-use std::rc::Rc;
 use wasm_bindgen_futures::spawn_local;
 
 #[wasm_bindgen]
@@ -30,7 +28,6 @@ impl Transformer {
         spawn_local(async move {
             let allocator = Allocator::default();
             let ast_builder = AstBuilder::new(&allocator);
-            let temporary_programs = Rc::new(RefCell::new(Default::default()));
 
             let report = |tx: futures::channel::oneshot::Sender<_>, err: TransformError| {
                 resolve_virtual_modules_with_error(&_self, &filepath, &err);
@@ -72,7 +69,6 @@ impl Transformer {
                 &code,
                 &mut ast.program,
                 HashSet::new(),
-                temporary_programs.clone(),
                 Some(tx),
                 skip_css_eval,
                 &[],

@@ -118,7 +118,6 @@ impl Transformer {
 
             // Create a Rust-side CacheRegistry that references the TS cache objects via global refs
             let rust_cache_registry = CacheRegistry::from_js_cache_registry(
-                cache_registry_value.clone(),
                 css_file_store_ref_str.clone(),
                 atomic_file_store_ref_str.clone(),
                 value_cache_ref_str.clone(),

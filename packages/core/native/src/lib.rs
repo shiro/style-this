@@ -1,4 +1,6 @@
 mod utils;
+// not used directly, only enables the wasm backend of lightningcss' getrandom
+use getrandom as _;
 use oxc_ast::ast::JSXExpression;
 use std::collections::HashMap;
 use wasm_bindgen::prelude::*;

@@ -6,7 +6,7 @@ use wasm_bindgen::prelude::*;
 use super::dependency_tracker::DependencyTracker;
 
 /// Registry for all caches used during CSS transformation.
-/// Holds Rust-side VALUE_CACHE, ATOMIC_CSS_CACHE, and owns JS-side caches.
+/// Holds the Rust-side value and atomic CSS caches, and references the JS-side caches.
 #[wasm_bindgen]
 #[derive(Clone)]
 pub struct CacheRegistry {
@@ -54,19 +54,13 @@ impl CacheRegistry {
         }
     }
 
-    /// Create a new CacheRegistry from an existing JS CacheRegistry
-    /// This creates global refs that point to the TS CacheRegistry's existing cache objects
+    /// Create a new CacheRegistry for an existing JS CacheRegistry, referencing the cache objects
+    /// it stored in global scope under the provided ref names (via its `initializeRefs`)
     pub fn from_js_cache_registry(
-        js_cache_registry: JsValue,
         css_cache_ref: String,
         atomic_cache_ref: String,
         value_cache_ref: String,
     ) -> Self {
-        // Extract the existing cache objects from the TS CacheRegistry
-        // The TS version stores them as private fields, so we need to create refs to them
-        // The Rust code will have already called initializeRefs on the TS side
-        // which stores the cache Maps in global scope under the provided ref names
-
         Self {
             css_cache_ref,
             atomic_cache_ref,
