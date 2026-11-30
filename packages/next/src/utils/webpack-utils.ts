@@ -43,6 +43,10 @@ export function isCssModule(
   );
 }
 
+// a `css-loader` path segment, e.g. Next's `.../loaders/css-loader/src/index.js` or the bare package name,
+// but not `postcss-loader` or `lightningcss-loader`
+const regexCssLoader = /(^|[\\/])css-loader([\\/?]|$)/;
+
 export function isCssLoader(rule: Webpack.RuleSetRule): boolean {
-  return typeof rule?.loader === 'string' && rule.loader.includes('css-loader');
+  return typeof rule?.loader === 'string' && regexCssLoader.test(rule.loader);
 }

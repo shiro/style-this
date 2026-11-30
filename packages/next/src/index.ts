@@ -1,13 +1,14 @@
 import { addTurbopackConfig } from "./addTurbopackConfig";
 import { addWebpackConfig } from "./addWebpackConfig";
 import type { NextConfig } from "next";
-import type { StyleThisNextOptions, WithLinariaConfig } from "./types";
+import type { StyleThisNextOptions } from "./types";
 import { defaultPageExtensions } from "./loaders/consts";
 
-export type LinariaConfig = WithLinariaConfig;
+/** @deprecated Use `NextConfig` from `next`. */
+export type LinariaConfig = NextConfig;
 export type { StyleThisNextOptions };
 
-export function withStyleThis(config: WithLinariaConfig, { atomic = false }: StyleThisNextOptions = {}) {
+export function withStyleThis(config: NextConfig, { atomic = false }: StyleThisNextOptions = {}) {
   // Apply both webpack and turbopack configs
   // Next.js will use whichever bundler it's configured to use
   const options = { atomic, pageExtensions: config.pageExtensions ?? defaultPageExtensions };

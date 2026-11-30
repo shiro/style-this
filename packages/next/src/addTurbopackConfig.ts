@@ -4,7 +4,7 @@ import type {
   TurbopackRuleConfigCollection,
   TurbopackRuleConfigItem,
 } from "next/dist/server/config-shared";
-import { WithLinariaConfig } from "./types";
+import type { NextConfig } from "next";
 import {
   regexFilepathQuery,
   transformExtensions,
@@ -26,9 +26,9 @@ const appendRule = (
   userRule ? [...(Array.isArray(userRule) ? userRule : [userRule]), rule] : rule;
 
 export function addTurbopackConfig(
-  config: WithLinariaConfig,
+  config: NextConfig,
   { atomic, pageExtensions }: Omit<LoaderOptions, "bundler">,
-): WithLinariaConfig {
+): NextConfig {
   const options: LoaderOptions = { bundler: "turbopack", atomic, pageExtensions };
   const userRules = config.turbopack?.rules;
 

@@ -16,8 +16,7 @@ import { isCssLoader, isCssModule } from "./utils/webpack-utils";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 /**
- * Modify the css loader config to support linaria global css and prevent
- * the default css-loader from generating classnames for linaria modules.
+ * Prevents Next's css-loader from generating classnames for style-this's CSS modules.
  */
 function modifyCssLoaderConfig(rules: Webpack.RuleSetRule[]) {
   for (const rule of rules) {
@@ -50,10 +49,8 @@ function modifyCssLoaderConfig(rules: Webpack.RuleSetRule[]) {
   }
 }
 
-export type LinariaConfig = NextConfig;
-
 export function addWebpackConfig(
-  { ...nextConfig }: LinariaConfig,
+  { ...nextConfig }: NextConfig,
   { atomic, pageExtensions }: Omit<LoaderOptions, "bundler">,
 ) {
   const loaderOptions: LoaderOptions = { bundler: "webpack", atomic, pageExtensions };
