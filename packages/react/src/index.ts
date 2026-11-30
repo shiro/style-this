@@ -24,10 +24,8 @@ type BaseStylePropsOf<P> = P extends { styleProps: infer S } ? S : {};
 type StyledTemplateFn<
   BaseComponent extends ComponentType<any> | keyof JSX.IntrinsicElements,
 > = <
-  StyleProps extends Record<string, any> & { props?: never } = Record<
-    string,
-    never
-  >,
+  // not `Record<string, never>`, its index signature allows reading any key
+  StyleProps extends Record<string, any> & { props?: never } = {},
 >(
   s: TemplateStringsArray,
   ...expr: Array<

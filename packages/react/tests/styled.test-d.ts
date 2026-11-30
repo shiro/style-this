@@ -1,3 +1,4 @@
+import type { ComponentProps } from "react";
 import { expectTypeOf, test } from "vitest";
 import { styled } from "../src/index";
 
@@ -23,6 +24,19 @@ test("style functions get the style props, and the component's props in `props`"
       return styleProps.color;
     }};
   `;
+});
+
+test("without style props, reading an unknown key is an error", () => {
+  const Button = styled.button`
+    color: ${(styleProps) => {
+      // @ts-expect-error
+      void styleProps.colr;
+      return styleProps.props.disabled ? "gray" : "black";
+    }};
+  `;
+
+  expectTypeOf(Button.css).toEqualTypeOf<string>();
+  expectTypeOf<{}>().toExtend<ComponentProps<typeof Button>>();
 });
 
 test("`props` keeps the members of union props apart", () => {
