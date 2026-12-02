@@ -35,7 +35,7 @@ global.__styleThis_value_cache_ggghhhii["/packages/vite/tests/reexports-2/d.ts"]
 
 global.__styleThis_value_cache_ggghhhii["/packages/vite/tests/reexports-2/d.ts"] = {...(global.__styleThis_value_cache_ggghhhii["/packages/vite/tests/reexports-2/d.ts"] ?? {}), };
 
-// /packages/vite/tests/reexports-2/entry.tsx: {"Object", "Record", "box", "css", "own", "palette", "primary", "scale", "secondary", "sizes", "tokens", "total"}
+// /packages/vite/tests/reexports-2/entry.tsx: {"Object", "box", "css", "own", "palette", "primary", "scale", "secondary", "sizes", "tokens", "total"}
 "use strict";
 const primary = __styleThis_value_cache_ggghhhii["/packages/vite/tests/reexports-2/b.ts"]["primary"];
 const secondary = __styleThis_value_cache_ggghhhii["/packages/vite/tests/reexports-2/b.ts"]["secondary"];

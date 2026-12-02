@@ -1,20 +1,26 @@
-// /packages/vite/tests/edge-cases-imports-without-values/entry.tsx: {"Object", "Size", "Theme", "box", "css", "pick", "scale", "types"}
+// /packages/vite/tests/edge-cases-imports-without-values/entry.tsx: {"Box", "Object", "box", "css", "fallback", "pick", "scale", "types"}
 "use strict";
-const Size = __styleThis_value_cache_ggghhhii["/packages/vite/tests/edge-cases-imports-without-values/types.ts"]["__global__export__"];
-const Theme = __styleThis_value_cache_ggghhhii["/packages/vite/tests/edge-cases-imports-without-values/types.ts"]["Theme"];
 const types = __styleThis_value_cache_ggghhhii["/packages/vite/tests/edge-cases-imports-without-values/types.ts"];
 let pick = (theme) => theme.color;
-let scale = (size) => size.value * 2;
+function scale(size) {
+	return size.value * 2;
+}
+let fallback = { color: "blue" };
+class Box {
+	value = 3;
+}
 let box = new String("box-63wxif");
 box.css = `color: ${pick({ color: "red" })};
+  background: ${fallback.color};
   width: ${scale({ value: 4 })}px;
+  height: ${new Box().value}px;
   z-index: ${Object.keys(types).length};`;
 return {
 "box": box.css
 };
 
 
-// /packages/vite/tests/edge-cases-imports-without-values/types.ts (/packages/vite/tests/edge-cases-imports-without-values/entry.tsx): {"Theme", "__global__export__", "__star__"}
+// /packages/vite/tests/edge-cases-imports-without-values/types.ts (/packages/vite/tests/edge-cases-imports-without-values/entry.tsx): {"__global__export__", "__star__"}
 "use strict";
 
 global.__styleThis_value_cache_ggghhhii["/packages/vite/tests/edge-cases-imports-without-values/types.ts"] = {...(global.__styleThis_value_cache_ggghhhii["/packages/vite/tests/edge-cases-imports-without-values/types.ts"] ?? {}), };

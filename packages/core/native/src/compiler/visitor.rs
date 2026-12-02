@@ -1734,10 +1734,8 @@ impl<'a, 'alloc> VisitMut<'alloc> for VisitorTransformer<'a, 'alloc> {
 
         oxc_ast_visit::walk_mut::walk_variable_declarator(self, it);
 
-        // after the walk hoisted the CSS inside, the copy points to it. Its type isn't evaluated,
-        // so it doesn't reference e.g. imported types
-        let mut declarator = it.clone_in(self.allocator);
-        declarator.type_annotation = None;
+        // after the walk hoisted the CSS inside, the copy points to it
+        let declarator = it.clone_in(self.allocator);
         let right_references =
             utils::variable_declarator_get_references(&declarator, &self.replacements);
         self.include_or_defer_declaration(

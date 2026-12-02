@@ -1,6 +1,8 @@
 @layer theme, base, components, utilities;
 @layer utilities {
+.bg-I2CM3 { background: blue }
 .c-TwPQN { color: red }
 .z-JLN8w { z-index: 0 }
+.h-NTrHt { height: 3px }
 .w-B0Lt7 { width: 8px }
 }

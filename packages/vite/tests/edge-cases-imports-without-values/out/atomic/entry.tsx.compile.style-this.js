@@ -1,1 +1,1 @@
-export const box = "box-63wxif c-TwPQN w-B0Lt7 z-JLN8w"
+export const box = "box-63wxif bg-I2CM3 c-TwPQN h-NTrHt w-B0Lt7 z-JLN8w"

@@ -1,5 +1,7 @@
 .box-63wxif {
 color: red;
+  background: blue;
   width: 8px;
+  height: 3px;
   z-index: 0;
 }

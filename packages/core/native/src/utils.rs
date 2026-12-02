@@ -351,6 +351,10 @@ impl<'a> Visit<'a> for ExpressionCollectorVisitor<'_, '_> {
         self.declare(binding_pattern_get_idents(&it.pattern), false);
         walk::walk_catch_parameter(self, it);
     }
+    // types are erased, the names in them (even values, e.g. `typeof a`) aren't evaluated
+    fn visit_ts_type(&mut self, _it: &oxc_ast::ast::TSType<'a>) {}
+    fn visit_ts_class_implements(&mut self, _it: &oxc_ast::ast::TSClassImplements<'a>) {}
+    fn visit_ts_interface_declaration(&mut self, _it: &oxc_ast::ast::TSInterfaceDeclaration<'a>) {}
     fn visit_identifier_reference(&mut self, it: &oxc_ast::ast::IdentifierReference<'a>) {
         let name = it.name.to_string();
         match self.scopes.last_mut() {
