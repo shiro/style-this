@@ -1,4 +1,4 @@
-// /packages/vite/tests/exported-declarations-1/b.tsx (/packages/vite/tests/exported-declarations-1/entry.tsx): {"Badge", "Inner", "InnerSizes", "Palette", "Sizes", "Theme", "Weight", "__global__export__", "__styleThis_1", "__styleThis_2", "__styleThis_3", "__styleThis_4", "accent", "border", "borderStyle", "css", "decoration", "focus", "getLink", "grid", "outline", "underline", "weight"}
+// /packages/vite/tests/exported-declarations-1/b.tsx (/packages/vite/tests/exported-declarations-1/entry.tsx): {"Badge", "Inner", "InnerSizes", "Object", "Palette", "Sizes", "Theme", "Weight", "__global__export__", "__styleThis_1", "__styleThis_2", "__styleThis_3", "__styleThis_4", "accent", "border", "borderStyle", "css", "decoration", "focus", "getLink", "grid", "outline", "underline", "weight"}
 "use strict";
 let __styleThis_4 = new String("__styleThis_4-in0x67");
 let accent = "blue";
@@ -53,6 +53,7 @@ let Sizes;
 })(Sizes || (Sizes = {}));
 var Weight = /* @__PURE__ */ function(Weight) {
 	Weight["Bold"] = "bold";
+	Weight["Strong"] = "bold";
 	return Weight;
 }(Weight || {});
 function Badge() {
@@ -67,6 +68,7 @@ let grid = new String("grid-9erkd2");
 grid.css = `gap: ${Sizes.gap};
   padding: ${Inner.gap};
   font-weight: ${Weight.Bold};
+  --weights: ${Object.keys(Weight).join(" ")};
   color: ${Badge.color};
   --same-members: ${Sizes.members[0] === Sizes.Inner && Sizes.members[1] === Sizes.Unit};`;
 let __styleThis_1 = new String("__styleThis_1-hi3g5a");

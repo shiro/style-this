@@ -60,6 +60,8 @@ export namespace Sizes {
 
 export enum Weight {
   Bold = "bold",
+  // a string, without a reverse mapping
+  Strong = Bold,
 }
 
 // merged, each declaration reads it from the value cache
@@ -79,6 +81,7 @@ const grid = css`
   gap: ${Sizes.gap};
   padding: ${Inner.gap};
   font-weight: ${Weight.Bold};
+  --weights: ${Object.keys(Weight).join(" ")};
   color: ${Badge.color};
   --same-members: ${Sizes.members[0] === Sizes.Inner && Sizes.members[1] === Sizes.Unit};
 `;

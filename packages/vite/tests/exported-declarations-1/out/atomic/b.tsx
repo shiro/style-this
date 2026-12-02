@@ -41,7 +41,9 @@ import Nested = Inner;
 	export const card = _styleThisClasses.__styleThis_var_card_2;
 }
 export enum Weight {
-	Bold = "bold"
+	Bold = "bold",
+	// a string, without a reverse mapping
+	Strong = Bold
 }
 // merged, each declaration reads it from the value cache
 export function Badge() {

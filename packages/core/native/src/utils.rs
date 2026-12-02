@@ -326,8 +326,14 @@ impl<'a> Visit<'a> for ExpressionCollectorVisitor<'_, '_> {
         self.visit_named(Some(&it.id), true, |this| walk::walk_ts_enum_declaration(this, it));
     }
     fn visit_ts_enum_body(&mut self, it: &oxc_ast::ast::TSEnumBody<'a>) {
-        self.declare(enum_member_names(it), false);
+        // the walk enters the enum scope only after this, so declare the members in a scope of
+        // their own instead of the outer one
+        self.scopes.push(CollectorScope {
+            declared: enum_member_names(it),
+            ..Default::default()
+        });
         walk::walk_ts_enum_body(self, it);
+        self.leave_scope();
     }
     fn visit_ts_import_equals_declaration(
         &mut self,
@@ -544,7 +550,8 @@ pub fn transpile_ts_to_js<'a>(allocator: &'a Allocator, program: &mut Program<'a
     use oxc_transformer::TransformOptions;
     use oxc_transformer::Transformer;
 
-    let ret = SemanticBuilder::new().build(program);
+    // enums are lowered with the member values it computes
+    let ret = SemanticBuilder::new().with_enum_eval(true).build(program);
     let scoping = ret.semantic.into_scoping();
     let options = TransformOptions {
         env: oxc_transformer::EnvOptions {

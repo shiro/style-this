@@ -40,7 +40,9 @@ import Nested = Inner;
 	export const card = "card-7styr4";
 }
 export enum Weight {
-	Bold = "bold"
+	Bold = "bold",
+	// a string, without a reverse mapping
+	Strong = Bold
 }
 // merged, each declaration reads it from the value cache
 export function Badge() {
