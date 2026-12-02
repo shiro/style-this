@@ -42,7 +42,7 @@ export const cls = css\`color: \${color};\`;
     writeFileSync(`${dir}/theme.ts`, `export const color = "red";\n`);
 
     // the config of the loaders `runLoader` runs
-    const compiler = webpack({ plugins: [new StyleThisPlugin({ useRequire: true })] });
+    const compiler = webpack({ plugins: [new StyleThisPlugin()] });
     const { cssFiles } = loaderState();
     const cssModule = `${filepath}.css`;
     const transform = async () => {

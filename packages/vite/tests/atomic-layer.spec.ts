@@ -109,7 +109,7 @@ describe("atomic CSS layer", () => {
     test("atomic CSS is minified and part of the stylesheet's hash", async () => {
       const buildWithColor = (color: string) =>
         buildCss(
-          vitePlugin({ useRequire: true, atomic: true }),
+          vitePlugin({ atomic: true }),
           { cssMinify: true, rollupOptions: { input: `${root}/main.ts` } },
           { transformSource: (code) => code.replace("red", color) },
         );
@@ -124,7 +124,7 @@ describe("atomic CSS layer", () => {
 
     test("atomic CSS is processed by the PostCSS config like in dev", async () => {
       const css = await buildCss(
-        vitePlugin({ useRequire: true, atomic: true }),
+        vitePlugin({ atomic: true }),
         { rollupOptions: { input: `${root}/main.ts` } },
         {
           css: {
@@ -147,7 +147,7 @@ describe("atomic CSS layer", () => {
     });
 
     test("library mode: atomic CSS is part of the library stylesheet", async () => {
-      const css = await buildCss(vitePlugin({ useRequire: true, atomic: true }), {
+      const css = await buildCss(vitePlugin({ atomic: true }), {
         lib: { entry: "main.ts", formats: ["es"], cssFileName: "lib" },
       });
 
@@ -158,7 +158,7 @@ describe("atomic CSS layer", () => {
     test("warns when the atomic entrypoint isn't imported", async () => {
       const warnings: string[] = [];
       const css = await buildCss(
-        vitePlugin({ useRequire: true, atomic: true }),
+        vitePlugin({ atomic: true }),
         {
           rollupOptions: { input: `${root}/main.ts`, onwarn: (warning) => void warnings.push(warning.message) },
         },
@@ -170,13 +170,13 @@ describe("atomic CSS layer", () => {
     });
 
     test("SSR build: no atomic stylesheet is emitted", async () => {
-      const css = await buildCss(vitePlugin({ useRequire: true, atomic: true }), { ssr: "main.ts" });
+      const css = await buildCss(vitePlugin({ atomic: true }), { ssr: "main.ts" });
 
       expect(css).toEqual([]);
     });
 
     test("build after serving with the same plugin instance takes the build paths", async () => {
-      const plugin = vitePlugin({ useRequire: true, atomic: true });
+      const plugin = vitePlugin({ atomic: true });
       const server = await createServer({
         root,
         configFile: false,

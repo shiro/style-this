@@ -242,7 +242,7 @@ export const setupPlugin = async (
 ) => {
   // class name hashes depend on paths relative to cwd, pin it so output doesn't depend on where tests run from
   const cwdSpy = vi.spyOn(process, "cwd").mockReturnValue(MONOREPO_ROOT_DIR);
-  const pluginOptions = { useRequire: true, debug: true, ...(options || {}) };
+  const pluginOptions = { debug: true, ...(options || {}) };
   const plugin = vitePlugin(pluginOptions as Parameters<typeof vitePlugin>[0]);
 
   const ctx = {

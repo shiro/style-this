@@ -15,13 +15,14 @@ describe("isInNodeModules", () => {
   });
 });
 
-// the library is outside the project's `node_modules`, like the workspace root's in monorepos
-it("requires dependencies resolved from the importer", async () => {
+// the library is outside the project's `node_modules`, like the workspace root's in monorepos, `useRequire` is
+// Turbopack's
+it.each([false, true])("loads dependencies resolved from the importer (useRequire: %s)", async (useRequire) => {
   const filepath = `${__dirname}/library-imports/entry.tsx`;
   const code = 'import { css } from "@style-this/core";\nimport { color } from "some_lib";\nexport const cls = css`color: ${color};`;\n';
 
-  const { result } = await runLoader(transformLoader, code, filepath);
-  const css = await runLoader(cssLoader, "", virtualImport(filepath, result!, "style-this.css"));
+  const { result } = await runLoader(transformLoader, code, filepath, { useRequire });
+  const css = await runLoader(cssLoader, "", virtualImport(filepath, result!, "style-this.css"), { useRequire });
 
   expect(css).toEqual({ err: null, result: expect.stringContaining("color: red") });
 });

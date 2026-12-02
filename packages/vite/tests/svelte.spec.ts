@@ -113,7 +113,7 @@ const shared = css\`margin: 1px;\`;</script>
       root: `${__dirname}/svelte-plugin-order`,
       configFile: false,
       logLevel: "silent",
-      plugins: [svelteCompiler, vitePlugin({ useRequire: true })],
+      plugins: [svelteCompiler, vitePlugin()],
       build: { write: false, minify: false, cssMinify: false, lib: { entry: "main.js", formats: ["es"] } },
     })) as Rollup.RollupOutput[];
 

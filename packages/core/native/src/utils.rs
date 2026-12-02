@@ -649,7 +649,7 @@ pub fn make_node_module_import<'a>(
             span,
             Expression::new_import_expression(
                 span,
-                ast::build_string(ast_builder, span, source),
+                ast::build_string(ast_builder, span, &import_specifier(source)),
                 None,
                 None,
                 ast_builder,
@@ -664,6 +664,37 @@ pub fn make_node_module_import<'a>(
         false,
         ast_builder,
     )
+}
+
+/// `import()` specifier of a resolved module, absolute paths become file URLs like Node's
+/// `pathToFileURL` does, `import()` reads them as URLs (`#`, `?` and `%` in paths, Windows drive
+/// letters as the scheme). Other specifiers (e.g. builtins) are kept.
+fn import_specifier(source: &str) -> String {
+    let bytes = source.as_bytes();
+    let windows_drive = bytes.len() >= 3
+        && bytes[0].is_ascii_alphabetic()
+        && bytes[1] == b':'
+        && matches!(bytes[2], b'/' | b'\\');
+    let (prefix, path) = if windows_drive {
+        ("file:///", source.replace('\\', "/"))
+    } else if let Some(unc) = source.strip_prefix("\\\\") {
+        // `\\server\share\...`
+        ("file://", unc.replace('\\', "/"))
+    } else if source.starts_with('/') {
+        ("file://", source.to_string())
+    } else {
+        return source.to_string();
+    };
+
+    let mut url = prefix.to_string();
+    for byte in path.bytes() {
+        if byte.is_ascii_alphanumeric() || b"-._~/:@!$&'()*+,;=".contains(&byte) {
+            url.push(byte as char);
+        } else {
+            url.push_str(&format!("%{byte:02X}"));
+        }
+    }
+    url
 }
 
 pub fn trim_whitespace<'alloc>(
@@ -1032,6 +1063,17 @@ mod tests {
         assert_eq!(import(true, Some("a-b")), "let { \"a-b\": b } = require(\"lib\");\n");
         assert_eq!(import(false, Some("default")), "let { default: b } = await import(\"lib\");\n");
         assert_eq!(import(false, None), "let b = await import(\"lib\");\n");
+    }
+
+    #[test]
+    fn import_specifiers_of_absolute_paths_are_file_urls() {
+        assert_eq!(import_specifier("node:fs"), "node:fs");
+        assert_eq!(import_specifier("fs"), "fs");
+        assert_eq!(import_specifier("/a/node_modules/lib/index.js"), "file:///a/node_modules/lib/index.js");
+        assert_eq!(import_specifier("/a#b/c%41d/e?f g\\h/ü.js"), "file:///a%23b/c%2541d/e%3Ff%20g%5Ch/%C3%BC.js");
+        assert_eq!(import_specifier("C:/a/lib.js"), "file:///C:/a/lib.js");
+        assert_eq!(import_specifier("C:\\a b\\lib.js"), "file:///C:/a%20b/lib.js");
+        assert_eq!(import_specifier("\\\\server\\share\\lib.js"), "file://server/share/lib.js");
     }
 
     #[test]

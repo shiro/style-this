@@ -5,7 +5,7 @@ global.__styleThis_value_cache_ggghhhii["/packages/core/dist/index.mjs"] = {...(
 
 // /packages/vite/tests/styled-components-solid-aliased-imports/entry.tsx: {"Base", "NsBase", "__styleThis__css", "cx", "st"}
 "use strict";
-let st = require("/packages/core/dist/index.mjs");
+let st = await import("file:///packages/core/dist/index.mjs");
 let NsBase = new String("NsBase-56jct6");
 NsBase.css = `color: red;`;
 let Base = new String("Base-7open0");

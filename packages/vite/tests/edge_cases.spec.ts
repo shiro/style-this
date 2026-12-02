@@ -14,6 +14,7 @@ describe("edge-cases", () => {
     const testDir = `${__dirname}/${ctx.task.name}`;
     const resolver = await getResolver();
     resolver["some_lib"] = join(testDir, "node_modules/some_lib/index.js");
+    resolver["cjs_lib"] = join(testDir, "node_modules/cjs_lib/index.js");
 
     await evaluateProgramBothModesMultiFile(testDir, ["entry.tsx"], resolver);
   });
