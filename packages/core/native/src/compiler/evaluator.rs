@@ -215,10 +215,6 @@ fn evaluate_dependencies<'alloc>(
             ast_builder,
         );
 
-        let mut remote_referenced_idents = namespace_imports
-            .remove(&remote_module_id)
-            .unwrap_or_default();
-
         let any_ident_referenced = specifiers
             .iter()
             .any(|specifier| referenced_idents.contains(get_import_local_name(specifier)));
@@ -226,6 +222,11 @@ fn evaluate_dependencies<'alloc>(
         if !any_ident_referenced {
             continue;
         }
+
+        // only now, another import of the module might be the one using the namespace
+        let mut remote_referenced_idents = namespace_imports
+            .remove(&remote_module_id)
+            .unwrap_or_default();
 
         let future: std::pin::Pin<
             std::boxed::Box<
