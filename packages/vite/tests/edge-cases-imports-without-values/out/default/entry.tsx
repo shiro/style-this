@@ -14,4 +14,6 @@ const fallback = { color: "blue" } satisfies Theme;
 class Box implements Size {
 	value: typeof onlyInTypes.value = 3;
 }
+class OnlyInAmbient {}
+declare class Ambient extends OnlyInAmbient {}
 export const box = "box-63wxif";

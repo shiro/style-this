@@ -16,10 +16,14 @@ class Box implements Size {
   value: typeof onlyInTypes.value = 3;
 }
 
+class OnlyInAmbient {}
+declare class Ambient extends OnlyInAmbient {}
+
 export const box = css`
   color: ${pick({ color: "red" } as Theme)};
   background: ${fallback.color};
   width: ${scale<Size>({ value: 4 })}px;
   height: ${new Box().value}px;
   z-index: ${Object.keys(types).length};
+  order: ${typeof Ambient};
 `;

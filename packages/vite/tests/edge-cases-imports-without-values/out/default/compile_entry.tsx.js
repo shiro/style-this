@@ -1,4 +1,4 @@
-// /packages/vite/tests/edge-cases-imports-without-values/entry.tsx: {"Box", "Object", "box", "css", "fallback", "pick", "scale", "types"}
+// /packages/vite/tests/edge-cases-imports-without-values/entry.tsx: {"Ambient", "Box", "Object", "box", "css", "fallback", "pick", "scale", "types"}
 "use strict";
 const types = __styleThis_value_cache_ggghhhii["/packages/vite/tests/edge-cases-imports-without-values/types.ts"];
 let pick = (theme) => theme.color;
@@ -14,7 +14,8 @@ box.css = `color: ${pick({ color: "red" })};
   background: ${fallback.color};
   width: ${scale({ value: 4 })}px;
   height: ${new Box().value}px;
-  z-index: ${Object.keys(types).length};`;
+  z-index: ${Object.keys(types).length};
+  order: ${typeof Ambient};`;
 return [
 `.box-63wxif {
 ${box.css}

@@ -313,6 +313,10 @@ impl<'a> Visit<'a> for ExpressionCollectorVisitor<'_, '_> {
         });
     }
     fn visit_class(&mut self, it: &oxc_ast::ast::Class<'a>) {
+        // ambient, erased like types, e.g. `declare class A extends B {}` doesn't use `B`
+        if it.declare {
+            return;
+        }
         self.visit_named(it.id.as_ref(), it.is_declaration(), |this| {
             walk::walk_class(this, it)
         });

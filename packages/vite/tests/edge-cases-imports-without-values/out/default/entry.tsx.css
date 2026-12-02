@@ -4,4 +4,5 @@ color: red;
   width: 8px;
   height: 3px;
   z-index: 0;
+  order: undefined;
 }
