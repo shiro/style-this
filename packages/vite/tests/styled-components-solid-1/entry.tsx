@@ -2,6 +2,12 @@ import { styled } from "@style-this/solid";
 import { css } from "@style-this/core";
 import { Button } from "./button";
 
+// evaluated JSX that doesn't run mustn't load a JSX runtime
+const icon = { Svg: () => <svg />, size: 16 };
+export const iconSized = css`
+  width: ${icon.size}px;
+`;
+
 // must not be shadowed by the generated wrapper's props
 const props = { gap: 4 };
 

@@ -6,6 +6,12 @@ import { joinStyles as __styleThis__mergeStyles } from "@style-this/core";
 import { mergeInlineStyles as __styleThis__mergeInlineStyles } from "@style-this/core";
 import { splitProps as __styleThis__splitProps } from "solid-js";
 import "virtual:style-this:/entry.tsx.css";
+// evaluated JSX that doesn't run mustn't load a JSX runtime
+const icon = {
+	Svg: () => <svg />,
+	size: 16
+};
+export const iconSized = "iconSized-paj89m";
 // must not be shadowed by the generated wrapper's props
 const props = { gap: 4 };
 export const FancyButton = (() => {

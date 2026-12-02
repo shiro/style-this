@@ -6,9 +6,15 @@ let Button = __styleThis_var_Button_2;
 
 global.__styleThis_value_cache_ggghhhii["/packages/vite/tests/styled-components-solid-1/button.tsx"] = {...(global.__styleThis_value_cache_ggghhhii["/packages/vite/tests/styled-components-solid-1/button.tsx"] ?? {}), Button};
 
-// /packages/vite/tests/styled-components-solid-1/entry.tsx: {"Button", "FancyButton", "LowercaseBase", "TemplateTag", "__styleThis__css", "composed", "css", "makeChip", "unrelated"}
+// /packages/vite/tests/styled-components-solid-1/entry.tsx: {"Button", "FancyButton", "LowercaseBase", "TemplateTag", "__styleThis__css", "composed", "css", "icon", "iconSized", "makeChip", "unrelated"}
 "use strict";
 const Button = __styleThis_value_cache_ggghhhii["/packages/vite/tests/styled-components-solid-1/button.tsx"]["Button"];
+let icon = {
+	Svg: () => /* @__PURE__ */ __styleThis_jsx.createElement("svg", null),
+	size: 16
+};
+let iconSized = new String("iconSized-paj89m");
+iconSized.css = `width: ${icon.size}px;`;
 let __styleThis_var_FancyButton_28 = new String("FancyButton-m74lmb");
 __styleThis_var_FancyButton_28.css = `background: none;
   border: 1px solid blue;
@@ -55,6 +61,9 @@ let __styleThis_var_ui_25 = new String("ui-3k1an4");
 __styleThis_var_ui_25.css = `color: ${"var(--var1-xazw1e)"};`;
 
 global.__styleThis_value_cache_ggghhhii["/packages/vite/tests/styled-components-solid-1/entry.tsx"] = {...(global.__styleThis_value_cache_ggghhhii["/packages/vite/tests/styled-components-solid-1/entry.tsx"] ?? {}), FancyButton,LowercaseBase,TemplateTag};return [
+`.iconSized-paj89m {
+${iconSized.css}
+}`,
 `.FancyButton-m74lmb {
 ${__styleThis_var_FancyButton_28.css}
 }`,

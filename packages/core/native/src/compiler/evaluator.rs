@@ -47,6 +47,16 @@ fn wrap_eval_program(
     value_cache_ref: &str,
     require_ref: Option<&str>,
 ) -> String {
+    // React is only loaded once JSX runs, see `utils::transpile_ts_to_js`
+    let jsx_ref = utils::eval_jsx_ref();
+    let jsx = formatdoc!(
+        "
+        const {jsx_ref} = {{
+                        get createElement() {{ return require('react').createElement; }},
+                        get Fragment() {{ return require('react').Fragment; }},
+                    }};"
+    );
+
     if let Some(require_ref) = require_ref {
         formatdoc!(
             "
@@ -61,6 +71,7 @@ fn wrap_eval_program(
 
             (async (require) => {{
                 const global = _global;
+                {jsx}
                 // start
     {eval_program_js}
             }})(_require)
@@ -76,6 +87,7 @@ fn wrap_eval_program(
 
             (async () => {{
                 const global = _global;
+                {jsx}
                 // start
     {eval_program_js}
             }})()

@@ -1,3 +1,4 @@
+export const iconSized = "iconSized-paj89m w-FOtMl";
 export const __styleThis_var_FancyButton_28 = "FancyButton-m74lmb b-ZeplZ bg-Kk7Cm gap-IDb8g p-Xk90A r-TbAuj";
 export const __styleThis_var_ui_25 = "ui-3k1an4 c-BRp0e";
 export const __styleThis_var_component_0_22 = "component_0-kdmfwx c-Sim-R";

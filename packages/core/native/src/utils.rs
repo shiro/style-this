@@ -545,18 +545,32 @@ pub fn build_new_ast<'a>(allocator: &'a Allocator) -> oxc_parser::ParserReturn<'
         .parse()
 }
 
+/// Object the JSX of eval programs is compiled to (`<jsx_ref>.createElement`, `<jsx_ref>.Fragment`),
+/// defined by the eval program wrapper.
+pub fn eval_jsx_ref() -> String {
+    format!("{PREFIX}_jsx")
+}
+
 pub fn transpile_ts_to_js<'a>(allocator: &'a Allocator, program: &mut Program<'a>) {
     use oxc_semantic::SemanticBuilder;
-    use oxc_transformer::TransformOptions;
-    use oxc_transformer::Transformer;
+    use oxc_transformer::{JsxOptions, JsxRuntime, TransformOptions, Transformer};
 
     // enums are lowered with the member values it computes
     let ret = SemanticBuilder::new().with_enum_eval(true).build(program);
     let scoping = ret.semantic.into_scoping();
+    let jsx_ref = eval_jsx_ref();
     let options = TransformOptions {
         env: oxc_transformer::EnvOptions {
             module: oxc_transformer::Module::CommonJS,
             ..Default::default()
+        },
+        // the automatic runtime requires `react/jsx-runtime` at the top of the program, which fails
+        // the evaluation even if the JSX never runs, e.g. in a referenced component
+        jsx: JsxOptions {
+            runtime: JsxRuntime::Classic,
+            pragma: Some(format!("{jsx_ref}.createElement")),
+            pragma_frag: Some(format!("{jsx_ref}.Fragment")),
+            ..JsxOptions::default()
         },
         ..Default::default()
     };
