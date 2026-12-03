@@ -1,6 +1,8 @@
-import { describe, expect, test } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import { readFile } from "fs/promises";
 import { getResolver, setupPlugin } from "./util/testUtil";
+
+type TestGlobal = typeof globalThis & { __styleThisTestGate?: (name: string) => Promise<string> };
 
 const loadCss = async (plugin: Awaited<ReturnType<typeof setupPlugin>>, filepath: string) => {
   await plugin.transform(await readFile(filepath, "utf-8"), filepath);
@@ -57,14 +59,28 @@ describe("evaluation errors", () => {
       const resolver = await getResolver();
       const plugin = await setupPlugin(resolver, { atomic, debug: false });
 
-      await expect(loadCss(plugin, `${testDir}/entry-slow.tsx`)).rejects.toMatchObject({
-        message: "failed to compute color",
-      });
+      // both dependencies are in flight until the test settles their gates
+      const gates: { name: string; reject: (error: Error) => void }[] = [];
+      (globalThis as TestGlobal).__styleThisTestGate = (name) =>
+        new Promise((_, reject) => gates.push({ name, reject }));
+      const waitForGates = (...names: string[]) =>
+        vi.waitFor(() => expect(gates.map((gate) => gate.name).sort()).toEqual(names.sort()));
 
-      // the dropped evaluation of `slow-dep` didn't cache its exports, so they're evaluated again
-      await expect(loadCss(plugin, `${testDir}/entry-slow-2.tsx`)).rejects.toMatchObject({
-        message: "failed to compute size",
-      });
+      try {
+        const first = loadCss(plugin, `${testDir}/entry-slow.tsx`);
+        await waitForGates("size", "color");
+        gates.find((gate) => gate.name === "color")!.reject(new Error("failed to compute color"));
+        await expect(first).rejects.toMatchObject({ message: "failed to compute color" });
+
+        // the dropped evaluation of `slow-dep` (its gate stays pending) didn't cache its exports, so they're
+        // evaluated again
+        const second = loadCss(plugin, `${testDir}/entry-slow-2.tsx`);
+        await waitForGates("size", "color", "size");
+        gates[2].reject(new Error("failed to compute size"));
+        await expect(second).rejects.toMatchObject({ message: "failed to compute size" });
+      } finally {
+        delete (globalThis as TestGlobal).__styleThisTestGate;
+      }
     });
 
     test(`invalid default export is reported (${atomic ? "atomic" : "default"})`, async () => {

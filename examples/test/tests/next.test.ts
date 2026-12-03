@@ -7,7 +7,6 @@ const EXAMPLE_DIR = join(import.meta.dirname, "../../next");
 const BUILD_DIR = join(EXAMPLE_DIR, ".next");
 const SNAPSHOT_DIR = join(import.meta.dirname, "__snapshots__/next");
 const PAGES = ["app/index", "app/about", "pages/pages-router"];
-const BUILD_TIMEOUT = 120_000;
 
 // Next's output is full of build IDs and hashed chunk names, so instead of the whole build dir, this snapshots the
 // prerendered markup of each page (without scripts) and the CSS the page links, in order
@@ -36,7 +35,7 @@ describe("next", () => {
         beforeAll(() => {
           cleanBuildDir(BUILD_DIR);
           runBuild(EXAMPLE_DIR, command);
-        }, BUILD_TIMEOUT);
+        });
 
         it("matches snapshot", async () => {
           await assertPagesMatchSnapshot(join(SNAPSHOT_DIR, bundler, "regular"));
@@ -47,7 +46,7 @@ describe("next", () => {
         beforeAll(() => {
           cleanBuildDir(BUILD_DIR);
           runBuild(EXAMPLE_DIR, command, { ATOMIC: "1" });
-        }, BUILD_TIMEOUT);
+        });
 
         it("matches snapshot", async () => {
           await assertPagesMatchSnapshot(join(SNAPSHOT_DIR, bundler, "atomic"));

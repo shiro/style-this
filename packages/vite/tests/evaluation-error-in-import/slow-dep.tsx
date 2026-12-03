@@ -1,4 +1,2 @@
-// still evaluating when `dep` fails
-export const size = await new Promise<string>((_, reject) => {
-  setTimeout(() => reject(new Error("failed to compute size")), 10);
-});
+// still evaluating when its sibling fails, the gate is settled by the test
+export const size: string = await (globalThis as any).__styleThisTestGate("size");
