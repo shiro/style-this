@@ -75,7 +75,8 @@ export interface ExtraFields {
 }
 
 const vitePlugin = (options: StyleThisViteOptions = {}): Plugin & ExtraFields => {
-  let { cssExtension = "css", filter = [], debug = false, atomic = false, useRequire, cacheRegistry = new CacheRegistry() } = options;
+  const { cssExtension = "css", debug = false, atomic = false, useRequire, cacheRegistry = new CacheRegistry() } = options;
+  let { filter = [] } = options;
 
   if (!Array.isArray(filter)) filter = [filter];
 
@@ -286,7 +287,7 @@ const vitePlugin = (options: StyleThisViteOptions = {}): Plugin & ExtraFields =>
       ): Promise<[string, string]> => {
         if (mocks.has(id)) return [nodeResolve(id, importer), mocks.get(id)!];
 
-        let filepathWithQuery = await resolve(id, importer);
+        const filepathWithQuery = await resolve(id, importer);
 
         if (filepathWithQuery == undefined)
           throw new Error(`vite failed to resolve import '${id}'`);
@@ -315,7 +316,7 @@ const vitePlugin = (options: StyleThisViteOptions = {}): Plugin & ExtraFields =>
           try {
             const raw = await readFile(filepath, "utf-8");
             return [filepath, raw];
-          } catch (err) { }
+          } catch { }
         }
 
         return [nodeResolve(id, importer), ""];

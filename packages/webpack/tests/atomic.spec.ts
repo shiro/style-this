@@ -5,7 +5,7 @@ import transformLoader from "../src/loaders/transformLoader";
 import atomicProgramLoader from "../src/loaders/atomicProgramLoader";
 import cssLoader from "../src/loaders/cssLoader";
 import type { LoaderOptions } from "../src/loaders/consts";
-import { loaderState, resolveRequest, runLoader, virtualImport } from "./util";
+import { loaderState, resolveRequest, runLoader, virtualImport, type Loader } from "./util";
 
 const dir = "/tmp/style-this-webpack-atomic";
 mkdirSync(dir, { recursive: true });
@@ -21,7 +21,7 @@ const transform = async (filepath: string, code: string, options: LoaderOptions 
 
 /** Loads the virtual modules the transformed file imports, like the bundler would. */
 const loadVirtualModules = async (filepath: string, transformed: string, options: LoaderOptions = atomic) => {
-  const load = async (loader: Function, noopFile: string) => {
+  const load = async (loader: Loader, noopFile: string) => {
     if (!transformed.includes(noopFile)) return;
     const module = await runLoader(loader, "", virtualImport(filepath, transformed, noopFile), options);
     expect(module.err).toBeNull();

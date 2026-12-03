@@ -14,7 +14,7 @@ export const after = cls;
 const tracePosition = (output: string, map: unknown) => {
   const lines = output.split("\n");
   const line = lines.findIndex((line) => line.includes("export const after"));
-  return originalPositionFor(new TraceMap(map as any), {
+  return originalPositionFor(new TraceMap(map as ConstructorParameters<typeof TraceMap>[0]), {
     line: line + 1,
     column: lines[line].indexOf("after"),
   });

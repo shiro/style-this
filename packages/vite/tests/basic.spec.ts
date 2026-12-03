@@ -1,6 +1,5 @@
 import { describe, expect, test } from "vitest";
 import { evaluateProgramBothModes, getResolver } from "./util/testUtil";
-import { setupPlugin } from "./util/testUtil";
 
 describe("basic", () => {
   test("basic-1", async (ctx) => {

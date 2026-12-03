@@ -67,7 +67,7 @@ const hotUpdate = (
   file: string,
   timestamp: number,
 ) =>
-  (plugin.hotUpdate as Function).call(
+  plugin.hotUpdate.call(
     { environment },
     {
       file,
@@ -115,7 +115,7 @@ export const cStyle = css\`
 
       const client = createEnvironment("client", "client");
       const ssr = createEnvironment("ssr", "server");
-      (plugin.configureServer as Function)({ environments: { client, ssr } });
+      plugin.configureServer({ environments: { client, ssr } });
 
       // importer first, b's own transform must not drop the `b -> a` import registered by c
       const cAtomicId = virtualId(c, "style-this.js");
@@ -208,7 +208,7 @@ export const style = css\`
       const plugin = await setupPlugin({ "@style-this/core": "" }, { atomic: true, debug: false });
       const client = createEnvironment("client", "client");
       const ssr = createEnvironment("ssr", "server");
-      (plugin.configureServer as Function)({ environments: { client, ssr } });
+      plugin.configureServer({ environments: { client, ssr } });
 
       // e.g. SolidStart inlines SSR styles in dev with `import("<id>?inline")`, plugin.load is bound to the
       // (client) test context
@@ -281,7 +281,7 @@ export const style = css\`
 
         const plugin = await setupPlugin({ "@style-this/core": "" }, { atomic, debug: false });
         const client = createEnvironment("client", "client");
-        (plugin.configureServer as Function)({ environments: { client } });
+        plugin.configureServer({ environments: { client } });
         client.addModule(a);
 
         // fail fast instead of waiting for the plugin's 5 minute timeout

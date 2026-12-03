@@ -2,7 +2,8 @@ import { mkdirSync, mkdtempSync } from "fs";
 import { tmpdir } from "os";
 import path from "path";
 import { describe, it, expect, vi } from "vitest";
-import webpack, { type Configuration } from "webpack";
+import type { NextConfig } from "next";
+import webpack, { type Configuration, type RuleSetRule } from "webpack";
 import { withStyleThis } from "../src/index";
 import { loaderConfig, noopCssFiles } from "../src/loaders/consts";
 
@@ -11,6 +12,9 @@ const createCompiler = (config: Configuration) => {
   if (!compiler) throw new Error("webpack didn't create a compiler");
   return compiler;
 };
+
+type WebpackContext = Parameters<NonNullable<NextConfig["webpack"]>>[1];
+type TurbopackRule = NonNullable<NonNullable<NextConfig["turbopack"]>["rules"]>[string];
 
 const transformGlob = "*.{tsx,ts,jsx,js,mjs,cjs,mts,cts}";
 const pageExtensions = ["tsx", "ts", "jsx", "js"];
@@ -37,7 +41,7 @@ describe("withStyleThis", () => {
 
     // the user's webpack config runs after ours
     const webpackConfig = { module: { rules: [] }, plugins: [] };
-    config.webpack!(webpackConfig, {} as any);
+    config.webpack!(webpackConfig, {} as WebpackContext);
     expect(userWebpack).toHaveBeenCalledWith(webpackConfig, {});
     expect(webpackConfig.module.rules).toHaveLength(3);
     // drops the cache of removed files
@@ -48,7 +52,7 @@ describe("withStyleThis", () => {
     ["rule", { loaders: ["a"] }, [{ loaders: ["a"] }]],
     ["rules and loaders", ["a", { loaders: ["b"] }], ["a", { loaders: ["b"] }]],
   ])("runs the transform after the user's %s of the same glob", (_, userRule, expected) => {
-    const rules = withStyleThis({ turbopack: { rules: { [transformGlob]: userRule as any } } }).turbopack?.rules;
+    const rules = withStyleThis({ turbopack: { rules: { [transformGlob]: userRule as TurbopackRule } } }).turbopack?.rules;
     const transformRule = withStyleThis({}).turbopack?.rules?.[transformGlob];
 
     expect(rules?.[transformGlob]).toEqual([...expected, transformRule]);
@@ -69,8 +73,8 @@ describe("withStyleThis", () => {
       plugins: [],
       cache: { type: "filesystem", version: "next" },
     };
-    config.webpack!(webpackConfig, {} as any);
-    expect(webpackConfig.module!.rules!.map((rule: any) => rule.options)).toEqual(
+    config.webpack!(webpackConfig, {} as WebpackContext);
+    expect(webpackConfig.module!.rules!.map((rule) => (rule as RuleSetRule).options)).toEqual(
       Array(3).fill({ bundler: "webpack", atomic, pageExtensions }),
     );
     expect(path.basename((webpackConfig.resolve!.alias as Record<string, string>)["@style-this/core/atomic$"])).toBe(
@@ -88,7 +92,7 @@ describe("withStyleThis", () => {
     ["/app/icon.tsx?__next_metadata__", []],
   ])("applies the webpack loaders of %s", (request, expected) => {
     const webpackConfig: Configuration = { module: { rules: [] }, plugins: [] };
-    withStyleThis({}).webpack!(webpackConfig, {} as any);
+    withStyleThis({}).webpack!(webpackConfig, {} as WebpackContext);
     const { ruleSet } = createCompiler(webpackConfig).newCompilationParams().normalModuleFactory;
     const [resource, resourceQuery] = request.split(/(?=\?)/);
 
@@ -123,7 +127,7 @@ describe("withStyleThis", () => {
       },
       plugins: [],
     };
-    withStyleThis({}).webpack!(webpackConfig, {} as any);
+    withStyleThis({}).webpack!(webpackConfig, {} as WebpackContext);
     const { ruleSet } = createCompiler(webpackConfig).newCompilationParams().normalModuleFactory;
 
     const effects = ruleSet.exec({ resource, resourceQuery: "", dependency: "esm", issuer: "", issuerLayer: "" });

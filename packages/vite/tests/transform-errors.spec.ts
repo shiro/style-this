@@ -60,7 +60,7 @@ describe.each([false, true])("transform errors (atomic: %s)", (atomic) => {
 
   const change = async (name: string, code: string) => {
     await writeFile(path(name), code);
-    await (plugin.hotUpdate as Function).call(
+    await plugin.hotUpdate.call(
       { environment },
       { file: path(name), type: "update", timestamp: ++timestamp, modules: [], read: () => readFile(path(name), "utf-8") },
     );
@@ -100,7 +100,7 @@ describe.each([false, true])("transform errors (atomic: %s)", (atomic) => {
 
     plugin = await setupPlugin({ "@style-this/core": "" }, { atomic, debug: false });
     environment = createEnvironment();
-    (plugin.configureServer as Function)({ environments: { client: environment } });
+    plugin.configureServer({ environments: { client: environment } });
 
     await transform("good.tsx");
     await transform("other.tsx");

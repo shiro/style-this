@@ -230,7 +230,7 @@ describe.each([false, true])("HMR invalidation (atomic: %s)", (atomic) => {
     options: { type?: string; timestamp?: number; env?: typeof environment; read?: () => Promise<string> } = {},
   ) => {
     const env = options.env ?? environment;
-    const result = (await (plugin.hotUpdate as Function).call(
+    const result = (await plugin.hotUpdate.call(
       { environment: env },
       {
         file: path(name),
@@ -264,7 +264,7 @@ describe.each([false, true])("HMR invalidation (atomic: %s)", (atomic) => {
 
     plugin = await setupPlugin({ "@style-this/core": "", "@style-this/solid": "" }, { atomic, debug: false });
     environment = createEnvironment();
-    (plugin.configureServer as Function)({ environments: { client: environment } });
+    plugin.configureServer({ environments: { client: environment } });
 
     for (const name of Object.keys(files)) environment.addModule(path(name));
     for (const name of entrypoints) {
@@ -575,7 +575,7 @@ export const Toolbar = css\`
 `,
     );
     plugin = await setupPlugin({ "@style-this/core": "" }, { atomic, debug: false });
-    (plugin.configureServer as Function)({ environments: { client: environment } });
+    plugin.configureServer({ environments: { client: environment } });
     environment.addModule(path("button.tsx"));
     environment.addModule(path("toolbar.tsx"));
 
@@ -637,7 +637,7 @@ export const Toolbar = css\`
         environment.addModule(path(name));
       }
       plugin = await setupPlugin({ "@style-this/core": "" }, { atomic, debug: false });
-      (plugin.configureServer as Function)({ environments: { client: environment } });
+      plugin.configureServer({ environments: { client: environment } });
 
       await transform("Card.svelte");
       await transform("Badge.svelte");

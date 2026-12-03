@@ -141,7 +141,7 @@ describe.each([false, true])("JSON and other non-JS dependencies (atomic: %s)", 
   /** Writes a file and runs the HMR update, returns the affected source files. */
   const change = async (name: string, code: string) => {
     await writeFile(path(name), code);
-    const result = (await (plugin.hotUpdate as Function).call(
+    const result = (await plugin.hotUpdate.call(
       {
         environment: {
           moduleGraph: { getModulesByFile: (file: string) => new Set([{ id: file }]), getModuleById: () => undefined },
@@ -161,7 +161,7 @@ describe.each([false, true])("JSON and other non-JS dependencies (atomic: %s)", 
       { "@style-this/core": "", "optimized-dep": `${path("tokens.ts")}?v=8c4b72b3` },
       { atomic, debug: false },
     );
-    (plugin.configureServer as Function)({ environments: {} });
+    plugin.configureServer({ environments: {} });
   });
 
   afterEach(async () => {

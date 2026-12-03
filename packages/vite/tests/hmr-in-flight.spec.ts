@@ -6,6 +6,8 @@ import { join } from "path";
 
 const VIRTUAL_PREFIX = "\0virtual:style-this:";
 
+type TestGlobal = typeof globalThis & { __styleThisTestGate?: () => Promise<string> };
+
 type Plugin = Awaited<ReturnType<typeof setupPlugin>>;
 
 /** Evaluations of `x.tsx` wait for a gate, released by the test to control their order. */
@@ -59,7 +61,7 @@ describe.each([false, true])("edits during in-flight evaluations (atomic: %s)", 
   /** Writes `x.tsx`, runs its HMR update and re-transforms it, without waiting for the evaluation. */
   const editAndTransform = async (code: string) => {
     await writeFile(file, code);
-    await (plugin.hotUpdate as Function).call(
+    await plugin.hotUpdate.call(
       { environment },
       { file, type: "update", timestamp: ++timestamp, modules: [], read: () => code },
     );
@@ -72,14 +74,14 @@ describe.each([false, true])("edits during in-flight evaluations (atomic: %s)", 
     dir = await mkdtemp(join(tmpdir(), "style-this-hmr-in-flight-"));
     file = join(dir, "x.tsx");
     gates = [];
-    (globalThis as any).__styleThisTestGate = () => {
+    (globalThis as TestGlobal).__styleThisTestGate = () => {
       const gate = deferred();
       gates.push(gate);
       return gate.promise;
     };
 
     plugin = await setupPlugin({ "@style-this/core": "" }, { atomic, debug: false });
-    (plugin.configureServer as Function)({ environments: { client: environment } });
+    plugin.configureServer({ environments: { client: environment } });
 
     await writeFile(file, source("1px"));
     await plugin.transform(source("1px"), file);
@@ -88,7 +90,7 @@ describe.each([false, true])("edits during in-flight evaluations (atomic: %s)", 
   });
 
   afterEach(async () => {
-    delete (globalThis as any).__styleThisTestGate;
+    delete (globalThis as TestGlobal).__styleThisTestGate;
     await rm(dir, { recursive: true, force: true });
   });
 
@@ -104,8 +106,9 @@ describe.each([false, true])("edits during in-flight evaluations (atomic: %s)", 
     await flush();
     gates[2].resolve("red");
 
-    if (atomic) expect((await load(".style-this.js")).code).toBe(initialAtomicModule);
-    else expect((await load(".css")).code).toContain("width: 1px");
+    const { code } = await load(atomic ? ".style-this.js" : ".css");
+    const hasWidth = expect.stringContaining("width: 1px");
+    expect(code).toEqual(atomic ? initialAtomicModule : hasWidth);
   });
 
   test("stale evaluations finishing last don't replace the new sourcemap", async () => {
@@ -120,7 +123,8 @@ describe.each([false, true])("edits during in-flight evaluations (atomic: %s)", 
     await flush();
 
     const { code, map } = await load(".css");
-    if (!atomic) expect(code).toContain("width: 1px");
+    const [anyCode, hasWidth] = [expect.any(String), expect.stringContaining("width: 1px")];
+    expect(code).toEqual(atomic ? anyCode : hasWidth);
     expect(map?.sourcesContent).toEqual([source("1px")]);
   });
 
@@ -134,9 +138,9 @@ describe.each([false, true])("edits during in-flight evaluations (atomic: %s)", 
     await flush();
     gates[2].resolve("blue");
 
-    if (atomic) expect((await load(".style-this.js")).code).toContain("xStyle");
+    const atomicCode = atomic ? (await load(".style-this.js")).code : undefined;
     const { code } = await load(".css");
-    if (!atomic) expect(code).toContain("color: blue");
+    expect(atomic ? atomicCode : code).toContain(atomic ? "xStyle" : "color: blue");
   });
 
   test("CSS sourcemaps point to the styles' source", async () => {

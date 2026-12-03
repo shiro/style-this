@@ -50,7 +50,7 @@ export const aStyle = css\`
 describe("atomic CSS layer", () => {
   test("dev: entrypoint declares the layer order and wraps atomic CSS in the utilities layer", async () => {
     await withStyledFile({ atomic: true }, async (plugin) => {
-      (plugin.configureServer as Function)({ environments: {} });
+      plugin.configureServer({ environments: {} });
 
       const code = await loadCode(plugin, ATOMIC_ENTRYPOINT_ID);
       expect(code.startsWith(LAYER_ORDER)).toBe(true);

@@ -8,7 +8,7 @@
     "build": "pnpm --filter '!example*' build",
     "build:dev": "pnpm --filter '!example*' build:dev",
     "dev": "pnpm build:dev --watch",
-    "lint": "pnpm -r lint",
+    "lint": "pnpm -r --no-bail --no-sort lint",
     "lint:fix": "pnpm -r lint:fix",
     "test": "vitest run",
     "test:update-snapshots": "vitest run --update",

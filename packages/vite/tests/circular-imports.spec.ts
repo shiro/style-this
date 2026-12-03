@@ -58,7 +58,7 @@ describe.each([false, true])("circular imports (atomic: %s)", (atomic) => {
     resolver["@style-this/core"] = "";
     for (const [name, code] of Object.entries(files)) await writeFile(path(name), code);
     plugin = await setupPlugin(resolver, { atomic, debug });
-    (plugin.configureServer as Function)({ environments: { client: environment } });
+    plugin.configureServer({ environments: { client: environment } });
   };
 
   const transform = async (name: string) =>
@@ -272,7 +272,7 @@ export const eStyle = css\`color: \${x};\`;
     await settle(resolvingDependency, "evaluation of m.ts");
 
     await writeFile(path("m.ts"), `import { y } from "./n";\n\nexport const x = "blue";\n`);
-    await (plugin.hotUpdate as Function).call(
+    await plugin.hotUpdate.call(
       { environment },
       { file: path("m.ts"), type: "update", timestamp: 1, modules: [], read: () => readFile(path("m.ts"), "utf-8") },
     );

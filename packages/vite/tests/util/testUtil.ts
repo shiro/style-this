@@ -7,7 +7,6 @@ import vitePlugin from "../../src/index";
 import { readFile, stat } from "fs/promises";
 import { dirname, isAbsolute, join, resolve } from "path";
 import { expect } from "vitest";
-import { test } from "vitest";
 
 export const MONOREPO_ROOT_DIR = resolve(join(__dirname, "../../../.."));
 
@@ -33,7 +32,7 @@ const handleAtomicProgram = async (
   outDir: string,
 ) => {
   const entryPath = `${testDir}/${entry}`;
-  let atomicProgramId = plugin.resolveId(`virtual:style-this:${entryPath}.style-this.js`, entryPath);
+  const atomicProgramId = plugin.resolveId(`virtual:style-this:${entryPath}.style-this.js`, entryPath);
   if (!atomicProgramId) throw new Error(`Failed to resolve atomic program for entry: ${entry}`);
 
   const atomicProgram = await plugin.load(atomicProgramId);
@@ -78,7 +77,7 @@ const evaluateProgramWithMode = async (
   const outDir = `${testDir}/out/${mode}`;
   const entryFilepath = `${testDir}/${entry}`;
   const code = await readFile(entryFilepath, "utf-8");
-  let transformResult = await plugin.transform(code, entryFilepath);
+  const transformResult = await plugin.transform(code, entryFilepath);
 
   if (transformResult) {
     transformResult.code = transformResult.code.replaceAll(testDir, "");
@@ -305,6 +304,19 @@ export const setupPlugin = async (
     id: string,
   ) => Promise<{ code: string; map: string } | undefined>;
   const config = (userConfig: UserConfig) => runConfigHook(plugin, userConfig, ctx);
+  // tests call the hooks with fake environments and servers, only the parts the plugin uses
+  const hotUpdate = hookHandler(plugin.hotUpdate) as unknown as (
+    this: { environment: unknown },
+    options: { file: string; type: string; timestamp: number; modules: unknown[]; read: () => string | Promise<string> },
+  ) => Promise<{ id: string }[] | undefined>;
+  const configureServer = hookHandler(plugin.configureServer) as unknown as (server: {
+    environments: Record<string, unknown>;
+  }) => void;
+  const renderChunk = hookHandler(plugin.renderChunk) as unknown as (
+    this: unknown,
+    code: string,
+    chunk: unknown,
+  ) => Promise<unknown>;
   try {
     await config({});
   } finally {
@@ -323,7 +335,7 @@ export const setupPlugin = async (
       let css: string | undefined;
       const cssPlugin = { name: "vite:css", transform: { handler: (code: string) => ({ code }) } };
       const cssPostPlugin = { name: "vite:css-post", transform: { handler: (code: string) => void (css = code) } };
-      await (plugin.renderChunk as Function).call(
+      await renderChunk.call(
         { ...ctx, environment: { mode: "build", plugins: [cssPlugin, cssPostPlugin] } },
         "",
         { modules: { "\0virtual:style-this:__style_this_atomic_entrypoint.css": {} } },
@@ -331,7 +343,7 @@ export const setupPlugin = async (
       if (css === undefined) throw new Error("no atomic CSS was rendered");
       return css;
     },
-    hotUpdate: plugin.hotUpdate,
-    configureServer: plugin.configureServer,
+    hotUpdate,
+    configureServer,
   };
 };

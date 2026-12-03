@@ -19,9 +19,12 @@ export const resolveRequest = (context: string, request: string, cb: ResolveCall
 /** The transformer and virtual modules the loaders with `options` share. */
 export const loaderState = (options: LoaderOptions = {}) => getState(webpackLoaderConfig(options));
 
+/** Any webpack loader, its loader context is built by `runLoader`. */
+export type Loader = (this: never, source: never, inputSourceMap: never) => unknown;
+
 /** `ctx` overrides fields of the loader context. */
 export const runLoader = (
-  loader: Function,
+  loader: Loader,
   code: string,
   resource: string,
   options: LoaderOptions = {},
@@ -45,9 +48,9 @@ export const runLoader = (
         addDependency: () => {},
         getResolve: () => resolveRequest,
         ...ctx,
-      },
-      Buffer.from(code),
-      inputSourceMap,
+      } as never,
+      Buffer.from(code) as never,
+      inputSourceMap as never,
     );
   });
 

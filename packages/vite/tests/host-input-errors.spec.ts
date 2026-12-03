@@ -18,7 +18,7 @@ const setup = (opts: Partial<Options> = {}) => {
     cwd: "/app",
     ignoredImports: {},
     loadFile: async () => { throw new Error("unused"); },
-    cacheRegistry: { initializeRefs: (cssRef) => { (globalThis as any)[cssRef] = cssStore; } },
+    cacheRegistry: { initializeRefs: (cssRef) => { (globalThis as Record<string, unknown>)[cssRef] = cssStore; } },
     cssExtension: "css",
     useRequire: true,
     createRequire: require as never,

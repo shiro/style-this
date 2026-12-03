@@ -70,7 +70,7 @@ export const makeLoadFile = (ctx: LoaderCtx) => {
       try {
         const raw = await readFile(filepath, "utf-8");
         return [filepath, raw];
-      } catch (err) {}
+      } catch {}
     }
 
     // dependencies aren't loaded, the transformer requires them as-is, so they're resolved like Node does,
