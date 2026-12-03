@@ -86,6 +86,25 @@ import { radius } from "./palette";
 
 export const lStyle = ${css("border-radius: ${radius(3)};")};
 `,
+  "hoisted.ts": `export const first = \`\${size()}px\`;
+const prefix = "-";
+export const second = \`\${prefix}\${size()}px\`;
+
+function size() {
+  return gap * 2;
+}
+const gap = 2;
+`,
+  "m.tsx": `${cssImport}
+import { first } from "./hoisted";
+
+export const mStyle = ${css("width: ${first};")};
+`,
+  "n.tsx": `${cssImport}
+import { second } from "./hoisted";
+
+export const nStyle = ${css("height: ${second};")};
+`,
   "nav.tsx": `import { styled } from "@style-this/solid";
 ${cssImport}
 
@@ -184,7 +203,7 @@ export const level3ColorStyle = ${css("color: ${color2};")};
 };
 
 const entrypoints = [
-  "b.tsx", "c.tsx", "d.tsx", "e.tsx", "f.tsx", "h.tsx", "i.tsx", "j.tsx", "k.tsx", "l.tsx", "nav.tsx", "header.tsx",
+  "b.tsx", "c.tsx", "d.tsx", "e.tsx", "f.tsx", "h.tsx", "i.tsx", "j.tsx", "k.tsx", "l.tsx", "m.tsx", "n.tsx", "nav.tsx", "header.tsx",
   "w.tsx", "r.tsx", "s.tsx", "t.tsx", "u.tsx", "level4.tsx", "level4-label.tsx", "level3-color.tsx",
 ];
 
@@ -312,6 +331,15 @@ describe.each([false, true])("HMR invalidation (atomic: %s)", (atomic) => {
     for (const name of ["j.tsx", "k.tsx", "l.tsx"]) await transform(name);
     expect(await cssOf("k.tsx")).toContain("padding: 16px");
     expect(await cssOf("l.tsx")).toContain("border-radius: 9px");
+  });
+
+  test("exports sharing hoisted functions don't change with each other", async () => {
+    // the function moves above its first user in the evaluated program
+    expect(await edit("hoisted.ts", (code) => code.replace("`${size()}px`;\nconst", '"1px";\nconst'))).toEqual([
+      "hoisted.ts",
+      "m.tsx",
+    ]);
+    expect(await edit("hoisted.ts", (code) => code.replace("gap = 2", "gap = 3"))).toEqual(["hoisted.ts", "n.tsx"]);
   });
 
   test("styled components only invalidate importers of the changed component", async () => {

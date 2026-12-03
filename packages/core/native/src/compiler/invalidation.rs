@@ -14,11 +14,12 @@ use crate::utils::{
     ts_declaration_id,
 };
 use js_sys::Array;
-use oxc_allocator::{Allocator, CloneIn};
-use oxc_ast::ast::{Expression, Program, Statement};
+use oxc_allocator::{Allocator, CloneIn, Vec as ArenaVec};
+use oxc_ast::ast::{Expression, Statement};
 use oxc_ast::builder::AstBuilder;
 use oxc_codegen::Codegen;
 use oxc_parser::{ParseOptions, Parser};
+use oxc_span::GetSpan;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use wasm_bindgen::prelude::*;
 
@@ -79,6 +80,9 @@ struct ExportSlice {
 }
 
 /// Slices the given exports out of `code`, exports that can't be sliced are missing.
+///
+/// The program is sliced once for all exports, the slice of an export is the part of it the
+/// export depends on.
 fn slice_exports(
     transformer: &Transformer,
     filepath: &str,
@@ -101,119 +105,147 @@ fn slice_exports(
         return HashMap::new();
     }
 
-    exports
-        .iter()
-        .filter_map(|export| {
-            let mut program = parsed.program.clone_in(&allocator);
-            let slice = slice_export(
-                &ast_builder,
-                transformer,
-                filepath,
-                code,
-                &mut program,
-                export,
-            )?;
-            Some((export.clone(), slice))
-        })
-        .collect()
-}
-
-fn slice_export<'alloc>(
-    ast_builder: &'alloc AstBuilder<'alloc>,
-    transformer: &Transformer,
-    filepath: &str,
-    code: &str,
-    program: &mut Program<'alloc>,
-    export: &str,
-) -> Option<ExportSlice> {
-    let slice = slice_program(
-        ast_builder,
+    let mut program = parsed.program;
+    let Ok(slice) = slice_program(
+        &ast_builder,
         transformer,
         false,
         &transformer.cwd,
         filepath,
         code,
-        program,
-        HashSet::from([export.to_string()]),
+        &mut program,
+        exports.clone(),
         &HashSet::new(),
-    )
-    .ok()?;
-
-    // the namespace consists of all exports, including the ones of `export * from`
-    let exports: BTreeMap<String, String> = if export == STAR_IMPORT {
-        slice.exported_idents.into_iter().collect()
-    } else {
-        let local = slice.exported_idents.get(export)?;
-        BTreeMap::from([(export.to_string(), local.clone())])
+    ) else {
+        return HashMap::new();
     };
 
-    let mut slice_program = slice.tmp_program;
-    let references = prune_slice(&mut slice_program, exports.values().cloned().collect());
-
-    // same as the imports `evaluate_dependencies` evaluates
-    let mut imports = BTreeSet::new();
-    for import in program_imports(program, ast_builder) {
+    // same as the imports `evaluate_dependencies` evaluates, local name -> (module id, imported)
+    let mut imports: Vec<(&str, (String, String))> = vec![];
+    for import in program_imports(&program, &ast_builder) {
         let Some(specifiers) = &import.specifiers else {
             continue;
         };
         for specifier in specifiers {
-            if references.contains(get_import_local_name(specifier)) {
-                let imported = get_import_export_name(specifier).unwrap_or(STAR_IMPORT);
-                imports.insert((
+            let imported = get_import_export_name(specifier).unwrap_or(STAR_IMPORT);
+            imports.push((
+                get_import_local_name(specifier),
+                (
                     import.source.value.display().to_string(),
                     imported.to_string(),
-                ));
-            }
+                ),
+            ));
         }
     }
 
-    Some(ExportSlice {
-        exports,
-        code: Codegen::new().build(&slice_program).code,
-        imports,
-    })
+    let mut slice_program = slice.tmp_program;
+    let statements = std::mem::replace(&mut slice_program.body, ArenaVec::new_in(&ast_builder));
+    let dependencies = SliceDependencies::new(&statements);
+
+    exports
+        .iter()
+        .filter_map(|export| {
+            // the namespace consists of all exports, including the ones of `export * from`
+            let exports: BTreeMap<String, String> = if export == STAR_IMPORT {
+                slice
+                    .exported_idents
+                    .iter()
+                    .map(|(exported, local)| (exported.clone(), local.clone()))
+                    .collect()
+            } else {
+                let local = slice.exported_idents.get(export)?;
+                BTreeMap::from([(export.clone(), local.clone())])
+            };
+
+            let (kept, references) = dependencies.resolve(exports.values().cloned().collect());
+
+            let imports = imports
+                .iter()
+                .filter(|(local, _)| references.contains(*local))
+                .map(|(_, import)| import.clone())
+                .collect();
+
+            // the evaluated program places shared statements by their users, which include the
+            // other exports, the source order only depends on the export itself
+            let mut kept: Vec<usize> = kept.into_iter().collect();
+            kept.sort_by_key(|&idx| statements[idx].span().start);
+
+            slice_program.body = ArenaVec::from_iter_in(
+                kept.into_iter()
+                    .map(|idx| statements[idx].clone_in(&allocator)),
+                &ast_builder,
+            );
+
+            Some((
+                export.clone(),
+                ExportSlice {
+                    exports,
+                    code: Codegen::new().build(&slice_program).code,
+                    imports,
+                },
+            ))
+        })
+        .collect()
 }
 
-/// Removes top level statements `locals` don't depend on, returns the identifiers they reference.
+/// Which top level statements of a slice the locals depend on.
 ///
 /// The visitor only adds referenced declarations to slices, but always adds all CSS of the program
 /// since entrypoints need it.
-fn prune_slice(program: &mut Program, locals: HashSet<String>) -> HashSet<String> {
-    let statements: Vec<_> = program
-        .body
-        .iter()
-        .map(|stmt| {
-            (
-                statement_declared_names(stmt),
-                statement_get_references(stmt),
-            )
-        })
-        .collect();
+struct SliceDependencies {
+    references: Vec<Vec<String>>,
+    /// statements that don't declare anything, they might have side effects
+    undeclaring: Vec<usize>,
+    /// name -> statements declaring it
+    declarations: HashMap<String, Vec<usize>>,
+}
 
-    let mut references = locals;
-    let mut kept = vec![false; statements.len()];
-    let mut changed = true;
-    while changed {
-        changed = false;
-        for (idx, (declared_names, stmt_references)) in statements.iter().enumerate() {
-            if kept[idx] {
-                continue;
+impl SliceDependencies {
+    fn new(statements: &[Statement]) -> Self {
+        let mut undeclaring = vec![];
+        let mut declarations: HashMap<String, Vec<usize>> = HashMap::new();
+        for (idx, stmt) in statements.iter().enumerate() {
+            match statement_declared_names(stmt) {
+                Some(names) => {
+                    for name in names {
+                        declarations.entry(name).or_default().push(idx);
+                    }
+                }
+                None => undeclaring.push(idx),
             }
-            // statements that don't declare anything might have side effects, keep them
-            let needed = declared_names
-                .as_ref()
-                .is_none_or(|names| names.iter().any(|name| references.contains(name)));
-            if needed {
-                kept[idx] = true;
-                changed = true;
-                references.extend(stmt_references.iter().cloned());
-            }
+        }
+
+        Self {
+            references: statements.iter().map(statement_get_references).collect(),
+            undeclaring,
+            declarations,
         }
     }
 
-    let mut kept = kept.into_iter();
-    program.body.retain(|_| kept.next().unwrap());
-    references
+    /// Statements `locals` depend on, and the identifiers they reference.
+    fn resolve(&self, locals: HashSet<String>) -> (BTreeSet<usize>, HashSet<String>) {
+        let mut kept: BTreeSet<usize> = self.undeclaring.iter().copied().collect();
+        let mut references = locals;
+        for &idx in &self.undeclaring {
+            references.extend(self.references[idx].iter().cloned());
+        }
+
+        let mut pending: Vec<String> = references.iter().cloned().collect();
+        while let Some(name) = pending.pop() {
+            for &idx in self.declarations.get(&name).into_iter().flatten() {
+                if !kept.insert(idx) {
+                    continue;
+                }
+                for reference in &self.references[idx] {
+                    if references.insert(reference.clone()) {
+                        pending.push(reference.clone());
+                    }
+                }
+            }
+        }
+
+        (kept, references)
+    }
 }
 
 /// Names a slice statement declares, assignments to members (e.g. `x.css = ...`) count as
@@ -426,7 +458,10 @@ mod tests {
         let mut program = Parser::new(&allocator, code, SourceType::mjs())
             .parse()
             .program;
-        let references = prune_slice(&mut program, HashSet::from([export.to_string()]));
+        let (kept, references) =
+            SliceDependencies::new(&program.body).resolve(HashSet::from([export.to_string()]));
+        let mut idx = 0..;
+        program.body.retain(|_| kept.contains(&idx.next().unwrap()));
         (
             Codegen::new().build(&program).code,
             references.into_iter().collect(),
@@ -438,7 +473,7 @@ mod tests {
     }
 
     #[test]
-    fn prune_slice_keeps_dependencies_of_the_export() {
+    fn slice_dependencies_keep_dependencies_of_the_export() {
         let (code, references) = prune(
             "
             let base = 1;
@@ -476,7 +511,7 @@ mod tests {
     }
 
     #[test]
-    fn prune_slice_follows_function_bodies_and_keeps_side_effects() {
+    fn slice_dependencies_follow_function_bodies_and_keep_side_effects() {
         let (code, references) = prune(
             "
             let palette = { primary: 'red' };
