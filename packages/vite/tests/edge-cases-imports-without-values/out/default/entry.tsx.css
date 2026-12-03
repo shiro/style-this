@@ -1,3 +1,6 @@
+.inner-evsl2b {
+order: 15;
+}
 .box-63wxif {
 color: red;
   background: blue;
@@ -5,4 +8,5 @@ color: red;
   height: 3px;
   z-index: 0;
   order: undefined;
+  flex-grow: 15;
 }

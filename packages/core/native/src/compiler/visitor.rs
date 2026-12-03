@@ -1755,6 +1755,11 @@ impl<'a, 'alloc> VisitMut<'alloc> for VisitorTransformer<'a, 'alloc> {
         if self.error.is_some() {
             return;
         }
+        // erased like types, e.g. `declare function A(): void;` in a namespace doesn't shadow an
+        // outer `A`
+        if it.as_declaration().is_some_and(utils::is_ambient) {
+            return;
+        }
 
         if self.scan_pass {
             let id = match &*it {

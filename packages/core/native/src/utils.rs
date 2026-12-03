@@ -312,11 +312,15 @@ impl<'a> Visit<'a> for ExpressionCollectorVisitor<'_, '_> {
             walk::walk_function(this, it, flags)
         });
     }
-    fn visit_class(&mut self, it: &oxc_ast::ast::Class<'a>) {
-        // ambient, erased like types, e.g. `declare class A extends B {}` doesn't use `B`
-        if it.declare {
+    fn visit_declaration(&mut self, it: &Declaration<'a>) {
+        // erased like types, e.g. `declare class A extends B {}` doesn't use `B`, `declare
+        // function B(): void;` in a namespace doesn't shadow an outer `B`
+        if is_ambient(it) {
             return;
         }
+        walk::walk_declaration(self, it);
+    }
+    fn visit_class(&mut self, it: &oxc_ast::ast::Class<'a>) {
         self.visit_named(it.id.as_ref(), it.is_declaration(), |this| {
             walk::walk_class(this, it)
         });
@@ -368,21 +372,34 @@ impl<'a> Visit<'a> for ExpressionCollectorVisitor<'_, '_> {
     }
 }
 
+/// `declare`d declarations don't exist at runtime.
+pub fn is_ambient(declaration: &Declaration) -> bool {
+    match declaration {
+        Declaration::VariableDeclaration(declaration) => declaration.declare,
+        Declaration::FunctionDeclaration(declaration) => declaration.declare,
+        Declaration::ClassDeclaration(declaration) => declaration.declare,
+        Declaration::TSEnumDeclaration(declaration) => declaration.declare,
+        Declaration::TSNamespaceDeclaration(declaration) => declaration.declare,
+        _ => false,
+    }
+}
+
 /// The name of a namespace, enum or `import A = ...` declaration that exists at runtime, i.e.
 /// isn't `declare`d or type-only.
 pub fn ts_declaration_id<'b, 'a>(
     declaration: &'b Declaration<'a>,
 ) -> Option<&'b oxc_ast::ast::BindingIdentifier<'a>> {
+    if is_ambient(declaration) {
+        return None;
+    }
     match declaration {
-        Declaration::TSEnumDeclaration(declaration) if !declaration.declare => Some(&declaration.id),
+        Declaration::TSEnumDeclaration(declaration) => Some(&declaration.id),
         Declaration::TSImportEqualsDeclaration(declaration)
             if declaration.import_kind.is_value() =>
         {
             Some(&declaration.id)
         }
-        Declaration::TSNamespaceDeclaration(declaration) if !declaration.declare => {
-            Some(&declaration.id)
-        }
+        Declaration::TSNamespaceDeclaration(declaration) => Some(&declaration.id),
         _ => None,
     }
 }
@@ -419,16 +436,19 @@ pub fn program_declared_values(statements: &[Statement]) -> HashSet<String> {
 
 /// Names of the values a declaration declares, e.g. not `declare`d ones.
 pub fn declared_values(declaration: &Declaration) -> Vec<String> {
+    if is_ambient(declaration) {
+        return Vec::new();
+    }
     match declaration {
-        Declaration::VariableDeclaration(declaration) if !declaration.declare => declaration
+        Declaration::VariableDeclaration(declaration) => declaration
             .declarations
             .iter()
             .flat_map(|declarator| binding_pattern_get_idents(&declarator.id))
             .collect(),
-        Declaration::FunctionDeclaration(function) if !function.declare => {
+        Declaration::FunctionDeclaration(function) => {
             function.id.iter().map(|id| id.name.to_string()).collect()
         }
-        Declaration::ClassDeclaration(class) if !class.declare => {
+        Declaration::ClassDeclaration(class) => {
             class.id.iter().map(|id| id.name.to_string()).collect()
         }
         declaration => ts_declaration_id(declaration)

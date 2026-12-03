@@ -19,6 +19,22 @@ class Box implements Size {
 class OnlyInAmbient {}
 declare class Ambient extends OnlyInAmbient {}
 
+// ambient declarations don't shadow the outer values at runtime
+const fn = 1;
+const value = 2;
+const kind = 3;
+const space = 4;
+const cls = 5;
+namespace Shadows {
+  declare function fn(): void;
+  declare const value: number;
+  declare enum kind {}
+  declare namespace space {}
+  declare class cls {}
+  export const sum = () => fn + value + kind + space + cls;
+  export const inner = css`order: ${fn + value + kind + space + cls};`;
+}
+
 export const box = css`
   color: ${pick({ color: "red" } as Theme)};
   background: ${fallback.color};
@@ -26,4 +42,5 @@ export const box = css`
   height: ${new Box().value}px;
   z-index: ${Object.keys(types).length};
   order: ${typeof Ambient};
+  flex-grow: ${Shadows.sum()};
 `;
