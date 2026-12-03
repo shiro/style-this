@@ -1101,8 +1101,11 @@ pub async fn evaluate_program<'alloc>(
                     .iter()
                     .filter_map(|decl| add_atomic(decl.as_str(), &transformer.cache_registry))
                     .collect();
-                atomic_declarations
-                    .extend(declarations.into_iter().map(|decl| decl.trim().to_string()));
+                atomic_declarations.extend(
+                    declarations
+                        .into_iter()
+                        .map(|decl| css_parser::trim_css(&decl).to_string()),
+                );
 
                 variable_to_atomics.insert(css_var.variable_name.clone(), atomic_classes);
 

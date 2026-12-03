@@ -32,7 +32,7 @@ pub fn parse_css(css: &str) -> ParseCssResult {
         match segment {
             TopLevelSegment::Declaration(decl_text) if has_empty_value(decl_text) => {}
             TopLevelSegment::Declaration(decl_text) if is_atomizable_declaration(decl_text) => {
-                let normalized = normalize_declaration(decl_text.trim().trim_end_matches(';'));
+                let normalized = normalize_declaration(declaration_text(decl_text));
                 atomizable.retain(|existing| existing != &normalized);
                 atomizable.push(normalized);
             }
@@ -70,8 +70,8 @@ enum TopLevelSegment<'a> {
 
 /// Strips surrounding whitespace, but keeps the indentation of the first line.
 fn strip_leading_lines(text: &str) -> &str {
-    let text = text.trim_end();
-    let content_start = text.len() - text.trim_start().len();
+    let text = trim_css_end(text);
+    let content_start = text.len() - text.trim_ascii_start().len();
     let line_start = text[..content_start]
         .rfind('\n')
         .map(|idx| idx + 1)
@@ -135,7 +135,8 @@ fn strip_comments(css: &str) -> String {
 /// its `)`). An unquoted url is a single token, quotes and `/*` in it don't start strings/comments.
 fn unquoted_url_end(css: &str, paren_idx: usize) -> Option<usize> {
     let args = &css[paren_idx + 1..];
-    if !ends_with_url_function_name(&css[..paren_idx]) || args.trim_start().starts_with(['\'', '"'])
+    if !ends_with_url_function_name(&css[..paren_idx])
+        || args.trim_ascii_start().starts_with(['\'', '"'])
     {
         return None;
     }
@@ -170,8 +171,30 @@ fn normalize_declaration(declaration: &str) -> String {
     format!(
         "{}: {}",
         property.trim_ascii().to_ascii_lowercase(),
-        normalize_whitespace(value.trim_ascii())
+        normalize_whitespace(trim_css(value))
     )
+}
+
+/// A declaration without surrounding whitespace and `;`, see `trim_css`.
+fn declaration_text(decl_text: &str) -> &str {
+    let text = trim_css(decl_text);
+    trim_css_end(text.strip_suffix(';').unwrap_or(text))
+}
+
+/// Trims CSS whitespace, see `trim_css_end`.
+pub fn trim_css(css: &str) -> &str {
+    trim_css_end(css.trim_ascii_start())
+}
+
+/// Trims trailing CSS whitespace, which is only ASCII (e.g. U+00A0 is a name character), except
+/// escaped whitespace, e.g. `a\ ` is kept.
+fn trim_css_end(css: &str) -> &str {
+    let mut end = css.trim_ascii_end().len();
+    let backslashes = css[..end].bytes().rev().take_while(|&b| b == b'\\').count();
+    if end < css.len() && backslashes % 2 == 1 {
+        end += 1;
+    }
+    &css[..end]
 }
 
 /// Collapses whitespace runs (e.g. from stripped comments or line breaks) into a single space,
@@ -294,7 +317,7 @@ fn split_top_level_segments(css: &str) -> Vec<TopLevelSegment<'_>> {
 
     // empty declarations, e.g. from `;;` or `};`
     segments.retain(|segment| {
-        !matches!(segment, TopLevelSegment::Declaration(text) if text.trim().trim_end_matches(';').is_empty())
+        !matches!(segment, TopLevelSegment::Declaration(text) if declaration_text(text).is_empty())
     });
 
     segments
@@ -304,12 +327,10 @@ fn split_top_level_segments(css: &str) -> Vec<TopLevelSegment<'_>> {
 /// It's invalid and ignored by browsers, but would override earlier declarations when atomized.
 /// Custom properties may be empty (`--x: ;`).
 fn has_empty_value(decl_text: &str) -> bool {
-    decl_text
-        .trim()
-        .trim_end_matches(';')
+    declaration_text(decl_text)
         .split_once(':')
         .is_some_and(|(property, value)| {
-            value.trim().is_empty() && !property.trim().starts_with("--")
+            value.trim_ascii().is_empty() && !property.starts_with("--")
         })
 }
 
@@ -320,8 +341,7 @@ fn has_empty_value(decl_text: &str) -> bool {
 /// Properties without a prefix (custom, vendor-prefixed, ...) can't be de-duped by `mergeStyles`,
 /// so atomic ones would be ordered by class name instead of by the order they're applied in.
 fn is_atomizable_declaration(decl_text: &str) -> bool {
-    let trimmed = decl_text.trim();
-    let without_semi = trimmed.strip_suffix(';').unwrap_or(trimmed);
+    let without_semi = declaration_text(decl_text);
 
     if atomic_prefix(declaration_property(without_semi)).is_none() {
         return false;
@@ -562,6 +582,8 @@ mod tests {
             font-family: \31
               a, b\, c , e\ ,f;
             grid-area: var(--g, a\31  );
+            font-family: a\ ;
+            font-family: \31 ;
         "#};
         let result = parse_css(input);
 
@@ -578,7 +600,22 @@ mod tests {
                 "background: url(  a.png  )".to_string(),
                 r"font-family: \31  a, b\, c, e\ , f".to_string(),
                 r"grid-area: var(--g, a\31 )".to_string(),
+                r"font-family: a\ ".to_string(),
+                r"font-family: \31".to_string(),
             ]
+        );
+
+        // only ASCII whitespace is CSS whitespace, U+00A0 is a name character
+        let result = parse_css("\u{a0}color: red;\nfont-family: a\u{a0}");
+        assert_eq!(result.atomizable, vec!["font-family: a\u{a0}".to_string()]);
+        assert_eq!(result.non_atomizable.as_deref(), Some("\u{a0}color: red;"));
+        // escaped trailing whitespace of the last declaration and non-atomizable CSS is kept
+        let result = parse_css("font-family: a\\\t\n");
+        assert_eq!(result.atomizable, vec!["font-family: a\\\t".to_string()]);
+        let result = parse_css("&:hover {}\n--x: a\\ ");
+        assert_eq!(
+            result.non_atomizable.as_deref(),
+            Some("&:hover {}\n--x: a\\ ")
         );
     }
 

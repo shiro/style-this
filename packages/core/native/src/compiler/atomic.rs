@@ -1,4 +1,5 @@
 use super::cache_registry::CacheRegistry;
+use super::css_parser::trim_css;
 use super::error::TransformError;
 use super::transformer::{Transformer, VirtualImport};
 use crate::LIBRARY_CORE_IMPORT_NAME;
@@ -44,14 +45,14 @@ static ATOMIC_SHORTHANDS: LazyLock<HashMap<&'static str, Vec<&'static str>>> =
 
 pub fn atomic_prefix(property: &str) -> Option<&'static str> {
     ATOMIC_PREFIXES
-        .get(property.trim().to_ascii_lowercase().as_str())
+        .get(property.trim_ascii().to_ascii_lowercase().as_str())
         .copied()
 }
 
 pub fn declaration_property(declaration: &str) -> &str {
     declaration
         .split_once(':')
-        .map(|(property, _)| property.trim())
+        .map(|(property, _)| property.trim_ascii())
         .unwrap_or("")
 }
 
@@ -137,7 +138,7 @@ static PROPERTY_RANKS: LazyLock<HashMap<&'static str, usize>> = LazyLock::new(||
 
 fn property_rank(property: &str) -> usize {
     PROPERTY_RANKS
-        .get(property.trim().to_ascii_lowercase().as_str())
+        .get(property.trim_ascii().to_ascii_lowercase().as_str())
         .copied()
         .unwrap_or(0)
 }
@@ -243,7 +244,7 @@ pub fn generate_atomic_hash(statement: &str) -> String {
     use std::collections::hash_map::DefaultHasher;
     use std::hash::{Hash, Hasher};
 
-    let input = statement.trim();
+    let input = trim_css(statement);
     let mut hasher = DefaultHasher::new();
     input.hash(&mut hasher);
     let hash = hasher.finish();
@@ -266,7 +267,7 @@ pub fn generate_atomic_hash(statement: &str) -> String {
 
 /// Create atomic class for a CSS declaration
 pub fn add_atomic(declaration: &str, cache_registry: &CacheRegistry) -> Option<String> {
-    let key = declaration.trim().to_string();
+    let key = trim_css(declaration).to_string();
     let class_name = generate_atomic_class_name(&key)?;
     cache_registry.insert_atomic_class(key, class_name.clone());
     Some(class_name)
