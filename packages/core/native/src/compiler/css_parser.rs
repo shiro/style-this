@@ -32,7 +32,7 @@ pub fn parse_css(css: &str) -> ParseCssResult {
         match segment {
             TopLevelSegment::Declaration(decl_text) if has_empty_value(decl_text) => {}
             TopLevelSegment::Declaration(decl_text) if is_atomizable_declaration(decl_text) => {
-                let normalized = collapse_whitespace(decl_text.trim().trim_end_matches(';').trim_end());
+                let normalized = normalize_declaration(decl_text.trim().trim_end_matches(';'));
                 atomizable.retain(|existing| existing != &normalized);
                 atomizable.push(normalized);
             }
@@ -158,10 +158,23 @@ fn ends_with_url_function_name(css: &str) -> bool {
         })
 }
 
-/// Collapses whitespace runs (e.g. from stripped comments or line breaks) into a single space, so
-/// equivalent declarations get the same atomic class. Whitespace in strings and unquoted urls is
-/// kept, the optional whitespace ending a hex escape becomes its own space, e.g. `\31  a` is `1 a`.
-fn collapse_whitespace(css: &str) -> String {
+/// Normalizes a declaration so equivalent ones get the same atomic class: `property: value` with
+/// the (never custom, so case-insensitive) property lowercased, see `normalize_whitespace`.
+fn normalize_declaration(declaration: &str) -> String {
+    let (property, value) = declaration.split_once(':').unwrap_or((declaration, ""));
+    format!(
+        "{}: {}",
+        property.trim_ascii().to_ascii_lowercase(),
+        normalize_whitespace(value.trim_ascii())
+    )
+}
+
+/// Collapses whitespace runs (e.g. from stripped comments or line breaks) into a single space,
+/// drops it after `(` and before `)` and `,`, and puts a single space after `,`, where it's
+/// insignificant. Whitespace in strings and unquoted urls is kept, escaped characters aren't
+/// delimiters and the optional whitespace ending a hex escape becomes its own space, e.g. `\31  a`
+/// is `1 a`.
+fn normalize_whitespace(css: &str) -> String {
     let mut output = String::with_capacity(css.len());
     let mut chars = css.char_indices().peekable();
     let mut string_char: Option<char> = None;
@@ -193,12 +206,22 @@ fn collapse_whitespace(css: &str) -> String {
                 if let Some(url_end) = unquoted_url_end(css, idx) {
                     output.push_str(&css[idx + 1..url_end]);
                     while chars.next_if(|(idx, _)| *idx < url_end).is_some() {}
+                } else {
+                    while chars.next_if(|(_, ch)| ch.is_ascii_whitespace()).is_some() {}
+                }
+            }
+            ',' => {
+                while chars.next_if(|(_, ch)| ch.is_ascii_whitespace()).is_some() {}
+                if chars.peek().is_some_and(|(_, ch)| *ch != ')') {
+                    output.push(' ');
                 }
             }
             _ if ch.is_ascii_whitespace() => {
                 output.pop();
-                output.push(' ');
                 while chars.next_if(|(_, ch)| ch.is_ascii_whitespace()).is_some() {}
+                if chars.peek().is_some_and(|(_, ch)| !matches!(ch, ')' | ',')) {
+                    output.push(' ');
+                }
             }
             _ => {}
         }
@@ -360,7 +383,7 @@ mod tests {
             "background: something-random-but-valid".to_string(),
             "margin-top: var(--mt)".to_string(),
             "padding: var(--var1-abc)px var(--var2-abc, 2px)".to_string(),
-            "margin-bottom: calc( 100% - 20px )".to_string(),
+            "margin-bottom: calc(100% - 20px)".to_string(),
         ]);
 
         let result = parse_css(input);
@@ -513,15 +536,20 @@ mod tests {
     }
 
     #[test]
-    fn whitespace_is_collapsed() {
+    fn declarations_are_normalized() {
         let input = indoc! {r#"
-            color: /* a */ red ;
-            margin:	1px
+            COLOR:/* a */ red ;
+            Margin :	1px
               2px;
-            content: "a  b" 'c	 d';
+            padding: calc( 1px + ( 2px ) ) var( --a ,1px );
+            transition: color 0.2s ,background 0.2s;
+            width: var(--w, );
+            animation-name: Fade;
+            content: "a  b , ( c )" 'c	 d';
             background: url(  a.png  );
             font-family: \31
-              a;
+              a, b\, c , e\ ,f;
+            grid-area: var(--g, a\31  );
         "#};
         let result = parse_css(input);
 
@@ -530,9 +558,14 @@ mod tests {
             vec![
                 "color: red".to_string(),
                 "margin: 1px 2px".to_string(),
-                "content: \"a  b\" 'c\t d'".to_string(),
+                "padding: calc(1px + (2px)) var(--a, 1px)".to_string(),
+                "transition: color 0.2s, background 0.2s".to_string(),
+                "width: var(--w,)".to_string(),
+                "animation-name: Fade".to_string(),
+                "content: \"a  b , ( c )\" 'c\t d'".to_string(),
                 "background: url(  a.png  )".to_string(),
-                r"font-family: \31  a".to_string(),
+                r"font-family: \31  a, b\, c, e\ , f".to_string(),
+                r"grid-area: var(--g, a\31 )".to_string(),
             ]
         );
     }
