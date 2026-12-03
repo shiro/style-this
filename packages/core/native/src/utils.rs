@@ -1177,6 +1177,71 @@ mod tests {
     }
 
     #[test]
+    fn escape_raw_quasis_preserves_raw_text() {
+        let allocator = Allocator::default();
+        let ast_builder = AstBuilder::new(&allocator);
+        let source_type = oxc_span::SourceType::mjs();
+        let parse = |code: &str| {
+            let program = Parser::new(&allocator, allocator.alloc_str(code), source_type).parse();
+            assert!(
+                program.diagnostics.is_empty(),
+                "{code}: {:?}",
+                program.diagnostics
+            );
+            let Some(Statement::ExpressionStatement(statement)) =
+                program.program.body.into_iter().next()
+            else {
+                unreachable!()
+            };
+            statement.unbox().expression
+        };
+        // re-emits a tagged template's escaped quasis as an untagged template, the re-parsed
+        // template must evaluate to the raw text as written
+        let check = |code: &str| {
+            let Expression::TaggedTemplateExpression(tagged) = parse(&format!("css{code}")) else {
+                unreachable!()
+            };
+            let mut template = tagged.unbox().quasi;
+            let raws = template
+                .quasis
+                .iter()
+                .map(|q| q.value.raw.to_string())
+                .collect::<Vec<_>>();
+            escape_raw_quasis(&ast_builder, &mut template.quasis);
+            let mut program = Parser::new(&allocator, "", source_type).parse().program;
+            program.body.push(Statement::new_expression_statement(
+                Span::default(),
+                Expression::new_template_literal(
+                    Span::default(),
+                    template.quasis,
+                    template.expressions,
+                    &ast_builder,
+                ),
+                &ast_builder,
+            ));
+            let output = oxc_codegen::Codegen::new().build(&program).code;
+            let Expression::TemplateLiteral(template) = parse(&output) else {
+                unreachable!()
+            };
+            let cooked = template
+                .quasis
+                .iter()
+                .map(|q| q.value.cooked.unwrap().as_str().unwrap().to_string())
+                .collect::<Vec<_>>();
+            assert_eq!(cooked, raws, "{output}");
+        };
+        check("`a: b;`");
+        // CSS escapes that are invalid or different JS escapes
+        check(r#"`content: "\2014\f101\x\u{zz}\0";`"#);
+        check(r"`\\`");
+        check(r"`a\`b`");
+        check(r"`\${a}\$b`");
+        check(r"`\\${a}\\`");
+        check("`a\\\nb`");
+        check(r"`$${a}\$`");
+    }
+
+    #[test]
     fn js_string_is_a_strict_mode_string_literal() {
         assert_eq!(
             JsString("a\x001'\"\\\n\u{1}é").to_string(),
