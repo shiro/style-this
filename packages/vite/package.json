@@ -42,6 +42,14 @@
   },
   "devDependencies": {
     "@jridgewell/remapping": "^2.3.5",
-    "vite": "7.2.2"
+    "@style-this/react": "workspace:*",
+    "@style-this/solid": "workspace:*",
+    "@types/react": "^19.2.17",
+    "@types/react-dom": "^19.2.3",
+    "react": "^19.2.8",
+    "react-dom": "^19.2.8",
+    "solid-js": "1.9.10",
+    "vite": "7.2.2",
+    "vite-plugin-solid": "2.11.14"
   }
 }
