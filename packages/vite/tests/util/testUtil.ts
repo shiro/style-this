@@ -324,7 +324,7 @@ export const setupPlugin = async (
   }
 
   return {
-    cssExtension: "css",
+    cssExtension: plugin.cssExtension,
     config,
     transform,
     resolveId,
