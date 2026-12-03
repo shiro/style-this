@@ -42,11 +42,12 @@ impl Transformer {
 
         let get =
             |key: &str| js_sys::Reflect::get(&opts, &JsValue::from_str(key)).unwrap_or_default();
+        let get_bool = |key| get(key).as_bool().unwrap_or_default();
+        let get_fn = |key| get(key).dyn_into::<js_sys::Function>().ok();
         let invalid = |option, expected| TransformError::InvalidOption { option, expected };
+        let get_string = |key| get(key).as_string().ok_or_else(|| invalid(key, "a string"));
 
-        let cwd = get("cwd")
-            .as_string()
-            .ok_or_else(|| invalid("cwd", "a string"))?;
+        let cwd = get_string("cwd")?;
 
         let ignored_imports = get("ignoredImports").dyn_into::<js_sys::Object>().ok();
 
@@ -67,13 +68,9 @@ impl Transformer {
             })
             .unwrap_or_default();
 
-        let load_file = get("loadFile")
-            .dyn_into::<js_sys::Function>()
-            .map_err(|_| invalid("loadFile", "a function"))?;
+        let load_file = get_fn("loadFile").ok_or_else(|| invalid("loadFile", "a function"))?;
 
-        let css_extension = get("cssExtension")
-            .as_string()
-            .ok_or_else(|| invalid("cssExtension", "a string"))?;
+        let css_extension = get_string("cssExtension")?;
 
         // Get CacheRegistry from options (passed from Vite)
         let cache_registry_value = get("cacheRegistry");
@@ -143,13 +140,11 @@ impl Transformer {
             )
         };
 
-        let use_require = get("useRequire").as_bool().unwrap_or_default();
-        let debug = get("debug").as_bool().unwrap_or_default();
-        let atomic = get("atomic").as_bool().unwrap_or_default();
+        let use_require = get_bool("useRequire");
+        let debug = get_bool("debug");
+        let atomic = get_bool("atomic");
 
-        let create_require = get("createRequire").dyn_into::<js_sys::Function>().ok();
-
-        let require_ref = create_require.map(|create_require_fn| {
+        let require_ref = get_fn("createRequire").map(|create_require_fn| {
             let require_suffix = crate::utils::generate_random_id(8);
             let require_ref = format!("{PREFIX}_require_{require_suffix}");
 
@@ -161,12 +156,8 @@ impl Transformer {
             require_ref
         });
 
-        let on_debug_virtual_module = get("onDebugVirtualModule")
-            .dyn_into::<js_sys::Function>()
-            .ok();
-        let resolve_virtual_import = get("resolveVirtualImport")
-            .dyn_into::<js_sys::Function>()
-            .ok();
+        let on_debug_virtual_module = get_fn("onDebugVirtualModule");
+        let resolve_virtual_import = get_fn("resolveVirtualImport");
 
         Ok(Self {
             cwd,
