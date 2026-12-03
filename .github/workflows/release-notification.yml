@@ -30,6 +30,9 @@ jobs:
       - name: Build project
         run: nix-shell --run "pnpm build"
 
+      - name: Typecheck project
+        run: nix-shell --run "pnpm typecheck"
+
       - name: Test project
         run: nix-shell --run "pnpm test"
 

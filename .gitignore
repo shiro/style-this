@@ -3,3 +3,4 @@ node_modules
 !packages/**/tests/**/node_modules
 *.orig
 .tmp-hmr-*
+*.config.*.timestamp-*.mjs
