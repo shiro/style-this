@@ -15,9 +15,9 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@style-this/core": "workspace:",
-    "@style-this/next": "workspace:",
-    "@style-this/react": "workspace:",
+    "@style-this/core": "workspace:*",
+    "@style-this/next": "workspace:*",
+    "@style-this/react": "workspace:*",
     "next": "^16.4.6",
     "react": "^19.2.8",
     "react-dom": "^19.2.8"

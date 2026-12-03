@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import type remapping from "@ampproject/remapping";
+import type remapping from "@jridgewell/remapping";
 import { getResolver, remapDecoded, setupPlugin } from "./util/testUtil";
 
 const filepath = `${__dirname}/entry.tsx`;

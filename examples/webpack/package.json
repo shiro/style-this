@@ -11,13 +11,13 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@style-this/core": "workspace:",
-    "@style-this/react": "workspace:",
+    "@style-this/core": "workspace:*",
+    "@style-this/react": "workspace:*",
     "react": "^19.2.8",
     "react-dom": "^19.2.8"
   },
   "devDependencies": {
-    "@style-this/webpack": "workspace:",
+    "@style-this/webpack": "workspace:*",
     "@types/react": "^19.2.17",
     "@types/react-dom": "^19.2.3",
     "css-loader": "^7.1.2",

@@ -29,7 +29,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@style-this/core": "workspace:0.6.1"
+    "@style-this/core": "workspace:*"
   },
   "peerDependencies": {
     "solid-js": "^1.0.0"

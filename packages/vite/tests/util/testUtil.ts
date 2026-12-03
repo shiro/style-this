@@ -1,7 +1,7 @@
 import { beforeEach, vi } from "vitest";
 import { afterEach } from "vitest";
 import type { ConfigPluginContext, Plugin, Rollup, UserConfig } from "vite";
-import remapping from "@ampproject/remapping";
+import remapping from "@jridgewell/remapping";
 import type { generateCssSourceMap } from "@style-this/core/cssSourceMap";
 import vitePlugin from "../../src/index";
 import { readFile, stat } from "fs/promises";

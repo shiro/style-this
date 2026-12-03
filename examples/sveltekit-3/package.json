@@ -15,10 +15,10 @@
 		"check:watch": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --watch"
 	},
 	"dependencies": {
-		"@style-this/core": "workspace:"
+		"@style-this/core": "workspace:*"
 	},
 	"devDependencies": {
-		"@style-this/vite": "workspace:",
+		"@style-this/vite": "workspace:*",
 		"@sveltejs/adapter-auto": "^7.0.1",
 		"@sveltejs/adapter-node": "^5.5.7",
 		"@sveltejs/kit": "^2.63.0",

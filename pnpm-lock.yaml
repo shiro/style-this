@@ -48,13 +48,13 @@ importers:
   examples/next:
     dependencies:
       '@style-this/core':
-        specifier: 'workspace:'
+        specifier: workspace:*
         version: link:../../packages/core
       '@style-this/next':
-        specifier: 'workspace:'
+        specifier: workspace:*
         version: link:../../packages/next
       '@style-this/react':
-        specifier: 'workspace:'
+        specifier: workspace:*
         version: link:../../packages/react
       next:
         specifier: ^16.4.6
@@ -82,11 +82,11 @@ importers:
   examples/sveltekit-3:
     dependencies:
       '@style-this/core':
-        specifier: 'workspace:'
+        specifier: workspace:*
         version: link:../../packages/core
     devDependencies:
       '@style-this/vite':
-        specifier: 'workspace:'
+        specifier: workspace:*
         version: link:../../packages/vite
       '@sveltejs/adapter-auto':
         specifier: ^7.0.1
@@ -118,13 +118,13 @@ importers:
   examples/vite-react:
     dependencies:
       '@style-this/core':
-        specifier: 'workspace:'
+        specifier: workspace:*
         version: link:../../packages/core
       '@style-this/react':
-        specifier: 'workspace:'
+        specifier: workspace:*
         version: link:../../packages/react
       '@style-this/vite':
-        specifier: 'workspace:'
+        specifier: workspace:*
         version: link:../../packages/vite
       react:
         specifier: ^19.2.8
@@ -167,13 +167,13 @@ importers:
         specifier: 1.2.0
         version: 1.2.0(solid-js@1.9.10)(supports-color@10.2.2)(vinxi@0.5.8(@types/node@24.9.1)(db0@0.3.4)(debug@4.4.3(supports-color@10.2.2))(ioredis@5.11.1(supports-color@10.2.2))(jiti@2.7.0)(lightningcss@1.30.2)(oxc-parser@0.141.0)(rolldown@1.2.1)(sass@1.90.0)(srvx@0.12.5)(supports-color@10.2.2)(terser@5.44.1)(tsx@4.23.1)(webpack@5.102.1))(vite@7.2.2(@types/node@24.9.1)(jiti@2.7.0)(lightningcss@1.30.2)(sass@1.90.0)(terser@5.44.1)(tsx@4.23.1))
       '@style-this/core':
-        specifier: 'workspace:'
+        specifier: workspace:*
         version: link:../../packages/core
       '@style-this/solid':
-        specifier: 'workspace:'
+        specifier: workspace:*
         version: link:../../packages/solid
       '@style-this/vite':
-        specifier: 'workspace:'
+        specifier: workspace:*
         version: link:../../packages/vite
       '@styled/typescript-styled-plugin':
         specifier: ^1.0.1
@@ -228,13 +228,13 @@ importers:
         specifier: ^2.0.0-rc.6
         version: 2.0.0-rc.10(@solidjs/router@1.0.0(solid-js@1.9.14))(crossws@0.4.10(srvx@0.11.22))(supports-color@10.2.2)(vite@8.2.0(@types/node@24.13.3)(esbuild@0.28.1)(jiti@2.7.0)(sass@1.90.0)(terser@5.44.1)(tsx@4.23.1))
       '@style-this/core':
-        specifier: 'workspace:'
+        specifier: workspace:*
         version: link:../../packages/core
       '@style-this/solid':
-        specifier: 'workspace:'
+        specifier: workspace:*
         version: link:../../packages/solid
       '@style-this/vite':
-        specifier: 'workspace:'
+        specifier: workspace:*
         version: link:../../packages/vite
       nitro:
         specifier: ^3.0.260610-beta
@@ -249,10 +249,10 @@ importers:
   examples/webpack:
     dependencies:
       '@style-this/core':
-        specifier: 'workspace:'
+        specifier: workspace:*
         version: link:../../packages/core
       '@style-this/react':
-        specifier: 'workspace:'
+        specifier: workspace:*
         version: link:../../packages/react
       react:
         specifier: ^19.2.8
@@ -262,7 +262,7 @@ importers:
         version: 19.2.8(react@19.2.8)
     devDependencies:
       '@style-this/webpack':
-        specifier: 'workspace:'
+        specifier: workspace:*
         version: link:../../packages/webpack
       '@types/react':
         specifier: ^19.2.17
@@ -322,10 +322,10 @@ importers:
   packages/next:
     dependencies:
       '@style-this/core':
-        specifier: workspace:0.6.1
+        specifier: workspace:*
         version: link:../core
       '@style-this/webpack':
-        specifier: workspace:0.6.1
+        specifier: workspace:*
         version: link:../webpack
     devDependencies:
       '@types/node':
@@ -341,7 +341,7 @@ importers:
   packages/react:
     dependencies:
       '@style-this/core':
-        specifier: workspace:0.6.1
+        specifier: workspace:*
         version: link:../core
       react:
         specifier: ^18.0.0 || ^19.0.0
@@ -354,7 +354,7 @@ importers:
   packages/solid:
     dependencies:
       '@style-this/core':
-        specifier: workspace:0.6.1
+        specifier: workspace:*
         version: link:../core
     devDependencies:
       solid-js:
@@ -364,15 +364,15 @@ importers:
   packages/vite:
     dependencies:
       '@style-this/core':
-        specifier: workspace:0.6.1
+        specifier: workspace:*
         version: link:../core
       solid-js:
         specifier: '*'
         version: 1.9.10
     devDependencies:
-      '@ampproject/remapping':
-        specifier: ^2.3.0
-        version: 2.3.0
+      '@jridgewell/remapping':
+        specifier: ^2.3.5
+        version: 2.3.5
       vite:
         specifier: 7.2.2
         version: 7.2.2(@types/node@24.10.1)(jiti@2.7.0)(lightningcss@1.33.0)(sass@1.90.0)(terser@5.44.1)(tsx@4.23.1)
@@ -397,10 +397,6 @@ importers:
         version: 5.102.1(esbuild@0.28.1)(webpack-cli@6.0.1)
 
 packages:
-
-  '@ampproject/remapping@2.3.0':
-    resolution: {integrity: sha512-30iZtAPgz+LTIYoeivqYo853f02jBYSd5uGnGpkFV0M3xOt9aN73erkgYAmZU43x4VfqcnLxW9Kpg3R5LC4YYw==}
-    engines: {node: '>=6.0.0'}
 
   '@babel/code-frame@7.26.2':
     resolution: {integrity: sha512-RJlIHRueQgwWitWgF8OdFYGZX328Ax5BCemNGlqHfplnRT9ESi8JkFlvaVYbS+UubVY6dpv87Fs2u5M29iNFVQ==}
@@ -7197,11 +7193,6 @@ packages:
     resolution: {integrity: sha512-bXE4cR/kVZhKZX/RjPEflHaKVhUVl85noU3v6b8apfQEc1x4A+zBxjZ4lN8LqGd6WZ3dl98pY4o717VFmoPp+A==}
 
 snapshots:
-
-  '@ampproject/remapping@2.3.0':
-    dependencies:
-      '@jridgewell/gen-mapping': 0.3.13
-      '@jridgewell/trace-mapping': 0.3.31
 
   '@babel/code-frame@7.26.2':
     dependencies:

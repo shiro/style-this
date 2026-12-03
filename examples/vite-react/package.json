@@ -14,9 +14,9 @@
     "typecheck": "tsc -b"
   },
   "dependencies": {
-    "@style-this/core": "workspace:",
-    "@style-this/react": "workspace:",
-    "@style-this/vite": "workspace:",
+    "@style-this/core": "workspace:*",
+    "@style-this/react": "workspace:*",
+    "@style-this/vite": "workspace:*",
     "react": "^19.2.8",
     "react-dom": "^19.2.8"
   },
