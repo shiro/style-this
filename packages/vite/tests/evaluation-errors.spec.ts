@@ -80,4 +80,34 @@ describe("evaluation errors", () => {
       });
     });
   }
+
+  // `require()` and `import()` of node modules fail in Node's module loaders, errors are located at the first frame
+  // in a file instead
+  test.each([false, true])("node module failing to load is located in a file (useRequire: %s)", async (useRequire) => {
+    const testDir = `${__dirname}/evaluation-error-in-import`;
+    const filepath = `${testDir}/node-module.tsx`;
+    const loadNodeModule = async (lib: string) => {
+      const resolver = { ...(await getResolver()), [lib]: `${testDir}/node_modules/${lib}/index.js` };
+      const plugin = await setupPlugin(resolver, { useRequire, debug: false });
+      await plugin.transform(`import { css } from "@style-this/core";\nimport { color } from "${lib}";\n\nexport const text = css\`\n  color: \${color};\n\`;\n`, filepath);
+      return plugin.load(plugin.resolveId(`virtual:style-this:${filepath}.${plugin.cssExtension}`, filepath));
+    };
+
+    // the error message spans multiple lines (the require stack)
+    await expect(loadNodeModule("cjs_missing_dep")).rejects.toMatchObject({
+      message: expect.stringContaining("Cannot find module 'missing_dep'"),
+      loc: { file: `${testDir}/node_modules/cjs_missing_dep/index.js`, line: 1, column: 17 },
+    });
+
+    // ES modules are located by URL
+    await expect(loadNodeModule("esm_throwing")).rejects.toMatchObject({
+      message: "failed to load",
+      loc: { file: `${testDir}/node_modules/esm_throwing/index.mjs`, line: 1, column: 7 },
+    });
+
+    // the importer's frame is below Node's stack trace limit, the error is located in the importer
+    const error = await loadNodeModule("esm_missing_dep").catch((err) => err);
+    expect(error).toMatchObject({ message: expect.stringContaining("Cannot find package 'missing_dep'"), id: filepath });
+    expect(error.loc).toBeUndefined();
+  });
 });
