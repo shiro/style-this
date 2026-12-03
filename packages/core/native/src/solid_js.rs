@@ -1,82 +1,35 @@
 use crate::library_references::{LibraryExport, LibraryReferences};
 use crate::{styled_component_transformer::*, *};
 use oxc_ast::ast::{
-    Argument, ArrayExpressionElement, ArrowFunctionBody, BindingPattern, FormalParameter,
-    FormalParameterKind, FormalParameters, JSXAttributeItem,
+    Argument, ArrayExpressionElement, ArrowFunctionBody, BindingPattern, JSXAttributeItem,
+    JSXElementName,
 };
 
 const SPLIT_PROPS_LOCAL_NAME: &str = "__styleThis__splitProps";
 
-struct SolidStyledComponentTransformer<'a, 'alloc> {
-    base: StyledComponentTransformer<'a, 'alloc>,
+#[derive(Default)]
+struct SolidJs {
     uses_split_props: bool,
 }
 
-impl<'a, 'alloc> SolidStyledComponentTransformer<'a, 'alloc> {
-    fn new(
-        ast_builder: &'a AstBuilder<'alloc>,
-        references: &'a LibraryReferences,
-        filepath: String,
-    ) -> Self {
-        Self {
-            base: StyledComponentTransformer::new(
-                ast_builder,
-                references,
-                LibraryExport::SolidStyled,
-                filepath,
-                "class",
-            ),
-            uses_split_props: false,
-        }
-    }
+impl<'alloc> StyledFramework<'alloc> for SolidJs {
+    const STYLED: LibraryExport = LibraryExport::SolidStyled;
+    const CLASS_PROP_NAME: &'static str = "class";
 
-    fn transform_styled_component(
+    fn build_component(
         &mut self,
-        expression: &mut Expression<'alloc>,
-        StyledElement {
-            name,
-            is_component: is_extending_custom_component,
-            base_declaration,
-        }: StyledElement<'alloc>,
-    ) {
-        self.base.component_counter += 1;
-        let class_display_name = self.base.get_class_display_name();
-        let span = expression.span();
+        base: &StyledComponentTransformer<'_, 'alloc>,
+        span: oxc_span::Span,
+        name: JSXElementName<'alloc>,
+        filter_props: bool,
+        style_attribute: Option<JSXAttributeItem<'alloc>>,
+    ) -> Expression<'alloc> {
+        let ast_builder = base.ast_builder;
+        self.uses_split_props |= filter_props;
 
-        let Expression::TaggedTemplateExpression(tagged_template_expression) = &mut *expression
-        else {
-            return;
-        };
-
-        let mut simple_tagged_template_expression =
-            tagged_template_expression.clone_in(self.base.ast_builder.allocator());
-        simple_tagged_template_expression.tag =
-            Expression::new_identifier(span, CSS_TAG_LOCAL_NAME, self.base.ast_builder);
-
-        let captured_expressions = self
-            .base
-            .extract_and_replace_style_functions(&mut simple_tagged_template_expression);
-
-        let css_declaration = self.base.build_css_declaration(
-            span,
-            class_display_name,
-            simple_tagged_template_expression,
-        );
-
-        let style_properties = self
-            .base
-            .build_style_properties(span, &captured_expressions);
-        // Solid's `style` prop may be a string, so it can't be spread
-        let style_attribute = self.base.build_style_attribute(span, style_properties);
-
-        // filter out styleProps when extending an HTML element, `style` is overridden by the
-        // style attribute
-        let should_filter_props =
-            !is_extending_custom_component && !captured_expressions.is_empty();
-        self.uses_split_props |= should_filter_props;
-        let ast_builder = self.base.ast_builder;
-        let split_props_statement = if should_filter_props {
-            Some(Statement::new_variable_declaration(
+        // const [, __styleThis__rest] = __styleThis__splitProps(__styleThis__props, ["styleProps"]);
+        let split_props_statement = filter_props.then(|| {
+            Statement::new_variable_declaration(
                 span,
                 VariableDeclarationKind::Const,
                 [ast::build_variable_declarator_pattern(
@@ -118,33 +71,17 @@ impl<'a, 'alloc> SolidStyledComponentTransformer<'a, 'alloc> {
                 )],
                 false,
                 ast_builder,
-            ))
-        } else {
-            None
-        };
+            )
+        });
 
-        // Build attributes - for Solid with splitProps, spread the rest instead of the props
-        let spread_identifier = if should_filter_props {
-            REST_PROPS_LOCAL_NAME
-        } else {
-            PROPS_LOCAL_NAME
-        };
         let mut attributes = vec![
-            JSXAttributeItem::new_spread_attribute(
-                span,
-                Expression::new_identifier(span, spread_identifier, ast_builder),
-                ast_builder,
-            ),
-            self.base.build_class_attribute(span, PROPS_LOCAL_NAME),
+            base.build_spread_attribute(span, spread_props_identifier(filter_props)),
+            base.build_class_attribute(span, PROPS_LOCAL_NAME),
         ];
+        attributes.extend(style_attribute);
 
-        if let Some(style_attr) = style_attribute {
-            attributes.push(style_attr);
-        }
+        let jsx_element_expression = base.build_jsx_element(span, name, attributes);
 
-        let jsx_element_expression = self.base.build_jsx_element(span, name, attributes);
-
-        // For Solid, the component body includes splitProps and returns JSX
         let mut component_body_statements = Vec::from_iter(split_props_statement);
         component_body_statements.push(Statement::new_return_statement(
             span,
@@ -152,84 +89,37 @@ impl<'a, 'alloc> SolidStyledComponentTransformer<'a, 'alloc> {
             ast_builder,
         ));
 
-        let define_jsx_element_statement = Statement::new_variable_declaration(
+        Expression::new_arrow_function_expression(
             span,
-            VariableDeclarationKind::Let,
-            [ast::build_variable_declarator(
-                ast_builder,
-                span,
-                COMPONENT_LOCAL_NAME,
-                Expression::new_arrow_function_expression(
-                    span,
-                    false,
-                    None,
-                    FormalParameters::boxed(
-                        span,
-                        FormalParameterKind::ArrowFormalParameters,
-                        [FormalParameter::new(
-                            span,
-                            ArenaVec::new_in(ast_builder),
-                            BindingPattern::new_binding_identifier(
-                                span,
-                                PROPS_LOCAL_NAME,
-                                ast_builder,
-                            ),
-                            None,
-                            None,
-                            false,
-                            None,
-                            false,
-                            false,
-                            ast_builder,
-                        )],
-                        None,
-                        ast_builder,
-                    ),
-                    None,
-                    ArrowFunctionBody::new_function_body(
-                        span,
-                        ArenaVec::new_in(ast_builder),
-                        ArenaVec::from_iter_in(component_body_statements, ast_builder),
-                        ast_builder,
-                    ),
-                    ast_builder,
-                ),
-            )],
             false,
+            None,
+            base.build_arrow_params(span, &[PROPS_LOCAL_NAME]),
+            None,
+            ArrowFunctionBody::new_function_body(
+                span,
+                ArenaVec::new_in(ast_builder),
+                ArenaVec::from_iter_in(component_body_statements, ast_builder),
+                ast_builder,
+            ),
             ast_builder,
-        );
-
-        let mut function_body_statements = Vec::from_iter(base_declaration);
-        function_body_statements.extend([css_declaration, define_jsx_element_statement]);
-        function_body_statements.push(self.base.build_assign_to_string_statement(span));
-        function_body_statements.push(self.base.build_return_statement(span));
-
-        *expression = self.base.wrap_in_iife(span, function_body_statements);
+        )
     }
-}
 
-impl<'a, 'alloc> VisitMut<'alloc> for SolidStyledComponentTransformer<'a, 'alloc> {
-    fn visit_expression(&mut self, it: &mut Expression<'alloc>) {
-        if let Expression::TaggedTemplateExpression(template) = it
-            && let Some(element) = self.base.styled_element(template)
-        {
-            self.transform_styled_component(it, element);
-            return;
+    fn insert_imports(
+        &self,
+        ast_builder: &AstBuilder<'alloc>,
+        program: &mut Program<'alloc>,
+        _component_count: usize,
+    ) {
+        if self.uses_split_props {
+            insert_named_import(
+                ast_builder,
+                program,
+                "splitProps",
+                SPLIT_PROPS_LOCAL_NAME,
+                "solid-js",
+            );
         }
-
-        oxc_ast_visit::walk_mut::walk_expression(self, it);
-    }
-
-    fn visit_variable_declarator(&mut self, it: &mut VariableDeclarator<'alloc>) {
-        let prev = self.base.variable_name.take();
-        self.base.variable_name = match &it.id {
-            BindingPattern::BindingIdentifier(binding_identifier) => {
-                Some(binding_identifier.name.to_string())
-            }
-            _ => None,
-        };
-        oxc_ast_visit::walk_mut::walk_variable_declarator(self, it);
-        self.base.variable_name = prev;
     }
 }
 
@@ -239,18 +129,11 @@ pub fn solid_js_prepass<'alloc>(
     filepath: String,
     program: &mut Program<'alloc>,
 ) -> ClassDisplayNames {
-    let mut transformer = SolidStyledComponentTransformer::new(ast_builder, references, filepath);
-    transformer.visit_program(program);
-
-    transformer.base.insert_core_imports(program);
-    if transformer.uses_split_props {
-        insert_named_import(
-            ast_builder,
-            program,
-            "splitProps",
-            SPLIT_PROPS_LOCAL_NAME,
-            "solid-js",
-        );
-    }
-    transformer.base.class_display_names
+    styled_prepass(
+        SolidJs::default(),
+        ast_builder,
+        references,
+        filepath,
+        program,
+    )
 }

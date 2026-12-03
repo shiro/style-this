@@ -5,10 +5,10 @@ use crate::{
 };
 use oxc_ast::ast::{
     Argument, ArrowFunctionBody, AssignmentOperator, AssignmentTarget, BindingPattern,
-    FormalParameterKind, FormalParameters, IdentifierName, JSXAttributeItem, JSXAttributeName,
-    JSXAttributeValue, JSXElement, JSXElementName, JSXIdentifier, JSXMemberExpression,
-    JSXMemberExpressionObject, JSXOpeningElement, ObjectPropertyKind, PropertyKey, PropertyKind,
-    StaticMemberExpression,
+    FormalParameter, FormalParameterKind, FormalParameters, IdentifierName, JSXAttributeItem,
+    JSXAttributeName, JSXAttributeValue, JSXElement, JSXElementName, JSXIdentifier,
+    JSXMemberExpression, JSXMemberExpressionObject, JSXOpeningElement, ObjectPropertyKind,
+    PropertyKey, PropertyKind, StaticMemberExpression,
 };
 
 pub const MERGE_STYLES_LOCAL_NAME: &str = "__styleThis__mergeStyles";
@@ -89,22 +89,185 @@ pub struct StyledElement<'alloc> {
     pub base_declaration: Option<Statement<'alloc>>,
 }
 
+/// Framework-specific parts of the generated styled component wrapper.
+pub trait StyledFramework<'alloc> {
+    /// the `styled` export of the framework
+    const STYLED: LibraryExport;
+    const CLASS_PROP_NAME: &'static str;
+
+    /// Builds the component assigned to `__styleThis__comp`. `filter_props` is set when
+    /// `styleProps` must not be spread onto the element (`__styleThis__rest` holds the remaining
+    /// props then).
+    fn build_component(
+        &mut self,
+        base: &StyledComponentTransformer<'_, 'alloc>,
+        span: oxc_span::Span,
+        name: JSXElementName<'alloc>,
+        filter_props: bool,
+        style_attribute: Option<JSXAttributeItem<'alloc>>,
+    ) -> Expression<'alloc>;
+
+    /// Imports the framework helpers used by the generated components.
+    fn insert_imports(
+        &self,
+        ast_builder: &AstBuilder<'alloc>,
+        program: &mut Program<'alloc>,
+        component_count: usize,
+    );
+}
+
+/// Replaces the framework's styled templates with components, returns their class display names.
+pub fn styled_prepass<'alloc, F: StyledFramework<'alloc>>(
+    framework: F,
+    ast_builder: &AstBuilder<'alloc>,
+    references: &LibraryReferences,
+    filepath: String,
+    program: &mut Program<'alloc>,
+) -> ClassDisplayNames {
+    let mut visitor = StyledComponentVisitor {
+        base: StyledComponentTransformer::new(
+            ast_builder,
+            references,
+            F::STYLED,
+            filepath,
+            F::CLASS_PROP_NAME,
+        ),
+        framework,
+    };
+    visitor.visit_program(program);
+
+    visitor.base.insert_core_imports(program);
+    visitor
+        .framework
+        .insert_imports(ast_builder, program, visitor.base.component_counter);
+    visitor.base.class_display_names
+}
+
+pub fn spread_props_identifier(filter_props: bool) -> &'static str {
+    if filter_props {
+        REST_PROPS_LOCAL_NAME
+    } else {
+        PROPS_LOCAL_NAME
+    }
+}
+
+struct StyledComponentVisitor<'a, 'alloc, F> {
+    base: StyledComponentTransformer<'a, 'alloc>,
+    framework: F,
+}
+
+impl<'alloc, F: StyledFramework<'alloc>> StyledComponentVisitor<'_, 'alloc, F> {
+    fn transform_styled_component(
+        &mut self,
+        expression: &mut Expression<'alloc>,
+        StyledElement {
+            name,
+            is_component: is_extending_custom_component,
+            base_declaration,
+        }: StyledElement<'alloc>,
+    ) {
+        self.base.component_counter += 1;
+        let class_display_name = self.base.get_class_display_name();
+        let span = expression.span();
+
+        let Expression::TaggedTemplateExpression(tagged_template_expression) = &mut *expression
+        else {
+            return;
+        };
+
+        let ast_builder = self.base.ast_builder;
+        let mut simple_tagged_template_expression =
+            tagged_template_expression.clone_in(ast_builder.allocator());
+        simple_tagged_template_expression.tag =
+            Expression::new_identifier(span, CSS_TAG_LOCAL_NAME, ast_builder);
+
+        let captured_expressions = self
+            .base
+            .extract_and_replace_style_functions(&mut simple_tagged_template_expression);
+
+        let css_declaration = self.base.build_css_declaration(
+            span,
+            class_display_name,
+            simple_tagged_template_expression,
+        );
+
+        let style_properties = self
+            .base
+            .build_style_properties(span, &captured_expressions);
+        let style_attribute = self.base.build_style_attribute(span, style_properties);
+
+        // filter out styleProps when extending an HTML element, `style` is overridden by the
+        // style attribute
+        let filter_props = !is_extending_custom_component && !captured_expressions.is_empty();
+
+        let component =
+            self.framework
+                .build_component(&self.base, span, name, filter_props, style_attribute);
+        let define_component_statement = Statement::new_variable_declaration(
+            span,
+            VariableDeclarationKind::Let,
+            [ast::build_variable_declarator(
+                ast_builder,
+                span,
+                COMPONENT_LOCAL_NAME,
+                component,
+            )],
+            false,
+            ast_builder,
+        );
+
+        let mut function_body_statements = Vec::from_iter(base_declaration);
+        function_body_statements.extend([css_declaration, define_component_statement]);
+        function_body_statements.push(self.base.build_assign_to_string_statement(span));
+        function_body_statements.push(self.base.build_return_statement(span));
+
+        *expression = self.base.wrap_in_iife(span, function_body_statements);
+    }
+}
+
+impl<'alloc, F: StyledFramework<'alloc>> VisitMut<'alloc>
+    for StyledComponentVisitor<'_, 'alloc, F>
+{
+    fn visit_expression(&mut self, it: &mut Expression<'alloc>) {
+        if let Expression::TaggedTemplateExpression(template) = it
+            && let Some(element) = self.base.styled_element(template)
+        {
+            self.transform_styled_component(it, element);
+            return;
+        }
+
+        oxc_ast_visit::walk_mut::walk_expression(self, it);
+    }
+
+    fn visit_variable_declarator(&mut self, it: &mut VariableDeclarator<'alloc>) {
+        let prev = self.base.variable_name.take();
+        self.base.variable_name = match &it.id {
+            BindingPattern::BindingIdentifier(binding_identifier) => {
+                Some(binding_identifier.name.to_string())
+            }
+            _ => None,
+        };
+        oxc_ast_visit::walk_mut::walk_variable_declarator(self, it);
+        self.base.variable_name = prev;
+    }
+}
+
 pub struct StyledComponentTransformer<'a, 'alloc> {
     pub ast_builder: &'a AstBuilder<'alloc>,
     references: &'a LibraryReferences,
     /// the `styled` export of the framework
     styled: LibraryExport,
-    pub variable_name: Option<String>,
+    variable_name: Option<String>,
     anonymous_component_name_counter: usize,
     filepath: String,
-    pub component_counter: usize,
+    component_counter: usize,
     uses_merge_inline_styles: bool,
     class_prop_name: &'static str,
-    pub class_display_names: ClassDisplayNames,
+    class_display_names: ClassDisplayNames,
 }
 
 impl<'a, 'alloc> StyledComponentTransformer<'a, 'alloc> {
-    pub fn new(
+    fn new(
         ast_builder: &'a AstBuilder<'alloc>,
         references: &'a LibraryReferences,
         styled: LibraryExport,
@@ -126,7 +289,7 @@ impl<'a, 'alloc> StyledComponentTransformer<'a, 'alloc> {
     }
 
     /// Imports the `@style-this/core` runtime helpers used by the generated components.
-    pub fn insert_core_imports(&self, program: &mut Program<'alloc>) {
+    fn insert_core_imports(&self, program: &mut Program<'alloc>) {
         if self.component_counter == 0 {
             return;
         }
@@ -148,7 +311,7 @@ impl<'a, 'alloc> StyledComponentTransformer<'a, 'alloc> {
         }
     }
 
-    pub fn get_class_display_name(&mut self) -> String {
+    fn get_class_display_name(&mut self) -> String {
         self.variable_name.clone().unwrap_or_else(|| {
             let name = format!("component_{}", self.anonymous_component_name_counter);
             self.anonymous_component_name_counter += 1;
@@ -158,7 +321,7 @@ impl<'a, 'alloc> StyledComponentTransformer<'a, 'alloc> {
 
     /// Replaces function expressions (also parenthesized or TS-wrapped) with CSS variables, to be
     /// evaluated at runtime with the style props.
-    pub fn extract_and_replace_style_functions(
+    fn extract_and_replace_style_functions(
         &self,
         simple_tagged_template_expression: &mut oxc_allocator::Box<
             'alloc,
@@ -203,7 +366,7 @@ impl<'a, 'alloc> StyledComponentTransformer<'a, 'alloc> {
         captured_expressions
     }
 
-    pub fn build_css_declaration(
+    fn build_css_declaration(
         &mut self,
         span: oxc_span::Span,
         class_display_name: String,
@@ -229,7 +392,7 @@ impl<'a, 'alloc> StyledComponentTransformer<'a, 'alloc> {
         )
     }
 
-    pub fn build_style_properties(
+    fn build_style_properties(
         &self,
         span: oxc_span::Span,
         captured_expressions: &[CapturedExpression<'alloc>],
@@ -301,8 +464,9 @@ impl<'a, 'alloc> StyledComponentTransformer<'a, 'alloc> {
     }
 
     /// Builds `style={__styleThis__mergeInlineStyles({...vars}, props.style)}`, placed after the
-    /// props spread so it also replaces the parent's `style`.
-    pub fn build_style_attribute(
+    /// props spread so it also replaces the parent's `style`. Merged at runtime instead of spread
+    /// since Solid's `style` prop may be a string.
+    fn build_style_attribute(
         &mut self,
         span: oxc_span::Span,
         style_properties: Vec<oxc_ast::ast::ObjectPropertyKind<'alloc>>,
@@ -384,7 +548,7 @@ impl<'a, 'alloc> StyledComponentTransformer<'a, 'alloc> {
     /// The element of a styled template: `styled.div`, `styled("div")`, `styled(Component)`,
     /// `styled(ui.Component)`, or any other base (e.g. `styled(card)`, `styled(ui["Card"])`) aliased
     /// to a capitalized local, since JSX would treat it as an HTML element or can't reference it.
-    pub fn styled_element(
+    fn styled_element(
         &self,
         template: &TaggedTemplateExpression<'alloc>,
     ) -> Option<StyledElement<'alloc>> {
@@ -505,7 +669,7 @@ impl<'a, 'alloc> StyledComponentTransformer<'a, 'alloc> {
         ))
     }
 
-    pub fn build_assign_to_string_statement(&self, span: oxc_span::Span) -> Statement<'alloc> {
+    fn build_assign_to_string_statement(&self, span: oxc_span::Span) -> Statement<'alloc> {
         self.build_assign_component_member_statement(
             span,
             "toString",
@@ -513,7 +677,7 @@ impl<'a, 'alloc> StyledComponentTransformer<'a, 'alloc> {
                 span,
                 false,
                 None,
-                self.build_empty_arrow_params(span),
+                self.build_arrow_params(span, &[]),
                 None,
                 ArrowFunctionBody::new_identifier(span, CLASS_LOCAL_NAME, self.ast_builder),
                 self.ast_builder,
@@ -547,20 +711,50 @@ impl<'a, 'alloc> StyledComponentTransformer<'a, 'alloc> {
         )
     }
 
-    fn build_empty_arrow_params(
+    pub fn build_arrow_params(
         &self,
         span: oxc_span::Span,
+        names: &[&'static str],
     ) -> oxc_allocator::Box<'alloc, FormalParameters<'alloc>> {
         FormalParameters::boxed(
             span,
             FormalParameterKind::ArrowFormalParameters,
-            ArenaVec::new_in(self.ast_builder),
+            ArenaVec::from_iter_in(
+                names.iter().map(|&name| {
+                    FormalParameter::new(
+                        span,
+                        ArenaVec::new_in(self.ast_builder),
+                        BindingPattern::new_binding_identifier(span, name, self.ast_builder),
+                        None,
+                        None,
+                        false,
+                        None,
+                        false,
+                        false,
+                        self.ast_builder,
+                    )
+                }),
+                self.ast_builder,
+            ),
             None,
             self.ast_builder,
         )
     }
 
-    pub fn build_return_statement(&self, span: oxc_span::Span) -> Statement<'alloc> {
+    /// `{...props}`
+    pub fn build_spread_attribute(
+        &self,
+        span: oxc_span::Span,
+        props_identifier: &'static str,
+    ) -> JSXAttributeItem<'alloc> {
+        JSXAttributeItem::new_spread_attribute(
+            span,
+            Expression::new_identifier(span, props_identifier, self.ast_builder),
+            self.ast_builder,
+        )
+    }
+
+    fn build_return_statement(&self, span: oxc_span::Span) -> Statement<'alloc> {
         Statement::new_return_statement(
             span,
             Some(Expression::new_identifier(
@@ -572,7 +766,7 @@ impl<'a, 'alloc> StyledComponentTransformer<'a, 'alloc> {
         )
     }
 
-    pub fn wrap_in_iife(
+    fn wrap_in_iife(
         &self,
         span: oxc_span::Span,
         function_body_statements: Vec<Statement<'alloc>>,
@@ -583,7 +777,7 @@ impl<'a, 'alloc> StyledComponentTransformer<'a, 'alloc> {
                 span,
                 false,
                 None,
-                self.build_empty_arrow_params(span),
+                self.build_arrow_params(span, &[]),
                 None,
                 ArrowFunctionBody::new_function_body(
                     span,
