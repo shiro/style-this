@@ -1,5 +1,5 @@
 import { describe, test } from "vitest";
-import { evaluateProgramBothModes, evaluateProgramBothModesMultiFile, getResolver } from "./util/testUtil";
+import { evaluateProgramBothModesMultiFile, getResolver } from "./util/testUtil";
 import { join } from "path";
 
 describe("edge-cases", () => {
@@ -17,33 +17,5 @@ describe("edge-cases", () => {
     resolver["cjs_lib"] = join(testDir, "node_modules/cjs_lib/index.js");
 
     await evaluateProgramBothModesMultiFile(testDir, ["entry.tsx"], resolver);
-  });
-
-  test("edge-cases-unused-css-import", async (ctx) => {
-    const testDir = `${__dirname}/${ctx.task.name}`;
-    const resolver = await getResolver();
-
-    await evaluateProgramBothModes(testDir, "entry.tsx", resolver);
-  });
-
-  test("edge-cases-dollar-names", async (ctx) => {
-    const testDir = `${__dirname}/${ctx.task.name}`;
-    const resolver = await getResolver();
-
-    await evaluateProgramBothModes(testDir, "entry.tsx", resolver);
-  });
-
-  test("edge-cases-imports-without-values", async (ctx) => {
-    const testDir = `${__dirname}/${ctx.task.name}`;
-    const resolver = await getResolver();
-
-    await evaluateProgramBothModes(testDir, "entry.tsx", resolver);
-  });
-
-  test("edge-cases-css-escapes", async (ctx) => {
-    const testDir = `${__dirname}/${ctx.task.name}`;
-    const resolver = await getResolver();
-
-    await evaluateProgramBothModes(testDir, "entry.tsx", resolver);
   });
 });

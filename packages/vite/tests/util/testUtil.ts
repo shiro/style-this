@@ -4,7 +4,8 @@ import type { ConfigPluginContext, Plugin, Rollup, UserConfig } from "vite";
 import remapping from "@jridgewell/remapping";
 import type { generateCssSourceMap } from "@style-this/core/cssSourceMap";
 import vitePlugin from "../../src/index";
-import { readFile, stat } from "fs/promises";
+import { existsSync } from "fs";
+import { readFile, rm, stat } from "fs/promises";
 import { dirname, isAbsolute, join, relative, resolve } from "path";
 import { expect } from "vitest";
 
@@ -103,9 +104,19 @@ const evaluateProgramWithMode = async (
     `${outDir}/${entry}.${plugin.cssExtension}`,
   );
 
+  // Save as .sourcemap.{ext} file (using entry's extension)
+  const sourceMapPath = `${outDir}/${entry}.sourcemap.${entry.split('.').pop()}`;
+
   // files without any CSS have no source map, every other CSS module must have one
   if (cssCode === "") {
     expect(map, `source map of empty CSS module '${cssImport}'`).toBeUndefined();
+    // vitest doesn't track file snapshots that are no longer written, remove the stale one when updating
+    if (existsSync(sourceMapPath)) {
+      if (expect.getState().snapshotState.snapshotUpdateState !== "all") {
+        expect.fail(`stale snapshot '${sourceMapPath}' of empty CSS module, run with '-u' to remove it`);
+      }
+      await rm(sourceMapPath);
+    }
   } else {
     expect(map, `source map of '${cssImport}'`).toBeTruthy();
     const sourceContent = map!.sourcesContent?.[0];
@@ -118,12 +129,7 @@ const evaluateProgramWithMode = async (
       .map(line => `// ${line}`)
       .join('\n');
 
-    // Save as .sourcemap.{ext} file (using entry's extension)
-    const sourceMapFilename = `${entry}.sourcemap.${entry.split('.').pop()}`;
-
-    await expect(`${sourceMapComment}\n\n${sourceContent}`).toMatchFileSnapshot(
-      `${outDir}/${sourceMapFilename}`,
-    );
+    await expect(`${sourceMapComment}\n\n${sourceContent}`).toMatchFileSnapshot(sourceMapPath);
   }
 
   const temporaryPrograms = normalizeTemporaryProgramKeys(Object.entries(plugin.__getDebugVirtualModules()))
