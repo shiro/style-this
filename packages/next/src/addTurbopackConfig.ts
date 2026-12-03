@@ -6,10 +6,11 @@ import type {
 } from "next/dist/server/config-shared";
 import type { NextConfig } from "next";
 import {
+  noopAtomicCssFilename,
   regexFilepathQuery,
   transformExtensions,
 } from "@style-this/webpack/core";
-import { noopAtomicCssFilename, type LoaderOptions } from "./loaders/consts";
+import { type LoaderOptions } from "./loaders/consts";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 

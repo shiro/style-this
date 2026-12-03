@@ -2,7 +2,7 @@ import { existsSync } from "fs";
 import { createRequire } from "node:module";
 import path from "path";
 import type { VirtualImportKind } from "@style-this/core/compiler";
-import { noopFileImport, type LoaderConfig } from "@style-this/webpack/core";
+import { noopAtomicCssFilename, noopFileImport, type LoaderConfig } from "@style-this/webpack/core";
 
 const packageRoot = path.dirname(
   createRequire(import.meta.url).resolve("@style-this/next/package.json"),
@@ -18,8 +18,6 @@ export const noopCssFiles = {
  * `@style-this/core/atomic` resolves to one of these. The atomic CSS is served with the CSS of each
  * file, so the entrypoint only fixes the layer order in atomic mode.
  */
-export const noopAtomicCssFilename = (atomic: boolean) =>
-  atomic ? "style-this.atomic-layers.css" : "style-this.atomic.css";
 export const noopAtomicCssFile = (atomic: boolean) => path.join(packageRoot, noopAtomicCssFilename(atomic));
 
 /** The atomic class modules of transformed files point at this, the loader serves the module of `?filepath=`. */

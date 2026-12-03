@@ -7,9 +7,11 @@ export {
   type LoaderConfig,
 } from "./loaders/transform";
 export {
+  noopAtomicCssFilename,
   noopFileImport,
   regexFilepathQuery,
   regexNoopAtomicProgram,
   transformExtensions,
   transformRuleConditions,
 } from "./loaders/consts";
+export { addStyleThisRules, type StyleThisRulesOptions } from "./loaders/rules";

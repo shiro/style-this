@@ -4,12 +4,7 @@ import { fileURLToPath } from "url";
 import type * as NextServer from "next/dist/server/config-shared";
 import type * as Webpack from "webpack";
 
-import {
-  dropRemovedFiles,
-  regexFilepathQuery,
-  regexNoopAtomicProgram,
-  transformRuleConditions,
-} from "@style-this/webpack/core";
+import { addStyleThisRules, dropRemovedFiles, transformRuleConditions } from "@style-this/webpack/core";
 import { loaderConfig, noopAtomicCssFile, noopCssFiles, regexNoopCss, type LoaderOptions } from "./loaders/consts";
 import { isCssLoader, isCssModule, isLightningCssClientModule } from "./utils/webpack-utils";
 
@@ -85,32 +80,14 @@ export function addWebpackConfig(
       }
 
       config.resolve ??= {};
-      config.resolve.alias = {
-        ...(config.resolve.alias as Record<string, string>),
-        "@style-this/core/atomic$": noopAtomicCssFile(atomic),
-      };
-
-      config.module.rules.push({
-        test: regexNoopCss,
-        resourceQuery: regexFilepathQuery,
-        loader: path.resolve(__dirname, "./loaders/cssLoader.mjs"),
+      addStyleThisRules(config.resolve, config.module.rules, {
+        loaderDir: path.resolve(__dirname, "loaders"),
         options: loaderOptions,
-      });
-
-      config.module.rules.push({
-        test: regexNoopAtomicProgram,
-        resourceQuery: regexFilepathQuery,
-        loader: path.resolve(__dirname, "./loaders/atomicProgramLoader.mjs"),
-        options: loaderOptions,
-      });
-
-      config.module.rules.push({
-        ...transformRuleConditions,
+        noopAtomicCssFile: noopAtomicCssFile(atomic),
+        regexNoopCss,
         // Next's own queries, e.g. the pages of the edge runtime are imported with `?__next_edge_ssr_entry__`,
         // except `?__next_metadata__`, `next-metadata-image-loader` discards the source of those imports
-        resourceQuery: [transformRuleConditions.resourceQuery, /^\?__next_(?!metadata__)\w+__$/],
-        loader: path.resolve(__dirname, "./loaders/transformLoader.mjs"),
-        options: loaderOptions,
+        transformResourceQuery: [transformRuleConditions.resourceQuery, /^\?__next_(?!metadata__)\w+__$/],
       });
 
       // the compiler's context is the loaders' `rootContext`

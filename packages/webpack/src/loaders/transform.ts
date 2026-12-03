@@ -6,6 +6,7 @@ import {
   type VirtualImportKind,
 } from "@style-this/core/compiler";
 import { locateTransformError } from "@style-this/core/transformError";
+import { createCssCacheEntry, wrapAtomicCss } from "@style-this/core/plugin";
 import { readFile } from "fs/promises";
 import { createRequire } from "node:module";
 import { noopFileImportFilepath } from "./consts";
@@ -99,16 +100,6 @@ export const dropRemovedFiles = (compiler: Compiler, config: LoaderConfig) =>
     }
   });
 
-const createEntry = (code: string) => {
-  let resolve: CssCacheEntry["resolve"] | undefined;
-  const entry = new Promise((_resolve) => {
-    resolve = (value: string | Error) => _resolve(value);
-  }) as CssCacheEntry;
-  entry.resolve = resolve!;
-  entry.code = code;
-  return entry;
-};
-
 /**
  * Invalidates the dependencies `filepath` was evaluated from that changed since, and the virtual
  * modules of the files affected by the change. Loaders aren't told which files changed (and
@@ -157,8 +148,8 @@ const transformFile = async (ctx: LoaderCtx, config: LoaderConfig, code: string,
 
   // resolved by the compiler through the transformer's `cacheRegistry`
   if (!skipCssEval) {
-    cssFiles.set(cssFilepath, createEntry(code));
-    if (config.atomic) atomicFiles.set(atomicProgramFilepath, createEntry(code));
+    cssFiles.set(cssFilepath, createCssCacheEntry(code));
+    if (config.atomic) atomicFiles.set(atomicProgramFilepath, createCssCacheEntry(code));
   }
 
   try {
@@ -238,10 +229,6 @@ const loadVirtualModule = async (
 
   return module ?? "";
 };
-
-const atomicLayerOrder = "@layer theme, base, components, utilities;";
-/** Same layers as the vite plugin's atomic CSS, see `rank_layered_atomic_css` for the nested ones. */
-const wrapAtomicCss = (css: string) => `${atomicLayerOrder}\n@layer utilities {\n${css}\n}`;
 
 /** Serves the CSS of the file in `?filepath=`, in atomic mode including the atomic CSS it uses. */
 export const createCssLoader = <Options extends object>(getConfig: GetConfig<Options>) =>

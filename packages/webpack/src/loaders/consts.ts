@@ -18,8 +18,9 @@ export const noopAtomicProgramFile = path.join(packageRoot, "style-this.atomic-p
  * `@style-this/core/atomic` resolves to this. The atomic CSS is served with the CSS of each file, so the
  * entrypoint only fixes the layer order in atomic mode.
  */
-export const noopAtomicCssFile = (atomic: boolean) =>
-  path.join(packageRoot, atomic ? "style-this.atomic-layers.css" : "style-this.atomic.css");
+export const noopAtomicCssFilename = (atomic: boolean) =>
+  atomic ? "style-this.atomic-layers.css" : "style-this.atomic.css";
+export const noopAtomicCssFile = (atomic: boolean) => path.join(packageRoot, noopAtomicCssFilename(atomic));
 
 /** Extensions of the files the transform loader runs on, the ones the compiler parses. */
 export const transformExtensions = ["tsx", "ts", "jsx", "js", "mjs", "cjs", "mts", "cts"];

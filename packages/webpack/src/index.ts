@@ -1,15 +1,8 @@
 import path from "path";
 import { fileURLToPath } from "url";
 import type { Compiler } from "webpack";
-import {
-  noopAtomicCssFile,
-  regexFilepathQuery,
-  regexNoopAtomicProgram,
-  regexNoopCss,
-  transformRuleConditions,
-  webpackLoaderConfig,
-  type LoaderOptions,
-} from "./loaders/consts";
+import { noopAtomicCssFile, regexNoopCss, webpackLoaderConfig, type LoaderOptions } from "./loaders/consts";
+import { addStyleThisRules } from "./loaders/rules";
 import { dropRemovedFiles } from "./loaders/transform";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -27,31 +20,12 @@ export class StyleThisPlugin {
     const { module, resolve } = compiler.options;
     const options = this.options;
 
-    resolve.alias = {
-      ...(resolve.alias as Record<string, string>),
-      "@style-this/core/atomic$": noopAtomicCssFile(options.atomic ?? false),
-    };
-
-    // runs before the loaders of the config's rules for the same files
-    module.rules.push(
-      {
-        test: regexNoopCss,
-        resourceQuery: regexFilepathQuery,
-        loader: path.resolve(__dirname, "./loaders/cssLoader.mjs"),
-        options,
-      },
-      {
-        test: regexNoopAtomicProgram,
-        resourceQuery: regexFilepathQuery,
-        loader: path.resolve(__dirname, "./loaders/atomicProgramLoader.mjs"),
-        options,
-      },
-      {
-        ...transformRuleConditions,
-        loader: path.resolve(__dirname, "./loaders/transformLoader.mjs"),
-        options,
-      },
-    );
+    addStyleThisRules(resolve, module.rules, {
+      loaderDir: path.resolve(__dirname, "loaders"),
+      options,
+      noopAtomicCssFile: noopAtomicCssFile(options.atomic ?? false),
+      regexNoopCss,
+    });
 
     dropRemovedFiles(compiler, webpackLoaderConfig(options));
   }

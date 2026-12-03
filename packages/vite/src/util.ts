@@ -21,12 +21,6 @@ export const toVirtualPath = (cwd: string, filepath: string) => {
 
 export const fromVirtualPath = (cwd: string, virtualPath: string) => normalizePath(path.resolve(cwd, virtualPath));
 
-/**
- * Whether `filepath` is inside any `node_modules`, e.g. the workspace root's in monorepos. `/` and `\`
- * separators are both accepted on Windows.
- */
-export const isInNodeModules = (filepath: string) => /[\\/]node_modules[\\/]/.test(filepath);
-
 /** Splits on the first `?`, the query can contain more. */
 export const splitQuery = (id: string): [string, string | undefined] => {
   const index = id.indexOf("?");

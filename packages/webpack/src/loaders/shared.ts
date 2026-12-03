@@ -3,6 +3,7 @@ import remapping, { type SourceMapInput } from "@jridgewell/remapping";
 import { readFile } from "fs/promises";
 import { createRequire } from "node:module";
 import path from "path";
+import { readSourceFile } from "@style-this/core/plugin";
 
 const require = createRequire(import.meta.url);
 
@@ -14,12 +15,6 @@ export const chainSourceMap = (sourcemap: string, inputSourceMap: InputSourceMap
   inputSourceMap
     ? remapping([sourcemap, inputSourceMap as SourceMapInput], () => null)
     : JSON.parse(sourcemap);
-
-/**
- * Whether `filepath` is inside any `node_modules`, e.g. the workspace root's in monorepos. `/` and `\`
- * separators are both accepted on Windows.
- */
-export const isInNodeModules = (filepath: string) => /[\\/]node_modules[\\/]/.test(filepath);
 
 export const makeLoadFile = (ctx: LoaderCtx) => {
   // the virtual module loaders resolve the imports of the source file with the options of their noop
@@ -63,15 +58,8 @@ export const makeLoadFile = (ctx: LoaderCtx) => {
 
     let filepath = resolved ?? importSourceId;
 
-    if (
-      !isInNodeModules(filepath) &&
-      !importSourceId.startsWith("@style-this/")
-    ) {
-      try {
-        const raw = await readFile(filepath, "utf-8");
-        return [filepath, raw];
-      } catch {}
-    }
+    const source = await readSourceFile(importSourceId, filepath);
+    if (source !== undefined) return [filepath, source];
 
     // dependencies aren't loaded, the transformer requires them as-is, so they're resolved like Node does,
     // webpack can resolve to an entry Node can't load (e.g. of the `browser` field)

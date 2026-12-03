@@ -8,8 +8,9 @@ import {
   CssSourceMapData,
 } from "@style-this/core/compiler";
 import { generateCssSourceMap } from "@style-this/core/cssSourceMap";
+import { atomicLayerOrder, createCssCacheEntry, isInNodeModules, readSourceFile, wrapAtomicCss } from "@style-this/core/plugin";
 import { createRequire } from "node:module";
-import { Filter, filterMatches, fromVirtualPath, isInNodeModules, normalizePath, splitQuery, timeoutPromise, TIMEOUT, toVirtualPath } from "./util";
+import { Filter, filterMatches, fromVirtualPath, normalizePath, splitQuery, timeoutPromise, TIMEOUT, toVirtualPath } from "./util";
 import { handleTransformError } from "./util";
 import {
   isSvelteFile,
@@ -129,12 +130,6 @@ const vitePlugin = (options: StyleThisViteOptions = {}): Plugin & ExtraFields =>
 
   const atomicEntrypointId = resolvedVirtualModulePrefix + "__style_this_atomic_entrypoint.css";
   /**
-   * Atomic CSS goes into the `utilities` layer, after a default Tailwind-like layer order. Users can override the
-   * order by declaring their own `@layer` statement before the atomic entrypoint is imported.
-   */
-  const atomicLayerOrder = "@layer theme, base, components, utilities;";
-  const wrapAtomicCss = (css: string) => `${atomicLayerOrder}\n@layer utilities {\n${css}\n}`;
-  /**
    * Atomic CSS last served by the entrypoint, per environment and module id.
    *
    * The entrypoint can be loaded under several ids, e.g. SolidStart inlines SSR styles in dev by importing
@@ -198,40 +193,15 @@ const vitePlugin = (options: StyleThisViteOptions = {}): Plugin & ExtraFields =>
   const createCachePromise = (
     originalSource: string,
     mapOffset: (offset: number) => number = (offset) => offset,
-  ): CssCacheEntry => {
-    let resolve: CssCacheEntry["resolve"] | undefined;
-    let settled = false;
-    const entry = new Promise((_resolve, _reject) => {
-      resolve = (
-        css: string | Error,
-        sourcemapData?: CssSourceMapData,
-        filepath?: string,
-      ) => {
-        // invalidated entries are resolved early, the metadata of their outdated evaluations
-        // must not replace the current one
-        if (settled) return;
-        settled = true;
-        // Store source map metadata if provided
-        if (
-          !(css instanceof Error) &&
-          sourcemapData &&
-          filepath
-        ) {
-          cssSourceMapMetadata.set(filepath, {
-            sourcemapData: sourcemapData.map((entry) => ({
-              ...entry,
-              start: mapOffset(entry.start),
-            })),
-            originalSource,
-          });
-        }
-        _resolve(css);
-      };
-    }) as CssCacheEntry;
-    entry.resolve = resolve!;
-    entry.code = originalSource;
-    return entry;
-  };
+  ): CssCacheEntry =>
+    createCssCacheEntry(originalSource, (css, sourcemapData, filepath) => {
+      if (!(css instanceof Error) && sourcemapData && filepath) {
+        cssSourceMapMetadata.set(filepath, {
+          sourcemapData: sourcemapData.map((entry) => ({ ...entry, start: mapOffset(entry.start) })),
+          originalSource,
+        });
+      }
+    });
 
   return {
     name: "vite:style-this",
@@ -309,15 +279,8 @@ const vitePlugin = (options: StyleThisViteOptions = {}): Plugin & ExtraFields =>
         // modules with a query (e.g. `?raw`) are generated from the file by the compiler
         if (query !== undefined) return [`${filepath}?${query}`, await readFile(filepath, "utf-8")];
 
-        if (
-          !isInNodeModules(filepath) &&
-          !id.startsWith("@style-this/")
-        ) {
-          try {
-            const raw = await readFile(filepath, "utf-8");
-            return [filepath, raw];
-          } catch { }
-        }
+        const source = await readSourceFile(id, filepath);
+        if (source !== undefined) return [filepath, source];
 
         return [nodeResolve(id, importer), ""];
       };
