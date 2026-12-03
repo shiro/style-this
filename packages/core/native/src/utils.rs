@@ -237,7 +237,10 @@ impl ExpressionCollectorVisitor<'_, '_> {
             return;
         };
         let idx = if var {
-            self.scopes.iter().rposition(|scope| scope.is_var).unwrap_or(0)
+            self.scopes
+                .iter()
+                .rposition(|scope| scope.is_var)
+                .unwrap_or(0)
         } else {
             last
         };
@@ -331,7 +334,9 @@ impl<'a> Visit<'a> for ExpressionCollectorVisitor<'_, '_> {
         });
     }
     fn visit_ts_enum_declaration(&mut self, it: &oxc_ast::ast::TSEnumDeclaration<'a>) {
-        self.visit_named(Some(&it.id), true, |this| walk::walk_ts_enum_declaration(this, it));
+        self.visit_named(Some(&it.id), true, |this| {
+            walk::walk_ts_enum_declaration(this, it)
+        });
     }
     fn visit_ts_enum_body(&mut self, it: &oxc_ast::ast::TSEnumBody<'a>) {
         // the walk enters the enum scope only after this, so declare the members in a scope of
@@ -680,7 +685,12 @@ pub fn make_node_module_import<'a>(
     Statement::new_variable_declaration(
         span,
         VariableDeclarationKind::Let,
-        [ast::build_variable_declarator_pattern(ast_builder, span, binding_pattern, module)],
+        [ast::build_variable_declarator_pattern(
+            ast_builder,
+            span,
+            binding_pattern,
+            module,
+        )],
         false,
         ast_builder,
     )
@@ -1079,9 +1089,18 @@ mod tests {
             oxc_codegen::Codegen::new().build(&program).code
         };
         assert_eq!(import(true, Some("b")), "let { b } = require(\"lib\");\n");
-        assert_eq!(import(true, Some("a")), "let { a: b } = require(\"lib\");\n");
-        assert_eq!(import(true, Some("a-b")), "let { \"a-b\": b } = require(\"lib\");\n");
-        assert_eq!(import(false, Some("default")), "let { default: b } = await import(\"lib\");\n");
+        assert_eq!(
+            import(true, Some("a")),
+            "let { a: b } = require(\"lib\");\n"
+        );
+        assert_eq!(
+            import(true, Some("a-b")),
+            "let { \"a-b\": b } = require(\"lib\");\n"
+        );
+        assert_eq!(
+            import(false, Some("default")),
+            "let { default: b } = await import(\"lib\");\n"
+        );
         assert_eq!(import(false, None), "let b = await import(\"lib\");\n");
     }
 
@@ -1089,11 +1108,23 @@ mod tests {
     fn import_specifiers_of_absolute_paths_are_file_urls() {
         assert_eq!(import_specifier("node:fs"), "node:fs");
         assert_eq!(import_specifier("fs"), "fs");
-        assert_eq!(import_specifier("/a/node_modules/lib/index.js"), "file:///a/node_modules/lib/index.js");
-        assert_eq!(import_specifier("/a#b/c%41d/e?f g\\h/ü.js"), "file:///a%23b/c%2541d/e%3Ff%20g%5Ch/%C3%BC.js");
+        assert_eq!(
+            import_specifier("/a/node_modules/lib/index.js"),
+            "file:///a/node_modules/lib/index.js"
+        );
+        assert_eq!(
+            import_specifier("/a#b/c%41d/e?f g\\h/ü.js"),
+            "file:///a%23b/c%2541d/e%3Ff%20g%5Ch/%C3%BC.js"
+        );
         assert_eq!(import_specifier("C:/a/lib.js"), "file:///C:/a/lib.js");
-        assert_eq!(import_specifier("C:\\a b\\lib.js"), "file:///C:/a%20b/lib.js");
-        assert_eq!(import_specifier("\\\\server\\share\\lib.js"), "file://server/share/lib.js");
+        assert_eq!(
+            import_specifier("C:\\a b\\lib.js"),
+            "file:///C:/a%20b/lib.js"
+        );
+        assert_eq!(
+            import_specifier("\\\\server\\share\\lib.js"),
+            "file://server/share/lib.js"
+        );
     }
 
     #[test]
@@ -1134,7 +1165,10 @@ mod tests {
             };
             let mut quasis = template.unbox().quasis;
             trim_whitespace(&ast_builder, &mut quasis);
-            quasis.iter().map(|q| q.value.raw.to_string()).collect::<Vec<_>>()
+            quasis
+                .iter()
+                .map(|q| q.value.raw.to_string())
+                .collect::<Vec<_>>()
         };
         assert_eq!(trim("`\n  a: b;\n  `"), ["a: b;"]);
         assert_eq!(trim("`\n  ${x} \n ${y}\t\n  `"), ["", " \n ", ""]);

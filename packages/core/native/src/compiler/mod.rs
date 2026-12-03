@@ -1,3 +1,4 @@
+pub mod atomic;
 mod cache_registry;
 mod compiler;
 mod css_parser;
@@ -8,7 +9,6 @@ mod invalidation;
 mod transformer;
 mod types;
 mod visitor;
-pub mod atomic;
 
 // Re-exports for public API
 pub use error::TransformError;

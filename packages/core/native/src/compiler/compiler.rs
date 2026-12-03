@@ -54,7 +54,10 @@ impl Transformer {
                 .parse();
 
             if ast.fatal_error {
-                report(tx, TransformError::parse_failed(filepath.clone(), &code, &ast));
+                report(
+                    tx,
+                    TransformError::parse_failed(filepath.clone(), &code, &ast),
+                );
                 return;
             }
 

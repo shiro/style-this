@@ -33,8 +33,9 @@ impl<'alloc> VirtualProgramInsert<'alloc> {
                 ret.insert(id.name.as_str().to_string());
                 ret
             }),
-            VirtualProgramInsert::TSDeclaration(declaration) => ts_declaration_id(declaration)
-                .map(|id| HashSet::from([id.name.to_string()])),
+            VirtualProgramInsert::TSDeclaration(declaration) => {
+                ts_declaration_id(declaration).map(|id| HashSet::from([id.name.to_string()]))
+            }
         }
     }
 

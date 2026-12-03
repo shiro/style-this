@@ -48,7 +48,10 @@ pub fn resolve_err(
             };
             // V8 positions are 1-based, frames in the wrapper or the code appended to the eval program
             // aren't mapped
-            let Some(row) = row.checked_sub(start_line + 1).filter(|row| *row < eval_code_lines) else {
+            let Some(row) = row
+                .checked_sub(start_line + 1)
+                .filter(|row| *row < eval_code_lines)
+            else {
                 return line.to_string();
             };
             // the closest mapped position before it, lines of synthesized code have none
@@ -146,14 +149,9 @@ mod tests {
 
     #[test]
     fn eval_frame_ignores_other_frames() {
+        assert_eq!(eval_frame("    at getColor (/app/src/dep.tsx:4:9)"), None);
         assert_eq!(
-            eval_frame("    at getColor (/app/src/dep.tsx:4:9)"),
-            None
-        );
-        assert_eq!(
-            eval_frame(
-                "    at /app/node_modules/@style-this/core/dist/compiler.cjs:600:16"
-            ),
+            eval_frame("    at /app/node_modules/@style-this/core/dist/compiler.cjs:600:16"),
             None
         );
         assert_eq!(

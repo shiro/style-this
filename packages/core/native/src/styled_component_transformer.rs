@@ -1,11 +1,14 @@
 use crate::library_references::{LibraryExport, LibraryReferences};
-use crate::{utils::{insert_after_imports, SeededRandom}, *};
+use crate::{
+    utils::{SeededRandom, insert_after_imports},
+    *,
+};
 use oxc_ast::ast::{
     Argument, ArrowFunctionBody, AssignmentOperator, AssignmentTarget, BindingPattern,
     FormalParameterKind, FormalParameters, IdentifierName, JSXAttributeItem, JSXAttributeName,
     JSXAttributeValue, JSXElement, JSXElementName, JSXIdentifier, JSXMemberExpression,
-    JSXMemberExpressionObject, JSXOpeningElement, ObjectPropertyKind,
-    PropertyKey, PropertyKind, StaticMemberExpression,
+    JSXMemberExpressionObject, JSXOpeningElement, ObjectPropertyKind, PropertyKey, PropertyKind,
+    StaticMemberExpression,
 };
 
 pub const MERGE_STYLES_LOCAL_NAME: &str = "__styleThis__mergeStyles";
@@ -47,7 +50,11 @@ pub fn insert_named_import<'alloc>(
             Ident::from_str_in(imported, ast_builder),
             ast_builder,
         )),
-        BindingIdentifier::new(program.span, Ident::from_str_in(local, ast_builder), ast_builder),
+        BindingIdentifier::new(
+            program.span,
+            Ident::from_str_in(local, ast_builder),
+            ast_builder,
+        ),
         ImportOrExportKind::Value,
         ast_builder,
     );
@@ -55,7 +62,12 @@ pub fn insert_named_import<'alloc>(
     let import_declaration = Statement::new_import_declaration(
         program.span,
         Some(ArenaVec::from_array_in([import_spec], ast_builder)),
-        StringLiteral::new(program.span, Str::from_str_in(source, ast_builder), None, ast_builder),
+        StringLiteral::new(
+            program.span,
+            Str::from_str_in(source, ast_builder),
+            None,
+            ast_builder,
+        ),
         None,
         None,
         ImportOrExportKind::Value,
@@ -118,7 +130,13 @@ impl<'a, 'alloc> StyledComponentTransformer<'a, 'alloc> {
         if self.component_counter == 0 {
             return;
         }
-        insert_named_import(self.ast_builder, program, "mergeStyles", MERGE_STYLES_LOCAL_NAME, LIBRARY_CORE_IMPORT_NAME);
+        insert_named_import(
+            self.ast_builder,
+            program,
+            "mergeStyles",
+            MERGE_STYLES_LOCAL_NAME,
+            LIBRARY_CORE_IMPORT_NAME,
+        );
         if self.uses_merge_inline_styles {
             insert_named_import(
                 self.ast_builder,
@@ -142,13 +160,20 @@ impl<'a, 'alloc> StyledComponentTransformer<'a, 'alloc> {
     /// evaluated at runtime with the style props.
     pub fn extract_and_replace_style_functions(
         &self,
-        simple_tagged_template_expression: &mut oxc_allocator::Box<'alloc, TaggedTemplateExpression<'alloc>>,
+        simple_tagged_template_expression: &mut oxc_allocator::Box<
+            'alloc,
+            TaggedTemplateExpression<'alloc>,
+        >,
     ) -> Vec<CapturedExpression<'alloc>> {
         let mut captured_expressions = Vec::new();
         let mut var_counter = 1;
         let mut random = SeededRandom::new();
 
-        for expression in simple_tagged_template_expression.quasi.expressions.iter_mut() {
+        for expression in simple_tagged_template_expression
+            .quasi
+            .expressions
+            .iter_mut()
+        {
             if expression.get_inner_expression().is_function() {
                 let random_suffix = random.random_string(
                     6,
@@ -182,7 +207,10 @@ impl<'a, 'alloc> StyledComponentTransformer<'a, 'alloc> {
         &mut self,
         span: oxc_span::Span,
         class_display_name: String,
-        simple_tagged_template_expression: oxc_allocator::Box<'alloc, TaggedTemplateExpression<'alloc>>,
+        simple_tagged_template_expression: oxc_allocator::Box<
+            'alloc,
+            TaggedTemplateExpression<'alloc>,
+        >,
     ) -> Statement<'alloc> {
         self.class_display_names
             .insert(simple_tagged_template_expression.span, class_display_name);
@@ -356,7 +384,10 @@ impl<'a, 'alloc> StyledComponentTransformer<'a, 'alloc> {
     /// The element of a styled template: `styled.div`, `styled("div")`, `styled(Component)`,
     /// `styled(ui.Component)`, or any other base (e.g. `styled(card)`, `styled(ui["Card"])`) aliased
     /// to a capitalized local, since JSX would treat it as an HTML element or can't reference it.
-    pub fn styled_element(&self, template: &TaggedTemplateExpression<'alloc>) -> Option<StyledElement<'alloc>> {
+    pub fn styled_element(
+        &self,
+        template: &TaggedTemplateExpression<'alloc>,
+    ) -> Option<StyledElement<'alloc>> {
         let span = template.span;
         let element = |name: Str<'alloc>, is_component| StyledElement {
             name: JSXElementName::new_identifier(span, name, self.ast_builder),
@@ -370,7 +401,8 @@ impl<'a, 'alloc> StyledComponentTransformer<'a, 'alloc> {
                 Some(element(member.property.name.into(), false))
             }
             Expression::CallExpression(call)
-                if self.references.get(&call.callee) == Some(self.styled) && call.arguments.len() == 1 =>
+                if self.references.get(&call.callee) == Some(self.styled)
+                    && call.arguments.len() == 1 =>
             {
                 let base = call.arguments[0].as_expression()?.get_inner_expression();
                 let direct = match base {
@@ -382,16 +414,18 @@ impl<'a, 'alloc> StyledComponentTransformer<'a, 'alloc> {
                         .and_then(|name| name.as_arena_str())
                         .map(|name| element(name, false)),
                     // JSX treats lowercase names as HTML elements
-                    Expression::Identifier(component) if !component.name.starts_with(|c: char| c.is_ascii_lowercase()) => {
+                    Expression::Identifier(component)
+                        if !component.name.starts_with(|c: char| c.is_ascii_lowercase()) =>
+                    {
                         Some(element(component.name.into(), true))
                     }
-                    Expression::StaticMemberExpression(member) => {
-                        self.jsx_member_expression(span, member).map(|member| StyledElement {
+                    Expression::StaticMemberExpression(member) => self
+                        .jsx_member_expression(span, member)
+                        .map(|member| StyledElement {
                             name: JSXElementName::MemberExpression(member),
                             is_component: true,
                             base_declaration: None,
-                        })
-                    }
+                        }),
                     _ => None,
                 };
                 Some(direct.unwrap_or_else(|| StyledElement {
@@ -403,7 +437,11 @@ impl<'a, 'alloc> StyledComponentTransformer<'a, 'alloc> {
         }
     }
 
-    fn build_base_declaration(&self, span: oxc_span::Span, base: &Expression<'alloc>) -> Statement<'alloc> {
+    fn build_base_declaration(
+        &self,
+        span: oxc_span::Span,
+        base: &Expression<'alloc>,
+    ) -> Statement<'alloc> {
         Statement::new_variable_declaration(
             span,
             VariableDeclarationKind::Const,
@@ -425,16 +463,25 @@ impl<'a, 'alloc> StyledComponentTransformer<'a, 'alloc> {
         member: &StaticMemberExpression<'alloc>,
     ) -> Option<oxc_allocator::Box<'alloc, JSXMemberExpression<'alloc>>> {
         let object = match &member.object {
-            Expression::Identifier(object) => {
-                JSXMemberExpressionObject::new_identifier_reference(span, object.name, self.ast_builder)
-            }
+            Expression::Identifier(object) => JSXMemberExpressionObject::new_identifier_reference(
+                span,
+                object.name,
+                self.ast_builder,
+            ),
             Expression::StaticMemberExpression(object) => {
-                JSXMemberExpressionObject::MemberExpression(self.jsx_member_expression(span, object)?)
+                JSXMemberExpressionObject::MemberExpression(
+                    self.jsx_member_expression(span, object)?,
+                )
             }
             _ => return None,
         };
         let property = JSXIdentifier::new(span, member.property.name, self.ast_builder);
-        Some(JSXMemberExpression::boxed(span, object, property, self.ast_builder))
+        Some(JSXMemberExpression::boxed(
+            span,
+            object,
+            property,
+            self.ast_builder,
+        ))
     }
 
     pub fn build_jsx_element(
@@ -458,10 +505,7 @@ impl<'a, 'alloc> StyledComponentTransformer<'a, 'alloc> {
         ))
     }
 
-    pub fn build_assign_to_string_statement(
-        &self,
-        span: oxc_span::Span,
-    ) -> Statement<'alloc> {
+    pub fn build_assign_to_string_statement(&self, span: oxc_span::Span) -> Statement<'alloc> {
         self.build_assign_component_member_statement(
             span,
             "toString",
@@ -519,7 +563,11 @@ impl<'a, 'alloc> StyledComponentTransformer<'a, 'alloc> {
     pub fn build_return_statement(&self, span: oxc_span::Span) -> Statement<'alloc> {
         Statement::new_return_statement(
             span,
-            Some(Expression::new_identifier(span, COMPONENT_LOCAL_NAME, self.ast_builder)),
+            Some(Expression::new_identifier(
+                span,
+                COMPONENT_LOCAL_NAME,
+                self.ast_builder,
+            )),
             self.ast_builder,
         )
     }

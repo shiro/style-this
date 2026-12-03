@@ -22,7 +22,6 @@ use oxc_parser::{ParseOptions, Parser};
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use wasm_bindgen::prelude::*;
 
-
 #[derive(Clone, Debug, PartialEq)]
 enum ChangedExports {
     All,
@@ -106,7 +105,14 @@ fn slice_exports(
         .iter()
         .filter_map(|export| {
             let mut program = parsed.program.clone_in(&allocator);
-            let slice = slice_export(&ast_builder, transformer, filepath, code, &mut program, export)?;
+            let slice = slice_export(
+                &ast_builder,
+                transformer,
+                filepath,
+                code,
+                &mut program,
+                export,
+            )?;
             Some((export.clone(), slice))
         })
         .collect()
@@ -153,7 +159,10 @@ fn slice_export<'alloc>(
         for specifier in specifiers {
             if references.contains(get_import_local_name(specifier)) {
                 let imported = get_import_export_name(specifier).unwrap_or(STAR_IMPORT);
-                imports.insert((import.source.value.display().to_string(), imported.to_string()));
+                imports.insert((
+                    import.source.value.display().to_string(),
+                    imported.to_string(),
+                ));
             }
         }
     }
@@ -173,7 +182,12 @@ fn prune_slice(program: &mut Program, locals: HashSet<String>) -> HashSet<String
     let statements: Vec<_> = program
         .body
         .iter()
-        .map(|stmt| (statement_declared_names(stmt), statement_get_references(stmt)))
+        .map(|stmt| {
+            (
+                statement_declared_names(stmt),
+                statement_get_references(stmt),
+            )
+        })
         .collect();
 
     let mut references = locals;
@@ -246,14 +260,17 @@ impl Transformer {
     /// Returns the other files whose CSS is affected: importers of the changed exports, importers
     /// of their exports that depend on those, and so on.
     pub fn invalidate_file(&self, filepath: &str, code: Option<String>) -> Array {
-        let old_code = self.cache_registry.update_module_code(filepath, code.clone());
+        let old_code = self
+            .cache_registry
+            .update_module_code(filepath, code.clone());
         let changed = match (old_code, &code) {
             (Some(old_code), Some(code)) => self.changed_exports(filepath, &old_code, code),
             _ => ChangedExports::All,
         };
         // deleted files don't import anything
         if code.is_none() {
-            self.cache_registry.retain_file_imports(filepath, &HashSet::new());
+            self.cache_registry
+                .retain_file_imports(filepath, &HashSet::new());
         }
 
         let tracker = self.cache_registry.dependency_tracker();
@@ -267,9 +284,9 @@ impl Transformer {
 
             let importers = match &changed {
                 ChangedExports::All => tracker.borrow().get_all_importers(&file),
-                ChangedExports::Names(names) => {
-                    tracker.borrow().get_importers_of_changed_exports(&file, names)
-                }
+                ChangedExports::Names(names) => tracker
+                    .borrow()
+                    .get_importers_of_changed_exports(&file, names),
             };
 
             for importer in importers {
@@ -291,7 +308,10 @@ impl Transformer {
         }
 
         affected.remove(filepath);
-        affected.iter().map(|file| JsValue::from_str(file)).collect()
+        affected
+            .iter()
+            .map(|file| JsValue::from_str(file))
+            .collect()
     }
 
     /// Files whose cached values the CSS of `filepath` was evaluated from, for bundlers that don't
@@ -341,10 +361,12 @@ impl Transformer {
         ChangedExports::Names(
             exports
                 .iter()
-                .filter(|export| match (old_slices.get(*export), slices.get(*export)) {
-                    (Some(old_slice), Some(slice)) => old_slice != slice,
-                    _ => true,
-                })
+                .filter(
+                    |export| match (old_slices.get(*export), slices.get(*export)) {
+                        (Some(old_slice), Some(slice)) => old_slice != slice,
+                        _ => true,
+                    },
+                )
                 .cloned()
                 .collect(),
         )
@@ -401,9 +423,14 @@ mod tests {
 
     fn prune(code: &str, export: &str) -> (String, BTreeSet<String>) {
         let allocator = Allocator::default();
-        let mut program = Parser::new(&allocator, code, SourceType::mjs()).parse().program;
+        let mut program = Parser::new(&allocator, code, SourceType::mjs())
+            .parse()
+            .program;
         let references = prune_slice(&mut program, HashSet::from([export.to_string()]));
-        (Codegen::new().build(&program).code, references.into_iter().collect())
+        (
+            Codegen::new().build(&program).code,
+            references.into_iter().collect(),
+        )
     }
 
     fn names(names: &[&str]) -> HashSet<String> {
@@ -433,9 +460,18 @@ mod tests {
         );
         assert_eq!(
             references,
-            ["String", "a", "base", "derived", "destructured", "scale", "size", "style"]
-                .map(String::from)
-                .into()
+            [
+                "String",
+                "a",
+                "base",
+                "derived",
+                "destructured",
+                "scale",
+                "size",
+                "style"
+            ]
+            .map(String::from)
+            .into()
         );
     }
 
@@ -470,7 +506,10 @@ mod tests {
         );
         assert_eq!(changed, ChangedExports::Names(names(&["a", "b"])));
 
-        assert_eq!(changed.merge(ChangedExports::All), Some(ChangedExports::All));
+        assert_eq!(
+            changed.merge(ChangedExports::All),
+            Some(ChangedExports::All)
+        );
         assert_eq!(changed, ChangedExports::All);
         assert_eq!(changed.merge(ChangedExports::Names(names(&["c"]))), None);
         assert_eq!(changed.merge(ChangedExports::All), None);

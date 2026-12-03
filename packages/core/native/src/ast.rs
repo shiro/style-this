@@ -53,7 +53,11 @@ pub fn build_object_member_string_assignment<'alloc>(
         AssignmentTarget::new_static_member_expression(
             span,
             build_identifier(ast_builder, span, object_name),
-            IdentifierName::new(span, Ident::from_str_in(member_name, ast_builder), ast_builder),
+            IdentifierName::new(
+                span,
+                Ident::from_str_in(member_name, ast_builder),
+                ast_builder,
+            ),
             false,
             ast_builder,
         ),
@@ -116,7 +120,14 @@ pub fn build_variable_declarator_pattern<'alloc>(
     variable_pattern: BindingPattern<'alloc>,
     value: Expression<'alloc>,
 ) -> VariableDeclarator<'alloc> {
-    VariableDeclarator::new(span, variable_pattern, None, Some(value), false, ast_builder)
+    VariableDeclarator::new(
+        span,
+        variable_pattern,
+        None,
+        Some(value),
+        false,
+        ast_builder,
+    )
 }
 
 pub fn build_variable_declaration_ident<'alloc>(

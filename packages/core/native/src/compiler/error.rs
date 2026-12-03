@@ -74,7 +74,10 @@ impl TransformError {
         let (row, column) = get_pos_from_offset(code, offset);
         Self::RawParseFailed {
             filepath,
-            message: error.map_or_else(|| "failed to parse".to_string(), |error| error.message.to_string()),
+            message: error.map_or_else(
+                || "failed to parse".to_string(),
+                |error| error.message.to_string(),
+            ),
             row,
             column,
         }

@@ -1,5 +1,5 @@
-use crate::{styled_component_transformer::*, *};
 use crate::library_references::{LibraryExport, LibraryReferences};
+use crate::{styled_component_transformer::*, *};
 use oxc_ast::ast::{
     Argument, ArrowFunctionBody, BindingPattern, BindingProperty, BindingRestElement,
     FormalParameter, FormalParameterKind, FormalParameters, JSXAttributeItem, JSXAttributeName,
@@ -20,14 +20,24 @@ impl<'a, 'alloc> ReactStyledComponentTransformer<'a, 'alloc> {
         filepath: String,
     ) -> Self {
         Self {
-            base: StyledComponentTransformer::new(ast_builder, references, LibraryExport::ReactStyled, filepath, "className"),
+            base: StyledComponentTransformer::new(
+                ast_builder,
+                references,
+                LibraryExport::ReactStyled,
+                filepath,
+                "className",
+            ),
         }
     }
 
     fn transform_styled_component(
         &mut self,
         expression: &mut Expression<'alloc>,
-        StyledElement { name, is_component: is_extending_custom_component, base_declaration }: StyledElement<'alloc>,
+        StyledElement {
+            name,
+            is_component: is_extending_custom_component,
+            base_declaration,
+        }: StyledElement<'alloc>,
     ) {
         self.base.component_counter += 1;
         let class_display_name = self.base.get_class_display_name();
@@ -43,18 +53,30 @@ impl<'a, 'alloc> ReactStyledComponentTransformer<'a, 'alloc> {
         simple_tagged_template_expression.tag =
             Expression::new_identifier(span, CSS_TAG_LOCAL_NAME, self.base.ast_builder);
 
-        let captured_expressions =
-            self.base.extract_and_replace_style_functions(&mut simple_tagged_template_expression);
+        let captured_expressions = self
+            .base
+            .extract_and_replace_style_functions(&mut simple_tagged_template_expression);
 
-        let css_declaration = self.base.build_css_declaration(span, class_display_name, simple_tagged_template_expression);
-        
-        let style_properties = self.base.build_style_properties(span, &captured_expressions);
+        let css_declaration = self.base.build_css_declaration(
+            span,
+            class_display_name,
+            simple_tagged_template_expression,
+        );
+
+        let style_properties = self
+            .base
+            .build_style_properties(span, &captured_expressions);
         let style_attribute = self.base.build_style_attribute(span, style_properties);
 
         // filter out styleProps when extending an HTML element, `style` is overridden by the
         // style attribute
-        let should_filter_props = !is_extending_custom_component && !captured_expressions.is_empty();
-        let spread_identifier = if should_filter_props { REST_PROPS_LOCAL_NAME } else { PROPS_LOCAL_NAME };
+        let should_filter_props =
+            !is_extending_custom_component && !captured_expressions.is_empty();
+        let spread_identifier = if should_filter_props {
+            REST_PROPS_LOCAL_NAME
+        } else {
+            PROPS_LOCAL_NAME
+        };
 
         // const { styleProps: __styleThis__styleProps, ...__styleThis__rest } = __styleThis__props;
         let ast_builder = self.base.ast_builder;
@@ -242,7 +264,13 @@ pub fn react_prepass<'alloc>(
 
     transformer.base.insert_core_imports(program);
     if transformer.base.component_counter > 0 {
-        insert_named_import(ast_builder, program, "forwardRef", FORWARD_REF_LOCAL_NAME, "react");
+        insert_named_import(
+            ast_builder,
+            program,
+            "forwardRef",
+            FORWARD_REF_LOCAL_NAME,
+            "react",
+        );
     }
     transformer.base.class_display_names
 }

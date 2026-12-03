@@ -1,9 +1,9 @@
+use super::dependency_tracker::DependencyTracker;
 use futures::lock::Mutex as FutureMutex;
 use std::cell::RefCell;
 use std::collections::{BTreeSet, HashMap, HashSet};
 use std::rc::Rc;
 use wasm_bindgen::prelude::*;
-use super::dependency_tracker::DependencyTracker;
 
 /// Registry for all caches used during CSS transformation.
 /// Holds the Rust-side value and atomic CSS caches, and references the JS-side caches.
@@ -119,18 +119,19 @@ impl CacheRegistry {
         let global = js_sys::global();
 
         // Get the cache Map from global
-        if let Ok(cache) = js_sys::Reflect::get(&global, &JsValue::from_str(cache_ref)) {
-            if !cache.is_undefined() && !cache.is_null() {
-                // Call cache.delete(key) using Reflect
-                let key_value = JsValue::from_str(key);
-                let _ = js_sys::Reflect::apply(
-                    &js_sys::Reflect::get(&cache, &JsValue::from_str("delete"))
-                        .unwrap_or(JsValue::null())
-                        .unchecked_ref::<js_sys::Function>(),
-                    &cache,
-                    &js_sys::Array::of1(&key_value),
-                );
-            }
+        if let Ok(cache) = js_sys::Reflect::get(&global, &JsValue::from_str(cache_ref))
+            && !cache.is_undefined()
+            && !cache.is_null()
+        {
+            // Call cache.delete(key) using Reflect
+            let key_value = JsValue::from_str(key);
+            let _ = js_sys::Reflect::apply(
+                js_sys::Reflect::get(&cache, &JsValue::from_str("delete"))
+                    .unwrap_or(JsValue::null())
+                    .unchecked_ref::<js_sys::Function>(),
+                &cache,
+                &js_sys::Array::of1(&key_value),
+            );
         }
     }
 
@@ -257,7 +258,7 @@ impl CacheRegistry {
             None => module_code.remove(filepath),
         }
     }
-    
+
     /// Drop the registrations of `filepath` on files it no longer imports, see
     /// `DependencyTracker::retain_file_imports`
     pub fn retain_file_imports(&self, filepath: &str, module_ids: &HashSet<String>) {

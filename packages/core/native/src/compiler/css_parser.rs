@@ -135,7 +135,8 @@ fn strip_comments(css: &str) -> String {
 /// its `)`). An unquoted url is a single token, quotes and `/*` in it don't start strings/comments.
 fn unquoted_url_end(css: &str, paren_idx: usize) -> Option<usize> {
     let args = &css[paren_idx + 1..];
-    if !ends_with_url_function_name(&css[..paren_idx]) || args.trim_start().starts_with(['\'', '"']) {
+    if !ends_with_url_function_name(&css[..paren_idx]) || args.trim_start().starts_with(['\'', '"'])
+    {
         return None;
     }
     let mut escaped = false;
@@ -149,7 +150,11 @@ fn unquoted_url_end(css: &str, paren_idx: usize) -> Option<usize> {
 }
 
 fn ends_with_url_function_name(css: &str) -> bool {
-    let Some(name_start) = css.len().checked_sub(3).filter(|&idx| css.is_char_boundary(idx)) else {
+    let Some(name_start) = css
+        .len()
+        .checked_sub(3)
+        .filter(|&idx| css.is_char_boundary(idx))
+    else {
         return false;
     };
     css[name_start..].eq_ignore_ascii_case("url")
@@ -191,7 +196,11 @@ fn normalize_whitespace(css: &str) -> String {
                             None => break,
                         }
                     }
-                    output.extend(chars.next_if(|(_, ch)| ch.is_ascii_whitespace()).map(|_| ' '));
+                    output.extend(
+                        chars
+                            .next_if(|(_, ch)| ch.is_ascii_whitespace())
+                            .map(|_| ' '),
+                    );
                 }
                 Some((_, escaped)) => output.push(escaped),
                 None => {}
@@ -299,7 +308,9 @@ fn has_empty_value(decl_text: &str) -> bool {
         .trim()
         .trim_end_matches(';')
         .split_once(':')
-        .is_some_and(|(property, value)| value.trim().is_empty() && !property.trim().starts_with("--"))
+        .is_some_and(|(property, value)| {
+            value.trim().is_empty() && !property.trim().starts_with("--")
+        })
 }
 
 /// Check if a declaration is a single valid declaration without `!important`, of a property with
@@ -339,7 +350,8 @@ fn is_atomizable_declaration(decl_text: &str) -> bool {
 
     match &stylesheet.rules.0[0] {
         CssRule::Style(style_rule) => {
-            style_rule.rules.0.is_empty() && style_rule.declarations.important_declarations.is_empty()
+            style_rule.rules.0.is_empty()
+                && style_rule.declarations.important_declarations.is_empty()
         }
         _ => false,
     }
@@ -348,8 +360,8 @@ fn is_atomizable_declaration(decl_text: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::collections::HashSet;
     use indoc::indoc;
+    use std::collections::HashSet;
 
     #[test]
     fn test_full() {

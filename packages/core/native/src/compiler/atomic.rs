@@ -7,14 +7,14 @@ use crate::utils::insert_after_imports;
 use oxc_allocator::ArenaVec;
 use oxc_ast::ast::{
     BindingIdentifier, ImportDeclaration, ImportDeclarationSpecifier, ImportOrExportKind, Program,
-    StaticMemberExpression, Statement, Str, StringLiteral,
+    Statement, StaticMemberExpression, Str, StringLiteral,
 };
 use oxc_ast::builder::AstBuilder;
 use oxc_ast_visit::{VisitMut, walk_mut};
 use oxc_span::Span;
-use once_cell::sync::Lazy;
 use std::cmp::Reverse;
 use std::collections::{BTreeMap, HashMap, HashSet};
+use std::sync::LazyLock;
 
 /// Entries of a JSON table shared with the TS runtime (`mergeStyles`). The JSON is a flat object
 /// of strings without escapes, so every quoted string is either a key or a value.
@@ -27,16 +27,20 @@ fn flat_json_entries(json: &'static str) -> Vec<(&'static str, &'static str)> {
 }
 
 /// Property -> class prefix
-static ATOMIC_PREFIXES: Lazy<HashMap<&'static str, &'static str>> =
-    Lazy::new(|| flat_json_entries(include_str!("../../../src/atomicPrefixes.json")).into_iter().collect());
-
-/// Shorthand -> the longhands it fully overrides, transitively (`margin` includes `margin-inline-start`)
-static ATOMIC_SHORTHANDS: Lazy<HashMap<&'static str, Vec<&'static str>>> = Lazy::new(|| {
-    flat_json_entries(include_str!("../../../src/atomicShorthands.json"))
+static ATOMIC_PREFIXES: LazyLock<HashMap<&'static str, &'static str>> = LazyLock::new(|| {
+    flat_json_entries(include_str!("../../../src/atomicPrefixes.json"))
         .into_iter()
-        .map(|(shorthand, longhands)| (shorthand, longhands.split(' ').collect()))
         .collect()
 });
+
+/// Shorthand -> the longhands it fully overrides, transitively (`margin` includes `margin-inline-start`)
+static ATOMIC_SHORTHANDS: LazyLock<HashMap<&'static str, Vec<&'static str>>> =
+    LazyLock::new(|| {
+        flat_json_entries(include_str!("../../../src/atomicShorthands.json"))
+            .into_iter()
+            .map(|(shorthand, longhands)| (shorthand, longhands.split(' ').collect()))
+            .collect()
+    });
 
 pub fn atomic_prefix(property: &str) -> Option<&'static str> {
     ATOMIC_PREFIXES
@@ -81,7 +85,7 @@ fn writing_mode_group(longhand: &str) -> (String, bool) {
 /// (`margin-top` > `margin-inline` > `margin`), on a tie a physical property wins against a logical
 /// one (`margin-top` > `margin-inline-start`). Every property gets the lowest rank above the ones it
 /// wins against, so overlapping properties never share a rank and class names never decide.
-static PROPERTY_RANKS: Lazy<HashMap<&'static str, usize>> = Lazy::new(|| {
+static PROPERTY_RANKS: LazyLock<HashMap<&'static str, usize>> = LazyLock::new(|| {
     let longhands = |property: &'static str| match ATOMIC_SHORTHANDS.get(property) {
         Some(longhands) => longhands
             .iter()
@@ -110,9 +114,11 @@ static PROPERTY_RANKS: Lazy<HashMap<&'static str, usize>> = Lazy::new(|| {
     for (i, (property, longhands)) in properties.iter().enumerate() {
         let overlaps = |other_longhands: &Vec<_>| {
             longhands.iter().any(|(prefix, (group, logical))| {
-                other_longhands.iter().any(|(other_prefix, (other_group, other_logical))| {
-                    prefix == other_prefix || (group == other_group && logical != other_logical)
-                })
+                other_longhands
+                    .iter()
+                    .any(|(other_prefix, (other_group, other_logical))| {
+                        prefix == other_prefix || (group == other_group && logical != other_logical)
+                    })
             })
         };
         let rank = properties[..i]
@@ -166,11 +172,15 @@ pub fn rank_layered_atomic_css<'a>(declarations: impl IntoIterator<Item = &'a St
         return String::new();
     };
 
-    let layers = (0..=max_rank).map(|rank| format!("r{rank}")).collect::<Vec<_>>();
+    let layers = (0..=max_rank)
+        .map(|rank| format!("r{rank}"))
+        .collect::<Vec<_>>();
     let mut css = format!("@layer {};", layers.join(", "));
     for (rank, rules) in ranks {
-        let mut rules: Vec<(&String, &String)> =
-            rules.iter().map(|(declaration, class)| (*declaration, class)).collect();
+        let mut rules: Vec<(&String, &String)> = rules
+            .iter()
+            .map(|(declaration, class)| (*declaration, class))
+            .collect();
         sort_atomic_rules(&mut rules);
         css.push_str(&format!("\n@layer r{rank} {{"));
         for (declaration, class) in rules {
@@ -212,7 +222,11 @@ pub fn dedupe_atomic_declarations(declarations: Vec<String>) -> Vec<String> {
             result.push(declaration);
         }
         // a shorthand resets its longhands, earlier ones can't be fallbacks of later ones
-        for longhand in ATOMIC_SHORTHANDS.get(property.as_str()).into_iter().flatten() {
+        for longhand in ATOMIC_SHORTHANDS
+            .get(property.as_str())
+            .into_iter()
+            .flatten()
+        {
             let longhand = atomic_prefix(longhand).unwrap_or(longhand);
             joinable.remove(longhand);
             overridden.insert(longhand.to_string());
@@ -296,11 +310,8 @@ pub fn rewrite_merge_styles_imports<'alloc>(
             if let ImportDeclarationSpecifier::ImportSpecifier(spec) = specifier
                 && spec.imported.name() == "mergeStyles"
             {
-                spec.imported = ModuleExportName::new_identifier_name(
-                    spec.span,
-                    "joinStyles",
-                    ast_builder,
-                );
+                spec.imported =
+                    ModuleExportName::new_identifier_name(spec.span, "joinStyles", ast_builder);
                 rewrote = true;
             }
         }
@@ -370,7 +381,10 @@ mod tests {
         // aliases of the same property share a prefix
         const ALIASES: &[&str] = &["font-width"];
         let mut seen = HashSet::new();
-        for (_, prefix) in ATOMIC_PREFIXES.iter().filter(|(property, _)| !ALIASES.contains(property)) {
+        for (_, prefix) in ATOMIC_PREFIXES
+            .iter()
+            .filter(|(property, _)| !ALIASES.contains(property))
+        {
             assert!(seen.insert(*prefix), "duplicate atomic prefix '{prefix}'");
         }
         assert_eq!(atomic_prefix("font-width"), atomic_prefix("font-stretch"));
@@ -385,7 +399,10 @@ mod tests {
             generate_atomic_class_name("margin: 8px"),
             Some(format!("m-{}", generate_atomic_hash("margin: 8px")))
         );
-        assert_eq!(generate_atomic_class_name("margin: 8px").unwrap(), "m-EY4CD");
+        assert_eq!(
+            generate_atomic_class_name("margin: 8px").unwrap(),
+            "m-EY4CD"
+        );
         assert_eq!(generate_atomic_class_name("color: red").unwrap(), "c-TwPQN");
         assert_eq!(generate_atomic_class_name("--custom: 1"), None);
     }
@@ -456,7 +473,9 @@ mod tests {
     fn dedupe_doesnt_join_fallbacks_reset_by_a_shorthand() {
         // `margin` resets `margin-left: 1px`, so it's no fallback of `margin-left: 2px`
         let result = dedupe_atomic_declarations(
-            ["margin-left: 1px", "margin: 0", "margin-left: 2px"].map(String::from).to_vec(),
+            ["margin-left: 1px", "margin: 0", "margin-left: 2px"]
+                .map(String::from)
+                .to_vec(),
         );
         assert_eq!(result, vec!["margin: 0", "margin-left: 2px"]);
     }
@@ -476,24 +495,48 @@ mod tests {
             .map(String::from)
             .to_vec(),
         );
-        assert_eq!(result, vec!["border-radius: 4px", "margin: 0", "margin-bottom: 8px", "border: 0"]);
+        assert_eq!(
+            result,
+            vec![
+                "border-radius: 4px",
+                "margin: 0",
+                "margin-bottom: 8px",
+                "border: 0"
+            ]
+        );
     }
 
     #[test]
     fn shorthand_table_is_consistent() {
         for (shorthand, longhands) in ATOMIC_SHORTHANDS.iter() {
-            assert!(atomic_prefix(shorthand).is_some(), "'{shorthand}' has no prefix");
+            assert!(
+                atomic_prefix(shorthand).is_some(),
+                "'{shorthand}' has no prefix"
+            );
             for longhand in longhands {
-                assert!(atomic_prefix(longhand).is_some(), "'{longhand}' has no prefix");
+                assert!(
+                    atomic_prefix(longhand).is_some(),
+                    "'{longhand}' has no prefix"
+                );
                 // transitive, so de-duping only has to look up the shorthand
                 for nested in ATOMIC_SHORTHANDS.get(longhand).into_iter().flatten() {
-                    assert!(longhands.contains(nested), "'{shorthand}' is missing '{nested}' of '{longhand}'");
+                    assert!(
+                        longhands.contains(nested),
+                        "'{shorthand}' is missing '{nested}' of '{longhand}'"
+                    );
                 }
             }
             // shorthands it fully overrides (`border-image` of `border`) are dropped too
             for (nested, nested_longhands) in ATOMIC_SHORTHANDS.iter() {
-                if nested != shorthand && nested_longhands.iter().all(|longhand| longhands.contains(longhand)) {
-                    assert!(longhands.contains(nested), "'{shorthand}' is missing '{nested}'");
+                if nested != shorthand
+                    && nested_longhands
+                        .iter()
+                        .all(|longhand| longhands.contains(longhand))
+                {
+                    assert!(
+                        longhands.contains(nested),
+                        "'{shorthand}' is missing '{nested}'"
+                    );
                 }
             }
         }
@@ -523,19 +566,34 @@ mod tests {
             "border",
             "border-image-source border-image-slice border-image-width border-image-outset border-image-repeat",
         ),
-        ("columns", "column-width column-count column-height column-wrap"),
-        ("white-space", "white-space-collapse text-wrap-mode white-space-trim"),
+        (
+            "columns",
+            "column-width column-count column-height column-wrap",
+        ),
+        (
+            "white-space",
+            "white-space-collapse text-wrap-mode white-space-trim",
+        ),
         ("text-wrap", "text-wrap-mode text-wrap-style"),
-        ("vertical-align", "alignment-baseline baseline-shift baseline-source"),
+        (
+            "vertical-align",
+            "alignment-baseline baseline-shift baseline-source",
+        ),
         ("transition", "transition-behavior"),
         ("animation", "animation-range-start animation-range-end"),
-        ("animation-range", "animation-range-start animation-range-end"),
+        (
+            "animation-range",
+            "animation-range-start animation-range-end",
+        ),
     ];
 
     fn reset_longhands(shorthand: &str) -> Vec<String> {
         use lightningcss::properties::PropertyId;
 
-        let known = PropertyId::from(shorthand).longhands().into_iter().flatten();
+        let known = PropertyId::from(shorthand)
+            .longhands()
+            .into_iter()
+            .flatten();
         let spec = SPEC_LONGHANDS.iter().filter(|(name, _)| *name == shorthand);
         known
             .map(|longhand| longhand.name().to_string())
@@ -550,7 +608,10 @@ mod tests {
         for property in ATOMIC_PREFIXES.keys() {
             let listed = ATOMIC_SHORTHANDS.get(property).cloned().unwrap_or_default();
             for longhand in reset_longhands(property) {
-                assert!(listed.contains(&longhand.as_str()), "'{property}' is missing '{longhand}'");
+                assert!(
+                    listed.contains(&longhand.as_str()),
+                    "'{property}' is missing '{longhand}'"
+                );
             }
         }
     }
@@ -572,13 +633,20 @@ mod tests {
                 }
                 name
             });
-            let spec = SPEC_LONGHANDS.iter().map(|(shorthand, _)| shorthand.to_string());
+            let spec = SPEC_LONGHANDS
+                .iter()
+                .map(|(shorthand, _)| shorthand.to_string());
             for shorthand in named.chain(spec) {
                 // no browser supports `caret`
-                if shorthand == "caret" || !reset_longhands(&shorthand).contains(&longhand.to_string()) {
+                if shorthand == "caret"
+                    || !reset_longhands(&shorthand).contains(&longhand.to_string())
+                {
                     continue;
                 }
-                assert!(atomic_prefix(&shorthand).is_some(), "'{shorthand}' of '{longhand}' has no prefix");
+                assert!(
+                    atomic_prefix(&shorthand).is_some(),
+                    "'{shorthand}' of '{longhand}' has no prefix"
+                );
             }
         }
     }
@@ -593,7 +661,10 @@ mod tests {
             "padding-top padding-right padding-bottom padding-left",
             "padding-inline-start padding-inline-end padding-block-start padding-block-end",
         ),
-        ("top right bottom left", "inset-inline-start inset-inline-end inset-block-start inset-block-end"),
+        (
+            "top right bottom left",
+            "inset-inline-start inset-inline-end inset-block-start inset-block-end",
+        ),
         (
             "border-top-width border-right-width border-bottom-width border-left-width",
             "border-inline-start-width border-inline-end-width border-block-start-width border-block-end-width",
@@ -626,11 +697,16 @@ mod tests {
             if longhands.is_empty() {
                 return BTreeSet::from([property.to_string()]);
             }
-            longhands.iter().flat_map(|longhand| leaves(longhand)).collect()
+            longhands
+                .iter()
+                .flat_map(|longhand| leaves(longhand))
+                .collect()
         }
         let groups: Vec<(Vec<&str>, Vec<&str>)> = LOGICAL_LONGHANDS
             .iter()
-            .map(|(physical, logical)| (physical.split(' ').collect(), logical.split(' ').collect()))
+            .map(|(physical, logical)| {
+                (physical.split(' ').collect(), logical.split(' ').collect())
+            })
             .collect();
         let counterparts = |longhand: &str| -> Vec<&str> {
             groups
@@ -646,26 +722,37 @@ mod tests {
                 })
                 .collect()
         };
-        let is_logical = |longhand: &str| groups.iter().any(|(_, logical)| logical.contains(&longhand));
+        let is_logical = |longhand: &str| {
+            groups
+                .iter()
+                .any(|(_, logical)| logical.contains(&longhand))
+        };
 
         // unatomized (unlayered) counterparts would always win
         for (physical, logical) in &groups {
             for longhand in physical.iter().chain(logical) {
-                assert!(atomic_prefix(longhand).is_some(), "'{longhand}' has no prefix");
+                assert!(
+                    atomic_prefix(longhand).is_some(),
+                    "'{longhand}' has no prefix"
+                );
             }
         }
 
-        let properties: Vec<(&str, BTreeSet<String>)> =
-            ATOMIC_PREFIXES.keys().map(|property| (*property, leaves(property))).collect();
+        let properties: Vec<(&str, BTreeSet<String>)> = ATOMIC_PREFIXES
+            .keys()
+            .map(|property| (*property, leaves(property)))
+            .collect();
         for (i, (a, leaves_a)) in properties.iter().enumerate() {
             for (b, leaves_b) in &properties[i + 1..] {
-                let overlap = leaves_a
-                    .iter()
-                    .any(|leaf| leaves_b.contains(leaf) || counterparts(leaf).iter().any(|c| leaves_b.contains(*c)));
+                let overlap = leaves_a.iter().any(|leaf| {
+                    leaves_b.contains(leaf)
+                        || counterparts(leaf).iter().any(|c| leaves_b.contains(*c))
+                });
                 if atomic_prefix(a) == atomic_prefix(b) || !overlap {
                     continue;
                 }
-                let logical = |leaves: &BTreeSet<String>| leaves.iter().any(|leaf| is_logical(leaf));
+                let logical =
+                    |leaves: &BTreeSet<String>| leaves.iter().any(|leaf| is_logical(leaf));
                 let (winner, loser) = match leaves_a.len().cmp(&leaves_b.len()) {
                     std::cmp::Ordering::Less => (a, b),
                     std::cmp::Ordering::Greater => (b, a),
@@ -702,7 +789,9 @@ mod tests {
             "flex-flow: row",
         ]
         .map(String::from);
-        let classes = decls.clone().map(|d| generate_atomic_class_name(&d).unwrap());
+        let classes = decls
+            .clone()
+            .map(|d| generate_atomic_class_name(&d).unwrap());
         let mut entries: Vec<(&String, &String)> = decls.iter().zip(classes.iter()).collect();
         sort_atomic_rules(&mut entries);
         let order: Vec<&str> = entries.iter().map(|(d, _)| d.as_str()).collect();

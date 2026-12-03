@@ -8,21 +8,21 @@ use crate::error_mapping::get_pos_from_offset;
 use crate::library_references::{LibraryExport, LibraryReferences};
 use crate::styled_component_transformer::{CSS_TAG_LOCAL_NAME, ClassDisplayNames};
 use crate::utils::{
-    self, binding_pattern_get_idents, replace_in_class_body_using_spans,
-    replace_in_class_using_identifiers, replace_in_declaration_using_identifiers,
-    replace_in_declaration_using_spans, replace_in_expression_using_identifiers,
-    replace_in_expression_using_spans, replace_in_function_using_identifiers,
-    replace_in_function_using_spans, replace_in_variable_declarator_using_identifiers,
-    replace_in_variable_declarator_using_spans, declared_values, program_declared_values,
+    self, binding_pattern_get_idents, declared_values, program_declared_values,
+    replace_in_class_body_using_spans, replace_in_class_using_identifiers,
+    replace_in_declaration_using_identifiers, replace_in_declaration_using_spans,
+    replace_in_expression_using_identifiers, replace_in_expression_using_spans,
+    replace_in_function_using_identifiers, replace_in_function_using_spans,
+    replace_in_variable_declarator_using_identifiers, replace_in_variable_declarator_using_spans,
 };
 use oxc_allocator::{Allocator, ArenaBox, ArenaVec, CloneIn, TakeIn};
 use oxc_ast::ast::{
     BindingIdentifier, BindingPattern, ChainElement, Declaration, ExportDeclaration,
     ExportDefaultDeclaration, ExportDefaultDeclarationKind, ExportFromDeclaration,
-    ExportNamedDeclaration, Expression, ForStatementInit, ForStatementLeft, Ident,
-    IdentifierName, ImportDeclarationSpecifier, LogicalOperator, ObjectPropertyKind, Program, Str,
-    Statement, TSModuleReference, TSTypeName, TaggedTemplateExpression, TemplateElement,
-    TemplateElementValue, VariableDeclaration, VariableDeclarationKind, VariableDeclarator,
+    ExportNamedDeclaration, Expression, ForStatementInit, ForStatementLeft, Ident, IdentifierName,
+    ImportDeclarationSpecifier, LogicalOperator, ObjectPropertyKind, Program, Statement, Str,
+    TSModuleReference, TSTypeName, TaggedTemplateExpression, TemplateElement, TemplateElementValue,
+    VariableDeclaration, VariableDeclarationKind, VariableDeclarator,
 };
 use oxc_ast::builder::AstBuilder;
 use oxc_ast_visit::VisitMut;
@@ -239,7 +239,10 @@ impl<'a, 'alloc> VisitorTransformer<'a, 'alloc> {
             let declarator =
                 ast::build_variable_declarator(self.ast_builder, span, name, expression);
             self.include_declaration(
-                VirtualProgramInsert::VariableDeclarator(declarator, VariableDeclarationKind::Const),
+                VirtualProgramInsert::VariableDeclarator(
+                    declarator,
+                    VariableDeclarationKind::Const,
+                ),
                 right_references,
                 0,
             );
@@ -426,9 +429,9 @@ impl<'a, 'alloc> VisitorTransformer<'a, 'alloc> {
         let mut names = program_declared_values(&buffer[pos..]);
         let references: Vec<_> = inner.iter().map(utils::statement_get_references).collect();
         let mut dependent = vec![false; inner.len()];
-        while let Some(idx) = (0..inner.len()).find(|&idx| {
-            !dependent[idx] && references[idx].iter().any(|name| names.contains(name))
-        }) {
+        while let Some(idx) = (0..inner.len())
+            .find(|&idx| !dependent[idx] && references[idx].iter().any(|name| names.contains(name)))
+        {
             dependent[idx] = true;
             names.extend(program_declared_values(std::slice::from_ref(&inner[idx])));
         }
@@ -437,7 +440,10 @@ impl<'a, 'alloc> VisitorTransformer<'a, 'alloc> {
             .into_iter()
             .zip(dependent)
             .partition(|(_, dependent)| *dependent);
-        buffer.splice(pos..pos, dependents.into_iter().map(|(statement, _)| statement));
+        buffer.splice(
+            pos..pos,
+            dependents.into_iter().map(|(statement, _)| statement),
+        );
         let independents: Vec<_> = independents
             .into_iter()
             .map(|(statement, _)| statement)
@@ -524,8 +530,7 @@ impl<'a, 'alloc> VisitorTransformer<'a, 'alloc> {
                 VirtualProgramInsert::ClassDeclaration(class)
             }
             VirtualProgramInsert::TSDeclaration(mut declaration) => {
-                if self.check_dynamic_variable_access(&right_references, declaration.span().start)
-                {
+                if self.check_dynamic_variable_access(&right_references, declaration.span().start) {
                     return;
                 }
                 // CommonJS, its module isn't evaluated as a dependency
@@ -549,8 +554,8 @@ impl<'a, 'alloc> VisitorTransformer<'a, 'alloc> {
 
                 // aliases evaluate to the object they point to
                 if !matches!(declaration, Declaration::TSImportEqualsDeclaration(_)) {
-                    pointed_to_name = utils::ts_declaration_id(&declaration)
-                        .map(|id| id.name.to_string());
+                    pointed_to_name =
+                        utils::ts_declaration_id(&declaration).map(|id| id.name.to_string());
                 }
                 replace_in_declaration_using_spans(
                     self.ast_builder,
@@ -615,8 +620,7 @@ impl<'a, 'alloc> VisitorTransformer<'a, 'alloc> {
         {
             // `var`, merged declarations each point to it, e.g. a class and a namespace. A class
             // in a block can't be merged, its `var` would leak into the function instead
-            let kind = if is_class && !self.scope_flags.last().is_some_and(|flags| flags.is_var())
-            {
+            let kind = if is_class && !self.scope_flags.last().is_some_and(|flags| flags.is_var()) {
                 VariableDeclarationKind::Let
             } else {
                 VariableDeclarationKind::Var
@@ -625,7 +629,12 @@ impl<'a, 'alloc> VisitorTransformer<'a, 'alloc> {
             let declaration = Declaration::new_variable_declaration(
                 span,
                 kind,
-                [ast::build_variable_declarator(self.ast_builder, span, &name, value)],
+                [ast::build_variable_declarator(
+                    self.ast_builder,
+                    span,
+                    &name,
+                    value,
+                )],
                 false,
                 self.ast_builder,
             );
@@ -771,8 +780,7 @@ impl<'a, 'alloc> VisitorTransformer<'a, 'alloc> {
     fn visit_loop_declaration(&mut self, it: &mut VariableDeclaration<'alloc>) {
         let depth = self.declaration_depth(it.kind);
         for declarator in it.declarations.iter_mut() {
-            self.dynamic_variable_names[depth]
-                .extend(binding_pattern_get_idents(&declarator.id));
+            self.dynamic_variable_names[depth].extend(binding_pattern_get_idents(&declarator.id));
             oxc_ast_visit::walk_mut::walk_variable_declarator(self, declarator);
         }
     }
@@ -908,7 +916,10 @@ impl<'a, 'alloc> VisitorTransformer<'a, 'alloc> {
                 Statement::ClassDeclaration(ArenaBox::new_in(class, self.ast_builder)),
             ),
             VirtualProgramInsert::TSDeclaration(declaration) => {
-                let name = utils::ts_declaration_id(&declaration).unwrap().name.to_string();
+                let name = utils::ts_declaration_id(&declaration)
+                    .unwrap()
+                    .name
+                    .to_string();
                 let statement = match &declaration {
                     // as `let A = N.B`, oxc drops aliases without value references, e.g. the ones
                     // only read by importers
@@ -962,11 +973,7 @@ impl<'a, 'alloc> VisitorTransformer<'a, 'alloc> {
         utils::escape_raw_quasis(self.ast_builder, &mut quasis);
 
         for expression in expressions.iter_mut() {
-            replace_in_expression_using_spans(
-                self.ast_builder,
-                expression,
-                &self.replacements,
-            );
+            replace_in_expression_using_spans(self.ast_builder, expression, &self.replacements);
             replace_in_expression_using_identifiers(self.ast_builder, expression, &|name| {
                 self.get_alias(name).map(|v| v.to_string())
             });
@@ -1004,7 +1011,8 @@ impl<'a, 'alloc> VisitorTransformer<'a, 'alloc> {
 
                 if is_extra_class {
                     // Merge this quasi with the next one
-                    let merged_value = format!("{}{}", current_quasi_raw, next_quasi.value.raw.as_str());
+                    let merged_value =
+                        format!("{}{}", current_quasi_raw, next_quasi.value.raw.as_str());
                     current_quasi_raw = self.allocator.alloc_str(&merged_value);
                     current_tail = next_quasi.tail;
                 } else {
@@ -1244,11 +1252,21 @@ impl<'a, 'alloc> VisitorTransformer<'a, 'alloc> {
     fn extract_extra_classes(&self, it: &TaggedTemplateExpression<'alloc>) -> BTreeSet<String> {
         let mut extra_classes = BTreeSet::new();
 
-        for call in it.quasi.expressions.iter().filter_map(|expr| self.extra_class_call(expr)) {
+        for call in it
+            .quasi
+            .expressions
+            .iter()
+            .filter_map(|expr| self.extra_class_call(expr))
+        {
             for arg in &call.arguments {
                 if let oxc_ast::ast::Argument::StringLiteral(str_lit) = arg {
                     // Split by whitespace and collect class names
-                    for class in str_lit.value.as_str().into_iter().flat_map(str::split_whitespace) {
+                    for class in str_lit
+                        .value
+                        .as_str()
+                        .into_iter()
+                        .flat_map(str::split_whitespace)
+                    {
                         extra_classes.insert(class.to_string());
                     }
                 }
@@ -1694,9 +1712,14 @@ impl<'a, 'alloc> VisitMut<'alloc> for VisitorTransformer<'a, 'alloc> {
                     let display_name = it
                         .init
                         .as_ref()
-                        .map_or(ident.as_str(), |init| self.get_display_name(init.span(), &ident))
+                        .map_or(ident.as_str(), |init| {
+                            self.get_display_name(init.span(), &ident)
+                        })
                         .to_string();
-                    Some(format!("{PREFIX}_var_{display_name}_{}", self.unique_number()))
+                    Some(format!(
+                        "{PREFIX}_var_{display_name}_{}",
+                        self.unique_number()
+                    ))
                 };
 
                 self.aliases[depth].insert(ident, alias);
@@ -1715,7 +1738,11 @@ impl<'a, 'alloc> VisitMut<'alloc> for VisitorTransformer<'a, 'alloc> {
             let BindingPattern::BindingIdentifier(variable_name) = &it.id else {
                 let (row, column) = get_pos_from_offset(self.program_code, it.span.start as usize);
                 self.error = Some(TransformError::DestructuredTemplateError {
-                    tag: template.tag.span().source_text(self.program_code).to_string(),
+                    tag: template
+                        .tag
+                        .span()
+                        .source_text(self.program_code)
+                        .to_string(),
                     filepath: self.program_filepath.to_string(),
                     row,
                     column,
@@ -1786,7 +1813,11 @@ impl<'a, 'alloc> VisitMut<'alloc> for VisitorTransformer<'a, 'alloc> {
                     self.visit_class_declaration(class);
                     return;
                 }
-                it if it.as_declaration().and_then(utils::ts_declaration_id).is_some() => {
+                it if it
+                    .as_declaration()
+                    .and_then(utils::ts_declaration_id)
+                    .is_some() =>
+                {
                     self.visit_ts_declaration(it);
                     return;
                 }
@@ -1858,13 +1889,11 @@ impl<'a, 'alloc> VisitMut<'alloc> for VisitorTransformer<'a, 'alloc> {
                 let span = function.span;
 
                 let mut function = function.clone_in(self.allocator);
-                function.id = Some(
-                    BindingIdentifier::new(
-                        span,
-                        Ident::from_str_in(global_sentinel, self.ast_builder),
-                        self.ast_builder,
-                    ),
-                );
+                function.id = Some(BindingIdentifier::new(
+                    span,
+                    Ident::from_str_in(global_sentinel, self.ast_builder),
+                    self.ast_builder,
+                ));
 
                 let mut statement = Statement::FunctionDeclaration(function);
                 self.visit_statement(&mut statement);
@@ -1873,13 +1902,11 @@ impl<'a, 'alloc> VisitMut<'alloc> for VisitorTransformer<'a, 'alloc> {
                 let span = class.span;
 
                 let mut class = class.clone_in(self.allocator);
-                class.id = Some(
-                    BindingIdentifier::new(
-                        span,
-                        Ident::from_str_in(global_sentinel, self.ast_builder),
-                        self.ast_builder,
-                    ),
-                );
+                class.id = Some(BindingIdentifier::new(
+                    span,
+                    Ident::from_str_in(global_sentinel, self.ast_builder),
+                    self.ast_builder,
+                ));
 
                 let mut statement = Statement::ClassDeclaration(class);
                 self.visit_statement(&mut statement);
@@ -1994,7 +2021,10 @@ fn statement_dependencies(statements: &[Statement], dependents: &[Statement]) ->
 
 /// Top level values whose export is cached, local name -> exported name. The value cache and the
 /// store are keyed by exported name, e.g. `const a = 1; export { a as b };` caches `b`.
-fn cached_locals(statements: &[Statement], value_cache: &HashSet<String>) -> HashMap<String, String> {
+fn cached_locals(
+    statements: &[Statement],
+    value_cache: &HashSet<String>,
+) -> HashMap<String, String> {
     let mut locals = HashMap::new();
     let mut insert = |exported: String, local: String| {
         if value_cache.contains(&exported) {
@@ -2049,12 +2079,7 @@ fn program_exported_names(statements: &[Statement]) -> HashSet<String> {
                 names.insert(DEFAULT_EXPORT.to_string());
             }
             Statement::ExportAllDeclaration(export) => {
-                names.extend(
-                    export
-                        .exported
-                        .as_ref()
-                        .map(|name| name.name().to_string()),
-                );
+                names.extend(export.exported.as_ref().map(|name| name.name().to_string()));
             }
             Statement::ExportNamedDeclaration(export) => {
                 names.extend(

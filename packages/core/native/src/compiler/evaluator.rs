@@ -5,15 +5,17 @@ use super::error::TransformError;
 use super::transformer::{Transformer, VirtualImport};
 use super::types::CssVariableIdentifier;
 use super::visitor::VisitorTransformer;
+use crate::LIBRARY_CORE_IMPORT_NAME;
 use crate::ast;
-use crate::compiler::atomic::{add_atomic, dedupe_atomic_declarations, rewrite_merge_styles_imports};
+use crate::compiler::atomic::{
+    add_atomic, dedupe_atomic_declarations, rewrite_merge_styles_imports,
+};
 use crate::error_mapping;
 use crate::library_references::{LibraryExport, LibraryReferences};
 use crate::react::react_prepass;
 use crate::solid_js::solid_js_prepass;
 use crate::styled_component_transformer::ClassDisplayNames;
-use crate::utils::{self, insert_after_imports, transpile_ts_to_js, JsString};
-use crate::LIBRARY_CORE_IMPORT_NAME;
+use crate::utils::{self, JsString, insert_after_imports, transpile_ts_to_js};
 use indoc::formatdoc;
 use oxc_allocator::{Allocator, ArenaVec, CloneIn, GetAllocator};
 use oxc_ast::ast::{
@@ -64,8 +66,8 @@ fn wrap_eval_program(
                 {css_file_store_ref}: globalThis.{css_file_store_ref},
                 {value_cache_ref}: globalThis.{value_cache_ref},
             }};
-            
-            const _require = (typeof globalThis !== 'undefined' && globalThis.{require_ref}) 
+
+            const _require = (typeof globalThis !== 'undefined' && globalThis.{require_ref})
                 || (typeof global !== 'undefined' && global.{require_ref})
                 || (function() {{ throw new Error('require not found in globalThis or global'); }})();
 
@@ -254,7 +256,9 @@ fn evaluate_dependencies<'alloc>(
                 // one the values get evaluated from.
                 let record_module_code = |filepath: &str, code: &str| {
                     if !skip_css_eval {
-                        transformer.cache_registry.record_module_code(filepath, code);
+                        transformer
+                            .cache_registry
+                            .record_module_code(filepath, code);
                     }
                 };
 
@@ -277,9 +281,17 @@ fn evaluate_dependencies<'alloc>(
                     record_module_code(&remote_filepath, &code);
                     let tracker = transformer.cache_registry.dependency_tracker();
                     let tracker = tracker.borrow();
-                    tracker.register_resolution(&program_filepath, &remote_module_id, &remote_filepath);
+                    tracker.register_resolution(
+                        &program_filepath,
+                        &remote_module_id,
+                        &remote_filepath,
+                    );
                     if let Some(query_source) = query_source {
-                        tracker.register_import(query_source, QUERY_SOURCE_IMPORT, &remote_filepath);
+                        tracker.register_import(
+                            query_source,
+                            QUERY_SOURCE_IMPORT,
+                            &remote_filepath,
+                        );
                     }
                 }
 
@@ -309,8 +321,13 @@ fn evaluate_dependencies<'alloc>(
                     // node_modules imports
                     if code.is_empty() {
                         // `require()`/`import()` name the default export `default`
-                        let node_module_name = remote_name
-                            .map(|name| if name == DEFAULT_EXPORT { "default" } else { name });
+                        let node_module_name = remote_name.map(|name| {
+                            if name == DEFAULT_EXPORT {
+                                "default"
+                            } else {
+                                name
+                            }
+                        });
                         statements.push(utils::make_node_module_import(
                             ast_builder,
                             transformer.use_require,
@@ -351,11 +368,15 @@ fn evaluate_dependencies<'alloc>(
                     ));
 
                     // Track this import dependency
-                    transformer.cache_registry.dependency_tracker().borrow().register_import(
-                        &remote_filepath,
-                        remote_name.unwrap_or(STAR_IMPORT),
-                        &program_filepath,
-                    );
+                    transformer
+                        .cache_registry
+                        .dependency_tracker()
+                        .borrow()
+                        .register_import(
+                            &remote_filepath,
+                            remote_name.unwrap_or(STAR_IMPORT),
+                            &program_filepath,
+                        );
 
                     if let Some(remote_name) = remote_name {
                         remote_referenced_idents.insert(remote_name.to_string());
@@ -660,14 +681,25 @@ pub(crate) fn slice_program<'alloc>(
         .to_string();
 
     let class_display_names = if library_references.uses(LibraryExport::SolidStyled) {
-        solid_js_prepass(ast_builder, &library_references, relative_program_filepath, program)
+        solid_js_prepass(
+            ast_builder,
+            &library_references,
+            relative_program_filepath,
+            program,
+        )
     } else if library_references.uses(LibraryExport::ReactStyled) {
-        react_prepass(ast_builder, &library_references, relative_program_filepath, program)
+        react_prepass(
+            ast_builder,
+            &library_references,
+            relative_program_filepath,
+            program,
+        )
     } else {
         ClassDisplayNames::new()
     };
 
-    let rewrote_merge_styles = !transformer.atomic && rewrite_merge_styles_imports(program, ast_builder, &library_references);
+    let rewrote_merge_styles = !transformer.atomic
+        && rewrite_merge_styles_imports(program, ast_builder, &library_references);
 
     // Always run CSS transformer to extract exports, even if we'll return early
     // This is necessary for dependency tracking to know what a file exports
@@ -708,9 +740,9 @@ pub(crate) fn slice_program<'alloc>(
 }
 
 /// * `skip_css_eval` - If we already have the cached CSS and just want the transformed source file, we can set
-/// this flag to skip the evaluation portion.
+///   this flag to skip the evaluation portion.
 /// * `import_chain` - Files currently being evaluated up the import chain, used to detect circular
-/// imports.
+///   imports.
 #[allow(clippy::too_many_arguments)]
 pub async fn evaluate_program<'alloc>(
     ast_builder: &'alloc AstBuilder<'alloc>,
@@ -836,7 +868,10 @@ pub async fn evaluate_program<'alloc>(
         }
 
         if let Some(tx) = tx {
-            let _ = tx.send(Ok(Some(codegen_transform_result(program, &program_filepath))));
+            let _ = tx.send(Ok(Some(codegen_transform_result(
+                program,
+                &program_filepath,
+            ))));
         }
     }
 
@@ -982,9 +1017,15 @@ pub async fn evaluate_program<'alloc>(
         } else {
             String::new()
         };
-        let mut sorted_idents = referenced_idents.iter().map(|ident| format!("{ident:?}")).collect::<Vec<_>>();
+        let mut sorted_idents = referenced_idents
+            .iter()
+            .map(|ident| format!("{ident:?}"))
+            .collect::<Vec<_>>();
         sorted_idents.sort();
-        let key = format!("{program_filepath}{importer_part}: {{{}}}", sorted_idents.join(", "));
+        let key = format!(
+            "{program_filepath}{importer_part}: {{{}}}",
+            sorted_idents.join(", ")
+        );
 
         // a debug hook, its errors mustn't fail the transform
         let _ = on_debug_virtual_module.call2(
@@ -1060,7 +1101,8 @@ pub async fn evaluate_program<'alloc>(
                     .iter()
                     .filter_map(|decl| add_atomic(decl.as_str(), &transformer.cache_registry))
                     .collect();
-                atomic_declarations.extend(declarations.into_iter().map(|decl| decl.trim().to_string()));
+                atomic_declarations
+                    .extend(declarations.into_iter().map(|decl| decl.trim().to_string()));
 
                 variable_to_atomics.insert(css_var.variable_name.clone(), atomic_classes);
 
@@ -1144,7 +1186,9 @@ pub async fn evaluate_program<'alloc>(
         if has_css {
             // non-atomic entrypoints return the CSS rules of their declarations
             let rules = evaluated.unchecked_into::<js_sys::Array>();
-            let rules = rules.iter().map(|rule| rule.as_string().unwrap_or_default());
+            let rules = rules
+                .iter()
+                .map(|rule| rule.as_string().unwrap_or_default());
             let (css, rules) = join_css_rules(css_variable_identifiers.iter().zip(rules));
             entries.resolve_css(&css, &rules);
         } else {
@@ -1189,9 +1233,15 @@ struct CachedExports<'a> {
 }
 
 impl<'a> CachedExports<'a> {
-    fn new(mut value_cache: futures::lock::MutexGuard<'a, HashSet<String>>, exports: HashSet<String>) -> Self {
+    fn new(
+        mut value_cache: futures::lock::MutexGuard<'a, HashSet<String>>,
+        exports: HashSet<String>,
+    ) -> Self {
         value_cache.extend(exports.iter().cloned());
-        Self { value_cache, exports }
+        Self {
+            value_cache,
+            exports,
+        }
     }
 
     fn commit(mut self) {
@@ -1201,7 +1251,8 @@ impl<'a> CachedExports<'a> {
 
 impl Drop for CachedExports<'_> {
     fn drop(&mut self) {
-        self.value_cache.retain(|ident| !self.exports.contains(ident));
+        self.value_cache
+            .retain(|ident| !self.exports.contains(ident));
     }
 }
 

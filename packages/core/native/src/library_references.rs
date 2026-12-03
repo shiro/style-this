@@ -104,10 +104,16 @@ impl LibraryReferences {
             return references;
         }
 
-        let semantic = SemanticBuilder::new().with_build_nodes(true).build(program).semantic;
+        let semantic = SemanticBuilder::new()
+            .with_build_nodes(true)
+            .build(program)
+            .semantic;
         let nodes = semantic.nodes();
         for (source, local, export) in imports {
-            for reference in semantic.scoping().get_resolved_references(local.symbol_id()) {
+            for reference in semantic
+                .scoping()
+                .get_resolved_references(local.symbol_id())
+            {
                 let node_id = reference.node_id();
                 match export {
                     Some(export) => {
