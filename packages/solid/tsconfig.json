@@ -15,7 +15,8 @@
   },
   "include": [
     "src/**/*",
-    "global.d.ts"
+    "global.d.ts",
+    "tests/**/*"
   ],
   "exclude": [
     "node_modules",

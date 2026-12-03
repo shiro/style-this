@@ -51,12 +51,13 @@ export default defineConfig([
     },
   },
   {
-    // type tests: assertions are type-level (`@ts-expect-error`, bare JSX expressions)
+    // type tests: assertions are type-level (`@ts-expect-error`, bare JSX expressions), `{}` is "no props"
     files: ["**/*.test-d.ts"],
     rules: {
       "vitest/expect-expect": "off",
       "@typescript-eslint/ban-ts-comment": "off",
       "@typescript-eslint/no-unused-expressions": "off",
+      "@typescript-eslint/no-empty-object-type": "off",
     },
   },
 ]);
