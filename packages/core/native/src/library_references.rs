@@ -1,6 +1,6 @@
 use crate::{LIBRARY_CORE_IMPORT_NAME, LIBRARY_REACT_IMPORT_NAME, LIBRARY_SOLID_JS_IMPORT_NAME};
 use oxc_ast::AstKind;
-use oxc_ast::ast::{Expression, ImportDeclarationSpecifier, Program, Statement};
+use oxc_ast::ast::{ImportDeclarationSpecifier, Program, Statement};
 use oxc_semantic::SemanticBuilder;
 use oxc_span::{GetSpan, Span};
 use std::collections::{HashMap, HashSet};
@@ -143,7 +143,7 @@ impl LibraryReferences {
         references
     }
 
-    pub fn get(&self, expression: &Expression) -> Option<LibraryExport> {
+    pub fn get(&self, expression: &impl GetSpan) -> Option<LibraryExport> {
         self.exports.get(&expression.span()).copied()
     }
 

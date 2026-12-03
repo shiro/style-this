@@ -2,7 +2,6 @@ use super::atomic::ATOMIC_CLASSES_IDENT;
 use super::dependency_tracker::{DEFAULT_EXPORT, STAR_IMPORT};
 use super::error::TransformError;
 use super::types::{CssVariableIdentifier, VirtualProgramInsert};
-use crate::PREFIX;
 use crate::ast;
 use crate::error_mapping::get_pos_from_offset;
 use crate::library_references::{LibraryExport, LibraryReferences};
@@ -15,6 +14,7 @@ use crate::utils::{
     replace_in_function_using_identifiers, replace_in_function_using_spans,
     replace_in_variable_declarator_using_identifiers, replace_in_variable_declarator_using_spans,
 };
+use crate::{LIBRARY_CORE_IMPORT_NAME, PREFIX};
 use oxc_allocator::{Allocator, ArenaBox, ArenaVec, CloneIn, TakeIn};
 use oxc_ast::ast::{
     BindingIdentifier, BindingPattern, ChainElement, Declaration, ExportDeclaration,
@@ -160,12 +160,18 @@ impl<'a, 'alloc> VisitorTransformer<'a, 'alloc> {
         HashMap<String, String>,
         Program<'alloc>,
     ) {
+        let mut referenced_idents = self.referenced_idents.into_iter().next().unwrap();
         let mut namespace_imports_by_module: HashMap<String, HashSet<String>> = HashMap::new();
-        for (module_id, referenced_idents) in self.namespace_imports.into_values() {
+        for (namespace, (module_id, remote_referenced_idents)) in self.namespace_imports {
+            // only used for our compiled away exports, e.g. `ns.css`, the copied declarations
+            // still reference it, see the named imports skipped by the evaluator
+            if remote_referenced_idents.is_empty() && module_id == LIBRARY_CORE_IMPORT_NAME {
+                referenced_idents.remove(&namespace);
+            }
             namespace_imports_by_module
                 .entry(module_id)
                 .or_default()
-                .extend(referenced_idents);
+                .extend(remote_referenced_idents);
         }
 
         // since we collected variable names buttom-up we reverse
@@ -173,7 +179,7 @@ impl<'a, 'alloc> VisitorTransformer<'a, 'alloc> {
 
         (
             self.css_variable_identifiers,
-            self.referenced_idents.into_iter().next().unwrap(),
+            referenced_idents,
             namespace_imports_by_module,
             self.exported_idents,
             self.tmp_program,
@@ -1578,12 +1584,19 @@ impl<'a, 'alloc> VisitMut<'alloc> for VisitorTransformer<'a, 'alloc> {
     }
 
     fn visit_member_expression(&mut self, it: &mut oxc_ast::ast::MemberExpression<'alloc>) {
+        let library_references = self.library_references;
         if !self.scan_pass
             && let Some(property) = it.static_property_name()
             && let Some(object) = it.object().get_identifier_reference()
             && let Some(remote_referenced_idents) = self.namespace_import_mut(&object.name)
         {
-            remote_referenced_idents.insert(property.display().to_string());
+            // `ns.css`, `ns.style` and `ns.extraClass` are compiled away like named imports of them
+            if !matches!(
+                library_references.get(it),
+                Some(LibraryExport::Css | LibraryExport::Style | LibraryExport::ExtraClass)
+            ) {
+                remote_referenced_idents.insert(property.display().to_string());
+            }
             // the namespace object isn't used as a whole, see `visit_expression`
             return;
         }
