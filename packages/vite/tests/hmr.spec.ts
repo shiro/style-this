@@ -55,7 +55,7 @@ type Environment = ReturnType<typeof createEnvironment>;
 
 const loadCode = async (plugin: Awaited<ReturnType<typeof setupPlugin>>, id: string) => {
   const result = await plugin.load(id);
-  return typeof result === "string" ? result : (result?.code ?? "");
+  return result?.code ?? "";
 };
 
 const transformFile = async (plugin: Awaited<ReturnType<typeof setupPlugin>>, filepath: string) =>

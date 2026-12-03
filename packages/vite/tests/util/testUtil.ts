@@ -1,5 +1,8 @@
 import { beforeEach, vi } from "vitest";
 import { afterEach } from "vitest";
+import type { ConfigPluginContext, Plugin, Rollup, UserConfig } from "vite";
+import remapping from "@ampproject/remapping";
+import type { generateCssSourceMap } from "@style-this/core/cssSourceMap";
 import vitePlugin from "../../src/index";
 import { readFile, stat } from "fs/promises";
 import { dirname, isAbsolute, join, resolve } from "path";
@@ -236,6 +239,23 @@ export const cssOfFile = async (
   return [moduleCss, ...rules].join("\n");
 };
 
+/** The function of a plugin hook, which may be an object with a handler. */
+export const hookHandler = <F extends (...args: never[]) => unknown>(hook: Rollup.ObjectHook<F, object> | undefined) => {
+  if (!hook) throw new Error("the plugin has no such hook");
+  return typeof hook === "function" ? hook : hook.handler;
+};
+
+/** Runs the `config` hook of `plugin` in `ctx`, the plugin doesn't use the config env. */
+export const runConfigHook = (plugin: Plugin, config: UserConfig, ctx = {} as ConfigPluginContext) =>
+  hookHandler(plugin.config).call(ctx, config, { command: "serve", mode: "development" });
+
+/** The decoded mappings `remapping` returns with `decodedMappings: true`, its return type isn't narrowed by it. */
+export const remapDecoded = (map: Parameters<typeof remapping>[0]) => {
+  const { mappings } = remapping(map, () => null, { decodedMappings: true });
+  if (typeof mappings === "string") throw new Error("expected decoded mappings");
+  return mappings;
+};
+
 export const setupPlugin = async (
   resolver: Record<string, string | Promise<string>>,
   options?: Record<string, unknown>,
@@ -249,10 +269,10 @@ export const setupPlugin = async (
     async resolve(id: string, importer?: string) {
       // First try plugin's resolveId for virtual modules
       if (id.startsWith('virtual:style-this:')) {
-        const resolved = plugin.resolveId?.call(ctx, id, '');
+        const resolved = resolveId(id, '');
         if (resolved) {
           return Promise.resolve({
-            id: typeof resolved === 'string' ? resolved : resolved.id,
+            id: resolved,
             external: false,
             resolvedBy: "",
           });
@@ -273,9 +293,18 @@ export const setupPlugin = async (
       });
     },
     addWatchFile: vi.fn(),
-  } as unknown as Parameters<typeof plugin.config>[0];
+  } as unknown as Rollup.TransformPluginContext & ConfigPluginContext;
 
-  const config = plugin.config.bind(ctx);
+  // the hooks of this plugin return narrower types than vite's plugin types
+  const resolveId = hookHandler(plugin.resolveId).bind(ctx) as (id: string, importer?: string) => string | undefined;
+  const load = hookHandler(plugin.load).bind(ctx) as (
+    id: string,
+  ) => Promise<{ code: string; map?: ReturnType<typeof generateCssSourceMap> } | undefined>;
+  const transform = hookHandler(plugin.transform).bind(ctx) as (
+    code: string,
+    id: string,
+  ) => Promise<{ code: string; map: string } | undefined>;
+  const config = (userConfig: UserConfig) => runConfigHook(plugin, userConfig, ctx);
   try {
     await config({});
   } finally {
@@ -285,9 +314,9 @@ export const setupPlugin = async (
   return {
     cssExtension: "css",
     config,
-    transform: plugin.transform.handler.bind(ctx),
-    resolveId: plugin.resolveId.bind(ctx),
-    load: plugin.load.bind(ctx),
+    transform,
+    resolveId,
+    load,
     __getDebugVirtualModules: plugin.__getDebugVirtualModules.bind(ctx),
     /** Renders a build chunk containing the atomic entrypoint, returns the CSS it passes to vite's CSS plugin. */
     renderAtomicCss: async () => {

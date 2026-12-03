@@ -1,6 +1,7 @@
 import vitePlugin from "../src/index";
 import { describe, test, expect } from "vitest";
-import { getResolver, setupPlugin } from "./util/testUtil";
+import type { UserConfig } from "vite";
+import { getResolver, runConfigHook, setupPlugin } from "./util/testUtil";
 
 describe("vite simple", () => {
   test("name", async () => {
@@ -20,12 +21,12 @@ test("transforms the extensions the compiler parses", async () => {
 describe("ssr", () => {
   test("@style-this/core is not externalized", async () => {
     const plugin = vitePlugin();
-    const config: Parameters<typeof plugin.config>[0] = { ssr: { noExternal: "some-lib" } };
-    await plugin.config(config);
+    const config: UserConfig = { ssr: { noExternal: "some-lib" } };
+    await runConfigHook(plugin, config);
     expect(config.ssr?.noExternal).toEqual(["some-lib", "@style-this/core"]);
 
-    const allConfig: Parameters<typeof plugin.config>[0] = { ssr: { noExternal: true } };
-    await plugin.config(allConfig);
+    const allConfig: UserConfig = { ssr: { noExternal: true } };
+    await runConfigHook(plugin, allConfig);
     expect(allConfig.ssr?.noExternal).toBe(true);
   });
 });

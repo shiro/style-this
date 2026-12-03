@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
-import remapping from "@ampproject/remapping";
-import { getResolver, setupPlugin } from "./util/testUtil";
+import type remapping from "@ampproject/remapping";
+import { getResolver, remapDecoded, setupPlugin } from "./util/testUtil";
 
 const filepath = `${__dirname}/entry.tsx`;
 
@@ -22,7 +22,7 @@ function title() { return css\`color: green;\`; }
 
     const cssLines = code.split("\n");
     const sourceLines = source.split("\n");
-    const mapped = remapping(map, () => null, { decodedMappings: true }).mappings.flatMap((segments, line) =>
+    const mapped = remapDecoded(map).flatMap((segments, line) =>
       segments.map(([column, , sourceLine, sourceColumn]) => [
         cssLines[line].slice(column).split("{")[0].trim().replace(/-\w{6}$/, ""),
         sourceLines[sourceLine!].slice(sourceColumn, sourceColumn! + 15),

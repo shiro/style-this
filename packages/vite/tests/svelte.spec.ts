@@ -1,8 +1,7 @@
 import { describe, expect, test } from "vitest";
-import remapping from "@ampproject/remapping";
 import { build, type Plugin, type Rollup } from "vite";
 import vitePlugin from "../src/index";
-import { getResolver, setupPlugin } from "./util/testUtil";
+import { getResolver, remapDecoded, setupPlugin } from "./util/testUtil";
 
 const filepath = `${__dirname}/Card.svelte`;
 
@@ -10,11 +9,12 @@ const transform = async (code: string) => {
   const plugin = await setupPlugin(await getResolver(), { debug: false });
   const result = await plugin.transform(code, filepath);
   const css = await plugin.load(plugin.resolveId(`virtual:style-this:${filepath}.css`, filepath)!);
+  if (!result || !css) throw new Error("the component wasn't transformed");
   return {
-    code: result?.code.replaceAll(__dirname, ""),
-    map: result?.map,
-    css: typeof css === "string" ? css : css?.code,
-    cssMap: typeof css === "string" ? undefined : css?.map,
+    code: result.code.replaceAll(__dirname, ""),
+    map: result.map,
+    css: css.code,
+    cssMap: css.map,
   };
 };
 
@@ -81,20 +81,21 @@ describe("Svelte", () => {
 const shared = css\`margin: 1px;\`;</script>
 `;
     const { code, map, cssMap } = await transform(source);
+    if (!cssMap) throw new Error("the CSS has no source map");
 
     const positionOf = (code: string, text: string) => {
       const lines = code.slice(0, code.indexOf(text)).split("\n");
       return [lines.length - 1, lines.at(-1)!.length];
     };
-    const { mappings } = remapping(map, () => null, { decodedMappings: true });
+    const mappings = remapDecoded(map);
     for (const name of ["local =", "shared ="]) {
-      const [line, column] = positionOf(code!, name);
+      const [line, column] = positionOf(code, name);
       const segment = mappings[line]?.find((segment) => segment[0] === column);
       expect(segment?.slice(2, 4), name).toEqual(positionOf(source, name));
     }
 
     expect(cssMap.sourcesContent).toEqual([source]);
-    const cssMappings = remapping(cssMap, () => null, { decodedMappings: true }).mappings.flat();
+    const cssMappings = remapDecoded(cssMap).flat();
     expect(cssMappings.map((segment) => segment.slice(2, 4))).toEqual(
       expect.arrayContaining([positionOf(source, "css`color"), positionOf(source, "css`margin")]),
     );

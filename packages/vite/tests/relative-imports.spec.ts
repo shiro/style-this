@@ -10,8 +10,8 @@ test("relative imports resolve against the importing file", async () => {
   const cssOf = async (name: string) => {
     const filepath = join(testDir, name);
     await plugin.transform(await readFile(filepath, "utf-8"), filepath);
-    const css = await plugin.load(plugin.resolveId(`virtual:style-this:${filepath}.css`, filepath));
-    return typeof css === "string" ? css : css?.code;
+    const css = await plugin.load(plugin.resolveId(`virtual:style-this:${filepath}.css`, filepath)!);
+    return css?.code;
   };
 
   // `./theme` is a different file from `entry.tsx` and `nested/button.tsx`

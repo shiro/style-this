@@ -39,7 +39,7 @@ describe("multi", () => {
       const filepath = `${testDir}/${file}`;
       await plugin.transform(await readFile(filepath, "utf-8"), filepath);
       const css = await plugin.load(plugin.resolveId(`virtual:style-this:${filepath}.css`, filepath)!);
-      return typeof css === "string" ? css : css?.code;
+      return css?.code;
     };
 
     const css = await transform("b.tsx");

@@ -10,7 +10,7 @@ const setup = async () => {
     const filepath = `${testDir}/${name}`;
     await plugin.transform(await readFile(filepath, "utf-8"), filepath);
     const css = await plugin.load(plugin.resolveId(`virtual:style-this:${filepath}.css`, filepath)!);
-    return typeof css === "string" ? css : css?.code;
+    return css?.code;
   };
   // the evaluated program of `name` for `importer`
   const evaluation = (name: string, importer: string) =>

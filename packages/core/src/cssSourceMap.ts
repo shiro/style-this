@@ -9,7 +9,7 @@ export interface SourceMapSegment {
 }
 
 export interface SourceMap {
-  version: number;
+  version: 3;
   file?: string;
   sources: string[];
   sourcesContent: string[];

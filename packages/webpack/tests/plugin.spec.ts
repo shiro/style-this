@@ -8,9 +8,15 @@ import transformLoader from "../src/loaders/transformLoader";
 import cssLoader from "../src/loaders/cssLoader";
 import { loaderState, runLoader, virtualImport } from "./util";
 
+const createCompiler = (config: webpack.Configuration) => {
+  const compiler = webpack(config);
+  if (!compiler) throw new Error("webpack didn't create a compiler");
+  return compiler;
+};
+
 /** The loaders the rules of `StyleThisPlugin` apply to `request`. */
 const loadersOf = (request: string) => {
-  const { ruleSet } = webpack({ plugins: [new StyleThisPlugin()] }).newCompilationParams().normalModuleFactory;
+  const { ruleSet } = createCompiler({ plugins: [new StyleThisPlugin()] }).newCompilationParams().normalModuleFactory;
   const [resource, resourceQuery = ""] = request.split(/(?=\?)/);
   return ruleSet
     .exec({ resource, resourceQuery, dependency: "esm", issuer: "", issuerLayer: "" })
@@ -42,7 +48,7 @@ export const cls = css\`color: \${color};\`;
     writeFileSync(`${dir}/theme.ts`, `export const color = "red";\n`);
 
     // the config of the loaders `runLoader` runs
-    const compiler = webpack({ plugins: [new StyleThisPlugin()] });
+    const compiler = createCompiler({ plugins: [new StyleThisPlugin()] });
     const { cssFiles } = loaderState();
     const cssModule = `${filepath}.css`;
     const transform = async () => {

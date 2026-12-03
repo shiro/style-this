@@ -16,6 +16,7 @@
   },
   "include": [
     "src/**/*",
+    "tests/*.ts",
     "global.d.ts"
   ],
   "exclude": [

@@ -37,11 +37,11 @@ const createEnvironment = () => {
 };
 
 /** Settles the load, or returns "pending" if it doesn't within a second (it used to hang forever). */
-const settle = async (load: Promise<unknown>) => {
+const settle = async (load: Promise<{ code: string } | undefined>) => {
   const pending = new Promise<"pending">((resolve) => setTimeout(() => resolve("pending"), 1000));
   return Promise.race([
     load.then(
-      (result) => ({ code: typeof result === "string" ? result : ((result as { code?: string })?.code ?? "") }),
+      (result) => ({ code: result?.code ?? "" }),
       (error) => ({ error: (error as Error).message }),
     ),
     pending,

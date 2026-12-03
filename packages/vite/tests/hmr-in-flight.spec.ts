@@ -53,7 +53,7 @@ describe.each([false, true])("edits during in-flight evaluations (atomic: %s)", 
 
   const load = async (suffix: string) => {
     const result = await plugin.load(`${VIRTUAL_PREFIX}${file}${suffix}`);
-    return typeof result === "string" ? { code: result, map: undefined } : result!;
+    return result!;
   };
 
   /** Writes `x.tsx`, runs its HMR update and re-transforms it, without waiting for the evaluation. */

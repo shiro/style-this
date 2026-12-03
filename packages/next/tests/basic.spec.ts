@@ -6,6 +6,12 @@ import webpack, { type Configuration } from "webpack";
 import { withStyleThis } from "../src/index";
 import { loaderConfig, noopCssFiles } from "../src/loaders/consts";
 
+const createCompiler = (config: Configuration) => {
+  const compiler = webpack(config);
+  if (!compiler) throw new Error("webpack didn't create a compiler");
+  return compiler;
+};
+
 const transformGlob = "*.{tsx,ts,jsx,js,mjs,cjs,mts,cts}";
 const pageExtensions = ["tsx", "ts", "jsx", "js"];
 
@@ -83,7 +89,7 @@ describe("withStyleThis", () => {
   ])("applies the webpack loaders of %s", (request, expected) => {
     const webpackConfig: Configuration = { module: { rules: [] }, plugins: [] };
     withStyleThis({}).webpack!(webpackConfig, {} as any);
-    const { ruleSet } = webpack(webpackConfig).newCompilationParams().normalModuleFactory;
+    const { ruleSet } = createCompiler(webpackConfig).newCompilationParams().normalModuleFactory;
     const [resource, resourceQuery] = request.split(/(?=\?)/);
 
     const effects = ruleSet.exec({ resource, resourceQuery, dependency: "esm", issuer: "", issuerLayer: "" });
@@ -118,7 +124,7 @@ describe("withStyleThis", () => {
       plugins: [],
     };
     withStyleThis({}).webpack!(webpackConfig, {} as any);
-    const { ruleSet } = webpack(webpackConfig).newCompilationParams().normalModuleFactory;
+    const { ruleSet } = createCompiler(webpackConfig).newCompilationParams().normalModuleFactory;
 
     const effects = ruleSet.exec({ resource, resourceQuery: "", dependency: "esm", issuer: "", issuerLayer: "" });
     const loaders = effects.flatMap((effect) => (effect.type === "use" ? [effect.value] : []));

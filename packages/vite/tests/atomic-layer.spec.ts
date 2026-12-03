@@ -14,7 +14,7 @@ type Plugin = Awaited<ReturnType<typeof setupPlugin>>;
 
 const loadCode = async (plugin: Plugin, id: string) => {
   const result = await plugin.load(id);
-  return typeof result === "string" ? result : (result?.code ?? "");
+  return result?.code ?? "";
 };
 
 const withStyledFile = async (

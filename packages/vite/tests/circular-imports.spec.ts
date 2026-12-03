@@ -66,7 +66,7 @@ describe.each([false, true])("circular imports (atomic: %s)", (atomic) => {
 
   const load = async (id: string) => {
     const result = await settle(Promise.resolve(plugin.load(id)), `loading ${id}`);
-    return typeof result === "string" ? result : (result?.code ?? "");
+    return result?.code ?? "";
   };
 
   const cssOf = (name: string) => cssOfFile(load, path(name), { atomic });

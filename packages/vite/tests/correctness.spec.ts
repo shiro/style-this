@@ -39,6 +39,6 @@ describe("correctness", () => {
     expect(performance.now() - start).toBeLessThan(1000);
 
     const css = await plugin.load(plugin.resolveId(`virtual:style-this:${filepath}.css`, filepath)!);
-    expect(typeof css === "string" ? css : css?.code).toMatch(/\.nested-\w+ \{\s*color: red;\s*\}/);
+    expect(css?.code).toMatch(/\.nested-\w+ \{\s*color: red;\s*\}/);
   });
 });

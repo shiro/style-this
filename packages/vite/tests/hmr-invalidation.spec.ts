@@ -209,7 +209,7 @@ const createEnvironment = (name = "client") => {
 
 const loadCode = async (plugin: Plugin, id: string) => {
   const result = await plugin.load(id);
-  return typeof result === "string" ? result : (result?.code ?? "");
+  return result?.code ?? "";
 };
 
 describe.each([false, true])("HMR invalidation (atomic: %s)", (atomic) => {

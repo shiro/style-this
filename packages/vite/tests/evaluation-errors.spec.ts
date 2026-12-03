@@ -5,7 +5,7 @@ import { getResolver, setupPlugin } from "./util/testUtil";
 const loadCss = async (plugin: Awaited<ReturnType<typeof setupPlugin>>, filepath: string) => {
   await plugin.transform(await readFile(filepath, "utf-8"), filepath);
   const id = plugin.resolveId(`virtual:style-this:${filepath}.${plugin.cssExtension}`, filepath);
-  return plugin.load(id);
+  return plugin.load(id!);
 };
 
 describe("evaluation errors", () => {
@@ -90,7 +90,7 @@ describe("evaluation errors", () => {
       const resolver = { ...(await getResolver()), [lib]: `${testDir}/node_modules/${lib}/index.js` };
       const plugin = await setupPlugin(resolver, { useRequire, debug: false });
       await plugin.transform(`import { css } from "@style-this/core";\nimport { color } from "${lib}";\n\nexport const text = css\`\n  color: \${color};\n\`;\n`, filepath);
-      return plugin.load(plugin.resolveId(`virtual:style-this:${filepath}.${plugin.cssExtension}`, filepath));
+      return plugin.load(plugin.resolveId(`virtual:style-this:${filepath}.${plugin.cssExtension}`, filepath)!);
     };
 
     // the error message spans multiple lines (the require stack)
