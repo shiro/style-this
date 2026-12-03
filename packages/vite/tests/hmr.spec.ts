@@ -1,68 +1,28 @@
 import { describe, test, expect, vi } from "vitest";
-import { cssOfFile, MONOREPO_ROOT_DIR, setupPlugin } from "./util/testUtil";
+import {
+  ATOMIC_ENTRYPOINT_ID,
+  cssOfFile,
+  createEnvironment,
+  type Environment,
+  failIfHangs,
+  type FakeModule,
+  loadCode,
+  MONOREPO_ROOT_DIR,
+  setupPlugin,
+  type TestPlugin,
+  virtualId,
+} from "./util/testUtil";
 import { mkdtemp, mkdir, readFile, rm, writeFile } from "fs/promises";
 import { join, relative } from "path";
 
-const VIRTUAL_PREFIX = "\0virtual:style-this:";
-const ATOMIC_ENTRYPOINT_ID = `${VIRTUAL_PREFIX}__style_this_atomic_entrypoint.css`;
-
 // like in real projects, sources live inside the cwd (pinned by `setupPlugin`), virtual module ids are relative to it
 const createTempDir = () => mkdtemp(join(__dirname, ".tmp-hmr-"));
-const virtualId = (file: string, ext: string) => `${VIRTUAL_PREFIX}${relative(MONOREPO_ROOT_DIR, file)}.${ext}`;
 
-type FakeModule = { id: string; url: string; file: string; lastHMRTimestamp: number; importers: Set<FakeModule> };
-
-const createModule = (id: string, importers: FakeModule[] = []): FakeModule => ({
-  id,
-  url: `/@id/__x00__${id.slice(1)}`,
-  file: id,
-  lastHMRTimestamp: 0,
-  importers: new Set(importers),
-});
-
-const createEnvironment = (name: string, consumer: "client" | "server") => {
-  const modules = new Map<string, FakeModule>();
-  return {
-    name,
-    config: { consumer, server: { hmr: {} } },
-    reloadModule: vi.fn(),
-    hot: { send: vi.fn() },
-    moduleGraph: {
-      getModuleById: (id: string) => modules.get(id),
-      getModulesByFile: (file: string) =>
-        new Set([...modules.values()].filter((mod) => mod.file === file)),
-      invalidateModule: vi.fn(),
-    },
-    /** Adds a source file with its virtual modules, the way vite would after loading it. */
-    addSourceFile(file: string, atomic: boolean) {
-      const source = createModule(file);
-      modules.set(file, source);
-      for (const ext of atomic ? ["css", "style-this.js"] : ["css"]) {
-        const id = virtualId(file, ext);
-        modules.set(id, createModule(id, [source]));
-      }
-      return source;
-    },
-    addModule(id: string) {
-      const mod = createModule(id);
-      modules.set(id, mod);
-      return mod;
-    },
-  };
-};
-
-type Environment = ReturnType<typeof createEnvironment>;
-
-const loadCode = async (plugin: Awaited<ReturnType<typeof setupPlugin>>, id: string) => {
-  const result = await plugin.load(id);
-  return result?.code ?? "";
-};
-
-const transformFile = async (plugin: Awaited<ReturnType<typeof setupPlugin>>, filepath: string) =>
+const transformFile = async (plugin: TestPlugin, filepath: string) =>
   plugin.transform(await readFile(filepath, "utf-8"), filepath);
 
 const hotUpdate = (
-  plugin: Awaited<ReturnType<typeof setupPlugin>>,
+  plugin: TestPlugin,
   environment: Environment,
   file: string,
   timestamp: number,
@@ -285,16 +245,7 @@ export const style = css\`
         client.addModule(a);
 
         // fail fast instead of waiting for the plugin's 5 minute timeout
-        const load = async (id: string) => {
-          let timeout: NodeJS.Timeout | undefined;
-          const result = await Promise.race([
-            loadCode(plugin, id),
-            new Promise<never>((_, reject) => {
-              timeout = setTimeout(() => reject(new Error(`loading '${id}' timed out`)), 5000);
-            }),
-          ]).finally(() => clearTimeout(timeout));
-          return result;
-        };
+        const load = (id: string) => failIfHangs(loadCode(plugin, id), `loading '${id}'`);
         const cssOf = () => cssOfFile(load, relative(MONOREPO_ROOT_DIR, a), { atomic });
 
         let timestamp = 0;

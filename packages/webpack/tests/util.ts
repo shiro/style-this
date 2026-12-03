@@ -1,5 +1,8 @@
 import path from "path";
+import { mkdtempSync, rmSync } from "fs";
+import { tmpdir } from "os";
 import { createRequire } from "node:module";
+import { beforeEach, onTestFinished } from "vitest";
 import { webpackLoaderConfig, type LoaderOptions } from "../src/loaders/consts";
 import { getState } from "../src/loaders/transform";
 
@@ -19,6 +22,22 @@ export const resolveRequest = (context: string, request: string, cb: ResolveCall
 /** The transformer and virtual modules the loaders with `options` share. */
 export const loaderState = (options: LoaderOptions = {}) => getState(webpackLoaderConfig(options));
 
+// the loader state is per process (and config), tests don't see the virtual modules of earlier ones
+const usedOptions = new Map<string, LoaderOptions>();
+beforeEach(() => {
+  for (const options of usedOptions.values()) {
+    loaderState(options).cssFiles.clear();
+    loaderState(options).atomicFiles.clear();
+  }
+});
+
+/** A temporary directory, removed after the test. */
+export const tempDir = () => {
+  const dir = mkdtempSync(path.join(tmpdir(), "style-this-webpack-"));
+  onTestFinished(() => rmSync(dir, { recursive: true, force: true }));
+  return dir;
+};
+
 /** Any webpack loader, its loader context is built by `runLoader`. */
 export type Loader = (this: never, source: never, inputSourceMap: never) => unknown;
 
@@ -35,6 +54,7 @@ export const runLoader = (
   inputSourceMap?: unknown,
 ) =>
   new Promise<LoaderResult>((resolve) => {
+    usedOptions.set(JSON.stringify(options), options);
     const callback = (err: Error | null | undefined, result?: string | Buffer, map?: unknown) =>
       resolve({ err, result: result?.toString(), map });
     const queryStart = resource.indexOf("?");

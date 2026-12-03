@@ -1,8 +1,9 @@
 import { describe, it, expect } from "vitest";
-import { mkdirSync, writeFileSync } from "fs";
+import { writeFileSync } from "fs";
+import path from "path";
 import transformLoader from "../src/loaders/transformLoader";
 import cssLoader from "../src/loaders/cssLoader";
-import { loaderState, resolveRequest, runLoader, virtualImport } from "./util";
+import { loaderState, resolveRequest, runLoader, tempDir, virtualImport } from "./util";
 
 const styled = (color: string) => `import { css } from "@style-this/core";
 export const cls = css\`
@@ -14,7 +15,7 @@ const SYNTAX_ERROR = "\nconst = ;\n";
 
 describe("transform loader errors", () => {
   it("reports syntax errors instead of hanging", async () => {
-    const filepath = "/tmp/style-this-syntax-error.tsx";
+    const filepath = `${tempDir()}/syntax-error.tsx`;
     const { err } = await runLoader(transformLoader, styled("red") + SYNTAX_ERROR, filepath);
 
     expect(err).toBeInstanceOf(Error);
@@ -22,9 +23,9 @@ describe("transform loader errors", () => {
   });
 
   it("reports the resolver's error for unresolvable imports", async () => {
-    const filepath = "/tmp/style-this-unresolvable.tsx";
+    const filepath = `${tempDir()}/unresolvable.tsx`;
     const code = `import { color } from "./style-this-missing";\n${styled("${color}")}`;
-    const resolveError = new Error("Can't resolve './style-this-missing' in '/tmp'");
+    const resolveError = new Error(`Can't resolve './style-this-missing' in '${path.dirname(filepath)}'`);
     const { result } = await runLoader(transformLoader, code, filepath, {}, {
       getResolve: () => (context, request, cb) =>
         request === "./style-this-missing" ? cb(resolveError) : resolveRequest(context, request, cb),
@@ -35,8 +36,7 @@ describe("transform loader errors", () => {
   });
 
   it("reports the location and code frame of evaluation errors, also in dependencies", async () => {
-    const dir = "/tmp/style-this-evaluation-error";
-    mkdirSync(dir, { recursive: true });
+    const dir = tempDir();
     writeFileSync(`${dir}/dep.js`, `export const color = (() => {\n  throw new Error("no color");\n})();\n`);
     const filepath = `${dir}/entry.tsx`;
     const { result } = await runLoader(transformLoader, `import { color } from "./dep.js";\n${styled("${color}")}`, filepath);
@@ -53,7 +53,7 @@ describe("transform loader errors", () => {
   });
 
   it("evaluates the CSS once a syntax error is fixed", async () => {
-    const filepath = "/tmp/style-this-recover.tsx";
+    const filepath = `${tempDir()}/recover.tsx`;
     const transform = (code: string) => runLoader(transformLoader, code, filepath);
     const css = async (code: string) => {
       const { err, result } = await transform(code);

@@ -5,7 +5,7 @@ import remapping from "@jridgewell/remapping";
 import type { generateCssSourceMap } from "@style-this/core/cssSourceMap";
 import vitePlugin from "../../src/index";
 import { readFile, stat } from "fs/promises";
-import { dirname, isAbsolute, join, resolve } from "path";
+import { dirname, isAbsolute, join, relative, resolve } from "path";
 import { expect } from "vitest";
 
 export const MONOREPO_ROOT_DIR = resolve(join(__dirname, "../../../.."));
@@ -213,6 +213,77 @@ export const resetRandom = (() => {
 
 export const tsx = (raw: TemplateStringsArray) => raw.join("");
 
+export const VIRTUAL_PREFIX = "\0virtual:style-this:";
+export const ATOMIC_ENTRYPOINT_ID = `${VIRTUAL_PREFIX}__style_this_atomic_entrypoint.css`;
+
+export type TestPlugin = Awaited<ReturnType<typeof setupPlugin>>;
+
+/** The code of a module the plugin loads, "" if it has none. */
+export const loadCode = async (plugin: TestPlugin, id: string) => {
+  const result = await plugin.load(id);
+  return result?.code ?? "";
+};
+
+/**
+ * Rejects if `promise` doesn't settle within `ms`, so hangs (e.g. deadlocks, the plugin's own timeouts are minutes)
+ * fail with `label` instead of the test timeout.
+ */
+export const failIfHangs = <T,>(promise: Promise<T>, label: string, ms = 5000) => {
+  let timeout: ReturnType<typeof setTimeout> | undefined;
+  return Promise.race([
+    promise,
+    new Promise<never>((_, reject) => {
+      timeout = setTimeout(() => reject(new Error(`${label} never settled`)), ms);
+    }),
+  ]).finally(() => clearTimeout(timeout));
+};
+
+/** The id of the virtual module `<file>.<ext>`, relative to the cwd `setupPlugin` pins, like vite's for sources in it. */
+export const virtualId = (file: string, ext: string) => `${VIRTUAL_PREFIX}${relative(MONOREPO_ROOT_DIR, file)}.${ext}`;
+
+export type FakeModule = { id: string; url: string; file: string; lastHMRTimestamp: number; importers: Set<FakeModule> };
+
+const createModule = (id: string, importers: FakeModule[] = []): FakeModule => ({
+  id,
+  url: `/@id/__x00__${id.slice(1)}`,
+  file: id,
+  lastHMRTimestamp: 0,
+  importers: new Set(importers),
+});
+
+/** A dev server environment, only the parts the plugin uses. */
+export const createEnvironment = (name = "client", consumer: "client" | "server" = "client") => {
+  const modules = new Map<string, FakeModule>();
+  return {
+    name,
+    config: { consumer, server: { hmr: {} } },
+    reloadModule: vi.fn(),
+    hot: { send: vi.fn() },
+    moduleGraph: {
+      getModuleById: (id: string) => modules.get(id),
+      getModulesByFile: (file: string) => new Set([...modules.values()].filter((mod) => mod.file === file)),
+      invalidateModule: vi.fn(),
+    },
+    /** Adds a source file with its virtual modules, the way vite would after loading it. */
+    addSourceFile(file: string, atomic: boolean) {
+      const source = createModule(file);
+      modules.set(file, source);
+      for (const ext of atomic ? ["css", "style-this.js"] : ["css"]) {
+        const id = virtualId(file, ext);
+        modules.set(id, createModule(id, [source]));
+      }
+      return source;
+    },
+    addModule(id: string) {
+      const mod = createModule(id);
+      modules.set(id, mod);
+      return mod;
+    },
+  };
+};
+
+export type Environment = ReturnType<typeof createEnvironment>;
+
 /**
  * CSS that applies to a file. In atomic mode that's its module CSS plus only the atomic entrypoint rules of the
  * classes its atomic module (`<file>.style-this.js`) currently references, other files' (and stale) atomic rules
@@ -223,15 +294,14 @@ export const cssOfFile = async (
   file: string,
   options: { atomic: boolean },
 ) => {
-  const prefix = "\0virtual:style-this:";
-  const moduleCss = await load(`${prefix}${file}.css`);
+  const moduleCss = await load(`${VIRTUAL_PREFIX}${file}.css`);
   if (!options.atomic) return moduleCss;
 
-  const atomicModule = await load(`${prefix}${file}.style-this.js`);
+  const atomicModule = await load(`${VIRTUAL_PREFIX}${file}.style-this.js`);
   const classes = new Set(
     [...atomicModule.matchAll(/=\s*"([^"]*)"/g)].flatMap(([, value]) => value.split(/\s+/).filter(Boolean)),
   );
-  const entrypoint = await load(`${prefix}__style_this_atomic_entrypoint.css`);
+  const entrypoint = await load(ATOMIC_ENTRYPOINT_ID);
   const rules = [...entrypoint.matchAll(/^\s*\.([\w-]+)[^{]*\{[^}]*\}/gm)]
     .filter(([, name]) => classes.has(name))
     .map(([rule]) => rule.trim());

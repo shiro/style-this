@@ -1,10 +1,8 @@
 import { describe, test, expect, beforeEach, afterEach } from "vitest";
-import { cssOfFile, setupPlugin } from "./util/testUtil";
+import { cssOfFile, loadCode, setupPlugin, type TestPlugin as Plugin } from "./util/testUtil";
 import { mkdtemp, readFile, rm, writeFile } from "fs/promises";
 import { tmpdir } from "os";
 import { basename, join } from "path";
-
-type Plugin = Awaited<ReturnType<typeof setupPlugin>>;
 
 const cssImport = `import { css } from "@style-this/core";`;
 
@@ -116,11 +114,6 @@ export const style = css\`
   color: purple;
 \`;
 `,
-};
-
-const loadCode = async (plugin: Plugin, id: string) => {
-  const result = await plugin.load(id);
-  return result?.code ?? "";
 };
 
 describe.each([false, true])("JSON and other non-JS dependencies (atomic: %s)", (atomic) => {

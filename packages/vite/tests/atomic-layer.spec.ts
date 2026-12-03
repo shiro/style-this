@@ -1,21 +1,12 @@
 import { describe, test, expect } from "vitest";
 import { build, createServer, type InlineConfig, type Rollup } from "vite";
 import vitePlugin from "../src/index";
-import { setupPlugin } from "./util/testUtil";
+import { ATOMIC_ENTRYPOINT_ID, loadCode, setupPlugin, type TestPlugin as Plugin, VIRTUAL_PREFIX } from "./util/testUtil";
 import { mkdtemp, readFile, rm, writeFile } from "fs/promises";
 import { tmpdir } from "os";
 import { join } from "path";
 
-const VIRTUAL_PREFIX = "\0virtual:style-this:";
-const ATOMIC_ENTRYPOINT_ID = `${VIRTUAL_PREFIX}__style_this_atomic_entrypoint.css`;
 const LAYER_ORDER = "@layer theme, base, components, utilities;";
-
-type Plugin = Awaited<ReturnType<typeof setupPlugin>>;
-
-const loadCode = async (plugin: Plugin, id: string) => {
-  const result = await plugin.load(id);
-  return result?.code ?? "";
-};
 
 const withStyledFile = async (
   options: { atomic: boolean },

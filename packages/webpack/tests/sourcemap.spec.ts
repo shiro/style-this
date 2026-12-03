@@ -1,7 +1,7 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, beforeEach } from "vitest";
 import { TraceMap, originalPositionFor } from "@jridgewell/trace-mapping";
 import transformLoader from "../src/loaders/transformLoader";
-import { runLoader } from "./util";
+import { runLoader, tempDir } from "./util";
 
 const code = `import { css } from "@style-this/core";
 export const cls = css\`
@@ -21,7 +21,10 @@ const tracePosition = (output: string, map: unknown) => {
 };
 
 describe("transform loader sourcemaps", () => {
-  const filepath = "/tmp/style-this-sourcemap.tsx";
+  let filepath: string;
+  beforeEach(() => {
+    filepath = `${tempDir()}/sourcemap.tsx`;
+  });
 
   it("maps the transformed code to the source", async () => {
     const { err, result, map } = await runLoader(transformLoader, code, filepath);

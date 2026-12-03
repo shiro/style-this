@@ -1,14 +1,11 @@
 import { describe, it, expect } from "vitest";
-import { mkdirSync, writeFileSync } from "fs";
+import { writeFileSync } from "fs";
 import path from "path";
 import transformLoader from "../src/loaders/transformLoader";
 import atomicProgramLoader from "../src/loaders/atomicProgramLoader";
 import cssLoader from "../src/loaders/cssLoader";
 import type { LoaderOptions } from "../src/loaders/consts";
-import { loaderState, resolveRequest, runLoader, virtualImport, type Loader } from "./util";
-
-const dir = "/tmp/style-this-webpack-atomic";
-mkdirSync(dir, { recursive: true });
+import { loaderState, resolveRequest, runLoader, tempDir, virtualImport, type Loader } from "./util";
 
 const atomic = { atomic: true };
 
@@ -35,6 +32,7 @@ const loadVirtualModules = async (filepath: string, transformed: string, options
 
 describe("atomic mode", () => {
   it("serves the class modules and the CSS with the atomic CSS each file uses", async () => {
+    const dir = tempDir();
     const filepath = `${dir}/serves.tsx`;
     const code = `import { css } from "@style-this/core";
 export const cls = css\`
@@ -45,10 +43,13 @@ export const cls = css\`
 `;
     const transformed = await transform(filepath, code);
     const modules = await loadVirtualModules(filepath, transformed);
-    expect(modules).toMatchInlineSnapshot(`
+    // the class name hashes the (random) file path, the CSS must use the same one
+    const className = modules.classes!.match(/"(cls-[\w-]+) /)![1];
+    const stable = JSON.parse(JSON.stringify(modules).replaceAll(className, "cls-HASH"));
+    expect(stable).toMatchInlineSnapshot(`
       {
-        "classes": "export const cls = "cls-olubkx m-S4bqM mt-Db_Du"",
-        "css": ".cls-olubkx {   &:hover { color: red; } }
+        "classes": "export const cls = "cls-HASH m-S4bqM mt-Db_Du"",
+        "css": ".cls-HASH {   &:hover { color: red; } }
       @layer theme, base, components, utilities;
       @layer utilities {
       @layer r0, r1, r2, r3;
@@ -69,6 +70,7 @@ export const cls = css\`
   });
 
   it("drops the atomic CSS of previous evaluations", async () => {
+    const dir = tempDir();
     const filepath = `${dir}/drops.tsx`;
     const styled = await transform(
       filepath,
@@ -91,6 +93,7 @@ export const cls = css\`
   });
 
   it("resolves extensionless imports when the virtual module loaders transform the file", async () => {
+    const dir = tempDir();
     const filepath = `${dir}/extensionless.tsx`;
     const theme = `${dir}/theme.ts`;
     const code = `import { css } from "@style-this/core";
@@ -127,6 +130,7 @@ export const cls = css\`
   });
 
   it("keeps the modules of each mode apart", async () => {
+    const dir = tempDir();
     const filepath = `${dir}/modes.tsx`;
     const code = `import { css } from "@style-this/core";
 export const cls = css\`

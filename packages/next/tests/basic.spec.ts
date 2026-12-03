@@ -1,7 +1,7 @@
-import { mkdirSync, mkdtempSync } from "fs";
+import { mkdirSync, mkdtempSync, rmSync } from "fs";
 import { tmpdir } from "os";
 import path from "path";
-import { describe, it, expect, vi } from "vitest";
+import { describe, it, expect, vi, onTestFinished } from "vitest";
 import type { NextConfig } from "next";
 import webpack, { type Configuration, type RuleSetRule } from "webpack";
 import { withStyleThis } from "../src/index";
@@ -145,6 +145,7 @@ describe("loaderConfig", () => {
     [["src/pages"], ["page.tsx"], ["src/pages/_app.page.tsx"]],
   ])("imports the CSS of the custom App in %j with %j as global CSS", (pagesDirs, pageExtensions, appFiles) => {
     const dir = mkdtempSync(path.join(tmpdir(), "style-this-next-"));
+    onTestFinished(() => rmSync(dir, { recursive: true, force: true }));
     for (const pagesDir of pagesDirs) mkdirSync(path.join(dir, pagesDir), { recursive: true });
     const { resolveVirtualImport } = loaderConfig({ bundler: "turbopack", atomic: false, pageExtensions }, dir);
     const files = ["_app.tsx", "_app/index.js", "_app.page.tsx", "_app.mjs", "index.tsx"].flatMap((file) =>

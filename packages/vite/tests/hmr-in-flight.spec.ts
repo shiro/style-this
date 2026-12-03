@@ -1,14 +1,10 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from "vitest";
-import { setupPlugin } from "./util/testUtil";
+import { setupPlugin, type TestPlugin as Plugin, VIRTUAL_PREFIX } from "./util/testUtil";
 import { mkdtemp, rm, writeFile } from "fs/promises";
 import { tmpdir } from "os";
 import { join } from "path";
 
-const VIRTUAL_PREFIX = "\0virtual:style-this:";
-
 type TestGlobal = typeof globalThis & { __styleThisTestGate?: () => Promise<string> };
-
-type Plugin = Awaited<ReturnType<typeof setupPlugin>>;
 
 /** Evaluations of `x.tsx` wait for a gate, released by the test to control their order. */
 const source = (width: string) => `import { css } from "@style-this/core";

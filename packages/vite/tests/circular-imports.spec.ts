@@ -2,22 +2,9 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { mkdtemp, readFile, rm, writeFile } from "fs/promises";
 import { tmpdir } from "os";
 import { join } from "path";
-import { cssOfFile, setupPlugin } from "./util/testUtil";
-
-type Plugin = Awaited<ReturnType<typeof setupPlugin>>;
+import { cssOfFile, failIfHangs, loadCode, setupPlugin, type TestPlugin as Plugin } from "./util/testUtil";
 
 const cssImport = `import { css } from "@style-this/core";`;
-
-/** Deadlocks never settle, fail instead of waiting for the test timeout */
-const settle = <T,>(promise: Promise<T>, label: string) => {
-  let timeout: ReturnType<typeof setTimeout>;
-  return Promise.race([
-    promise,
-    new Promise<never>((_, reject) => {
-      timeout = setTimeout(() => reject(new Error(`${label} never settled`)), 3000);
-    }),
-  ]).finally(() => clearTimeout(timeout));
-};
 
 /** Two components styling each other */
 const mutualStyles = {
@@ -62,12 +49,9 @@ describe.each([false, true])("circular imports (atomic: %s)", (atomic) => {
   };
 
   const transform = async (name: string) =>
-    settle(plugin.transform(await readFile(path(name), "utf-8"), path(name)), `transform of ${name}`);
+    failIfHangs(plugin.transform(await readFile(path(name), "utf-8"), path(name)), `transform of ${name}`);
 
-  const load = async (id: string) => {
-    const result = await settle(Promise.resolve(plugin.load(id)), `loading ${id}`);
-    return result?.code ?? "";
-  };
+  const load = (id: string) => failIfHangs(loadCode(plugin, id), `loading ${id}`);
 
   const cssOf = (name: string) => cssOfFile(load, path(name), { atomic });
 
@@ -228,8 +212,8 @@ export const aStyle = css\`color: \${color};\`;
 
     // e.g. vite's client and SSR environments, the second transform skips the pending evaluation
     const code = await readFile(path("a.tsx"), "utf-8");
-    const evaluating = settle(plugin.transform(code, path("a.tsx")), "evaluating transform");
-    await settle(plugin.transform(code, path("a.tsx")), "skipping transform");
+    const evaluating = failIfHangs(plugin.transform(code, path("a.tsx")), "evaluating transform");
+    await failIfHangs(plugin.transform(code, path("a.tsx")), "skipping transform");
     // the skipping transform returns before walking its dependencies
     await new Promise((resolve) => setTimeout(resolve));
 
@@ -269,7 +253,7 @@ export const eStyle = css\`color: \${x};\`;
     );
 
     await transform("e.tsx");
-    await settle(resolvingDependency, "evaluation of m.ts");
+    await failIfHangs(resolvingDependency, "evaluation of m.ts");
 
     await writeFile(path("m.ts"), `import { y } from "./n";\n\nexport const x = "blue";\n`);
     await plugin.hotUpdate.call(

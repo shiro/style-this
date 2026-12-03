@@ -1,14 +1,12 @@
 import { describe, it, expect } from "vitest";
-import { mkdirSync, writeFileSync } from "fs";
+import { writeFileSync } from "fs";
 import transformLoader from "../src/loaders/transformLoader";
 import cssLoader from "../src/loaders/cssLoader";
-import { resolveRequest, runLoader, virtualImport } from "./util";
-
-const dir = "/tmp/style-this-webpack-hmr";
-mkdirSync(dir, { recursive: true });
+import { resolveRequest, runLoader, tempDir, virtualImport } from "./util";
 
 describe("dev edits", () => {
   it("serves the CSS of files gaining and losing styles", async () => {
+    const dir = tempDir();
     const filepath = `${dir}/gaining.tsx`;
     const transform = async (code: string) => {
       writeFileSync(filepath, code);
@@ -37,6 +35,7 @@ export const cls = css\`
   });
 
   it("serves the CSS of files whose dependencies changed", async () => {
+    const dir = tempDir();
     const filepath = `${dir}/importer.tsx`;
     const code = `import { css } from "@style-this/core";
 import { color } from "./theme.ts";

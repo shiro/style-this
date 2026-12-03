@@ -1,13 +1,15 @@
-import { describe, test, expect, vi, beforeEach, afterEach } from "vitest";
-import { setupPlugin } from "./util/testUtil";
+import { describe, test, expect, beforeEach, afterEach } from "vitest";
+import {
+  ATOMIC_ENTRYPOINT_ID,
+  createEnvironment,
+  failIfHangs,
+  setupPlugin,
+  type TestPlugin as Plugin,
+  VIRTUAL_PREFIX,
+} from "./util/testUtil";
 import { mkdtemp, readFile, rm, writeFile } from "fs/promises";
 import { tmpdir } from "os";
 import { join } from "path";
-
-const VIRTUAL_PREFIX = "\0virtual:style-this:";
-const ATOMIC_ENTRYPOINT_ID = `${VIRTUAL_PREFIX}__style_this_atomic_entrypoint.css`;
-
-type Plugin = Awaited<ReturnType<typeof setupPlugin>>;
 
 const cssImport = `import { css } from "@style-this/core";`;
 const styled = (body: string) => `${cssImport}\n\nexport const style = css\`\n  ${body}\n\`;\n`;
@@ -22,31 +24,18 @@ const importRequire = `${cssImport}\nimport other = require("./other");\n\nexpor
 // type-only imports of the other framework are fine
 const mixedFrameworks = `import { styled } from "@style-this/solid";\nimport type { StyleProps } from "@style-this/react";\nimport { styled as reactStyled } from "@style-this/react";\n\nexport const style = styled.div\`\n  color: blue;\n\`;\n`;
 
-const createEnvironment = () => {
-  const modules = new Map<string, { id: string; url: string; file: string; lastHMRTimestamp: number; importers: Set<unknown> }>();
-  return {
-    name: "client",
-    config: { consumer: "client", server: { hmr: {} } },
-    hot: { send: vi.fn() },
-    moduleGraph: {
-      getModuleById: (id: string) => modules.get(id),
-      getModulesByFile: (file: string) => new Set([...modules.values()].filter((mod) => mod.file === file)),
-      invalidateModule: vi.fn(),
-    },
-  };
-};
-
-/** Settles the load, or returns "pending" if it doesn't within a second (it used to hang forever). */
-const settle = async (load: Promise<{ code: string } | undefined>) => {
-  const pending = new Promise<"pending">((resolve) => setTimeout(() => resolve("pending"), 1000));
-  return Promise.race([
+/**
+ * Settles the load into its code or error message. A load that hangs (it used to, forever) rejects, so the test fails
+ * with `label` instead of the error being mistaken for a load error.
+ */
+const settle = (load: Promise<{ code: string } | undefined>, label: string) =>
+  failIfHangs(
     load.then(
       (result) => ({ code: result?.code ?? "" }),
       (error) => ({ error: (error as Error).message }),
     ),
-    pending,
-  ]);
-};
+    label,
+  );
 
 describe.each([false, true])("transform errors (atomic: %s)", (atomic) => {
   let dir: string;
@@ -68,9 +57,9 @@ describe.each([false, true])("transform errors (atomic: %s)", (atomic) => {
 
   /** Loads of the file's virtual modules and, in atomic mode, the atomic entrypoint. */
   const loads = (name: string) => ({
-    css: settle(plugin.load(`${VIRTUAL_PREFIX}${path(name)}.css`)),
-    atomicProgram: atomic ? settle(plugin.load(`${VIRTUAL_PREFIX}${path(name)}.style-this.js`)) : undefined,
-    atomicEntrypoint: atomic ? settle(plugin.load(ATOMIC_ENTRYPOINT_ID)) : undefined,
+    css: settle(plugin.load(`${VIRTUAL_PREFIX}${path(name)}.css`), `loading ${name}.css`),
+    atomicProgram: atomic ? settle(plugin.load(`${VIRTUAL_PREFIX}${path(name)}.style-this.js`), `loading ${name}.style-this.js`) : undefined,
+    atomicEntrypoint: atomic ? settle(plugin.load(ATOMIC_ENTRYPOINT_ID), "loading the atomic entrypoint") : undefined,
   });
 
   const expectError = async (name: string, message: string) => {

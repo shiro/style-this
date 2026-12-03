@@ -1,12 +1,12 @@
 import { describe, it, expect } from "vitest";
-import { mkdirSync, writeFileSync } from "fs";
+import { writeFileSync } from "fs";
 import path from "path";
 import webpack from "webpack";
 import { StyleThisPlugin } from "../src/index";
 import { noopAtomicProgramFile } from "../src/loaders/consts";
 import transformLoader from "../src/loaders/transformLoader";
 import cssLoader from "../src/loaders/cssLoader";
-import { loaderState, runLoader, virtualImport } from "./util";
+import { loaderState, runLoader, tempDir, virtualImport } from "./util";
 
 const createCompiler = (config: webpack.Configuration) => {
   const compiler = webpack(config);
@@ -37,8 +37,7 @@ describe("StyleThisPlugin", () => {
   });
 
   it("drops the modules of removed files and of their importers", async () => {
-    const dir = "/tmp/style-this-webpack-plugin";
-    mkdirSync(dir, { recursive: true });
+    const dir = tempDir();
     const filepath = `${dir}/importer.tsx`;
     const code = `import { css } from "@style-this/core";
 import { color } from "./theme.ts";
