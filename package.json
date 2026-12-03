@@ -15,7 +15,8 @@
     "test:compare-examples": "tsx scripts/compare-examples.ts",
     "change:new": "pnpm changeset",
     "change:save": "pnpm changeset version && pnpm install",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "typecheck": "pnpm -r typecheck"
   },
   "devDependencies": {
     "@changesets/cli": "2.31.0",

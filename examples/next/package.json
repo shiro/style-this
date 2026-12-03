@@ -11,7 +11,8 @@
     "build:atomic": "ATOMIC=1 next build",
     "build:webpack": "next build --webpack",
     "build:webpack:atomic": "ATOMIC=1 next build --webpack",
-    "start": "next start"
+    "start": "next start",
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "@style-this/core": "workspace:",

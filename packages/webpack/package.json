@@ -31,7 +31,8 @@
     "lint:fix": "pnpm lint --fix",
     "test": "vitest run",
     "test:watch": "vitest",
-    "prepublishOnly": "node -e \"if (!process.env.CI) { console.error('Publishing is only allowed from CI'); process.exit(1) }\""
+    "prepublishOnly": "node -e \"if (!process.env.CI) { console.error('Publishing is only allowed from CI'); process.exit(1) }\"",
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "@jridgewell/remapping": "^2.3.5",

@@ -2,7 +2,6 @@ import { css, extraClass } from "@style-this/core";
 import { styled } from "@style-this/react";
 import { useState } from "react";
 import { exportedColorA, exportedNumberA } from "./a";
-import { exportedColorB } from "./b";
 
 const spacing = 16;
 

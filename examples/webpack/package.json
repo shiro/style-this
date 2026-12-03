@@ -7,7 +7,8 @@
     "dev": "webpack serve --mode development",
     "dev:atomic": "ATOMIC=1 webpack serve --mode development",
     "build": "webpack --mode production",
-    "build:atomic": "ATOMIC=1 webpack --mode production"
+    "build:atomic": "ATOMIC=1 webpack --mode production",
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "@style-this/core": "workspace:",

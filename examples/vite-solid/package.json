@@ -7,7 +7,8 @@
     "dev": "pnpm vinxi dev",
     "dev:atomic": "ATOMIC=1 pnpm vinxi dev",
     "build": "vinxi build",
-    "build:dev": "pnpm build"
+    "build:dev": "pnpm build",
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "@solidjs/meta": "0.29.4",

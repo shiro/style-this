@@ -10,7 +10,8 @@
     "build:atomic": "ATOMIC=1 vite build",
     "build:dev": "pnpm build",
     "lint": "oxlint",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "typecheck": "tsc -b"
   },
   "dependencies": {
     "@style-this/core": "workspace:",
