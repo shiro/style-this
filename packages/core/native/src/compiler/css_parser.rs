@@ -178,7 +178,10 @@ fn normalize_declaration(declaration: &str) -> String {
 /// A declaration without surrounding whitespace and `;`, see `trim_css`.
 fn declaration_text(decl_text: &str) -> &str {
     let text = trim_css(decl_text);
-    trim_css_end(text.strip_suffix(';').unwrap_or(text))
+    match text.strip_suffix(';') {
+        Some(without_semi) if !ends_with_escape(without_semi) => trim_css_end(without_semi),
+        _ => text,
+    }
 }
 
 /// Trims CSS whitespace, see `trim_css_end`.
@@ -190,11 +193,15 @@ pub fn trim_css(css: &str) -> &str {
 /// escaped whitespace, e.g. `a\ ` is kept.
 fn trim_css_end(css: &str) -> &str {
     let mut end = css.trim_ascii_end().len();
-    let backslashes = css[..end].bytes().rev().take_while(|&b| b == b'\\').count();
-    if end < css.len() && backslashes % 2 == 1 {
+    if end < css.len() && ends_with_escape(&css[..end]) {
         end += 1;
     }
     &css[..end]
+}
+
+/// Whether the character after `css` is escaped, i.e. `css` ends with an odd number of `\`.
+fn ends_with_escape(css: &str) -> bool {
+    css.bytes().rev().take_while(|&b| b == b'\\').count() % 2 == 1
 }
 
 /// Collapses whitespace runs (e.g. from stripped comments or line breaks) into a single space,
@@ -283,15 +290,19 @@ fn split_top_level_segments(css: &str) -> Vec<TopLevelSegment<'_>> {
             }
             continue;
         }
+        // escaped characters aren't delimiters, e.g. `a\;b` or `a\{b`
+        if was_escaped {
+            continue;
+        }
 
         match ch {
-            '\'' | '"' if !was_escaped => string_char = Some(ch),
+            '\'' | '"' => string_char = Some(ch),
             // quotes in an unquoted url don't start strings, e.g. `url(a'b)`
-            '(' if !was_escaped => match unquoted_url_end(css, idx) {
+            '(' => match unquoted_url_end(css, idx) {
                 Some(url_end) => while chars.next_if(|(idx, _)| *idx < url_end).is_some() {},
                 None => paren_depth += 1,
             },
-            ')' if !was_escaped => paren_depth = paren_depth.saturating_sub(1),
+            ')' => paren_depth = paren_depth.saturating_sub(1),
             '{' if paren_depth == 0 => brace_depth += 1,
             '}' if paren_depth == 0 => {
                 brace_depth -= 1;
@@ -674,6 +685,38 @@ mod tests {
             Some(indoc! {"
                 &:hover {
                   color: blue;
+                }
+            "})
+        );
+    }
+
+    #[test]
+    fn escaped_semicolons_and_braces() {
+        let input = indoc! {r"
+            font-family: a\;b;
+            font-family: a\{b, c\}d;
+            &:hover {
+              font-family: a\}b;
+            }
+            font-family: a\\;
+            font-family: a\;
+        "};
+        let result = parse_css(input);
+
+        assert_eq!(
+            result.atomizable,
+            vec![
+                r"font-family: a\;b".to_string(),
+                r"font-family: a\{b, c\}d".to_string(),
+                r"font-family: a\\".to_string(),
+                r"font-family: a\;".to_string(),
+            ]
+        );
+        assert_eq!(
+            result.non_atomizable.as_deref(),
+            Some(indoc! {r"
+                &:hover {
+                  font-family: a\}b;
                 }
             "})
         );
