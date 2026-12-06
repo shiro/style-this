@@ -1,6 +1,7 @@
 use super::atomic::{atomic_prefix, declaration_property};
 use lightningcss::rules::CssRule;
 use lightningcss::stylesheet::{ParserOptions, StyleSheet};
+use std::iter::Peekable;
 
 /// Result of parsing a CSS block
 #[derive(Debug, Clone)]
@@ -80,56 +81,93 @@ fn strip_leading_lines(text: &str) -> &str {
     &text[line_start..]
 }
 
-/// Replaces comments with whitespace, so `;` and braces inside them don't split segments.
-/// Newlines are kept so line numbers stay the same, unterminated comments run to the end.
-fn strip_comments(css: &str) -> String {
-    let mut output = String::with_capacity(css.len());
-    let mut chars = css.char_indices().peekable();
-    let mut string_char: Option<char> = None;
-    let mut escaped = false;
+/// A slice of CSS, see `tokens`.
+#[derive(Clone, Copy)]
+struct Token<'a> {
+    kind: Kind,
+    text: &'a str,
+}
 
-    while let Some((idx, ch)) = chars.next() {
-        if let Some(quote) = string_char {
-            if !escaped && (ch == quote || is_newline(ch)) {
-                string_char = None;
-            }
-            escaped = escapes_next(ch, escaped, chars.peek().map(|(_, ch)| *ch));
-            output.push(ch);
+#[derive(Clone, Copy, PartialEq)]
+enum Kind {
+    /// A character outside escapes, strings, urls and comments, e.g. a delimiter
+    Char(char),
+    /// A `\` and the escaped character, an escaped `\r\n` is a single newline. A hex escape has up
+    /// to 6 digits and the optional whitespace ending it, e.g. `\31 `.
+    Escape,
+    /// A string with its quotes, an unescaped newline ends a (bad) string. Unclosed at EOF.
+    String { closed: bool },
+    /// The `(` and arguments of an unquoted url, e.g. `(a/*.png)`. An unquoted url is a single
+    /// token, quotes and `/*` in it don't start strings/comments.
+    Url { closed: bool },
+    /// A comment, unterminated ones run to the end
+    Comment,
+}
+
+/// Splits CSS into tokens with their start index, together they're the whole CSS. Delimiters
+/// (`Kind::Char`) in escapes, strings, urls and comments aren't delimiters, e.g. `a\;b` or `"}"`.
+fn tokens(css: &str) -> impl Iterator<Item = (usize, Token<'_>)> {
+    let mut start = 0;
+    std::iter::from_fn(move || {
+        let rest = &css[start..];
+        let ch = rest.chars().next()?;
+        let (kind, len) = match ch {
+            '\\' => (Kind::Escape, escape_len(rest)),
+            '\'' | '"' => string_token(rest, ch),
+            '/' if rest[1..].starts_with('*') => (
+                Kind::Comment,
+                rest[2..].find("*/").map_or(rest.len(), |end| end + 4),
+            ),
+            '(' => match unquoted_url_end(css, start) {
+                Some((end, closed)) => (Kind::Url { closed }, end - start),
+                None => (Kind::Char(ch), 1),
+            },
+            _ => (Kind::Char(ch), ch.len_utf8()),
+        };
+        let token = Token {
+            kind,
+            text: &rest[..len],
+        };
+        start += len;
+        Some((start - len, token))
+    })
+}
+
+/// The length of the escape at the start of `css`, see `Kind::Escape`.
+fn escape_len(css: &str) -> usize {
+    let rest = &css[1..];
+    let hex = rest
+        .bytes()
+        .take(6)
+        .take_while(u8::is_ascii_hexdigit)
+        .count();
+    let next = &rest[hex..];
+    let next_len = if next.starts_with("\r\n") {
+        2
+    } else {
+        next.chars().next().map_or(0, char::len_utf8)
+    };
+    match hex {
+        0 => 1 + next_len,
+        _ if next.starts_with(|ch: char| ch.is_ascii_whitespace()) => 1 + hex + next_len,
+        _ => 1 + hex,
+    }
+}
+
+/// The string at the start of `css`, see `Kind::String`.
+fn string_token(css: &str, quote: char) -> (Kind, usize) {
+    let mut len = 1;
+    while let Some(ch) = css[len..].chars().next() {
+        if ch == '\\' {
+            len += escape_len(&css[len..]);
             continue;
         }
-
-        match ch {
-            '\'' | '"' if !escaped => string_char = Some(ch),
-            '/' if !escaped && chars.peek().is_some_and(|(_, ch)| *ch == '*') => {
-                chars.next();
-                output.push_str("  ");
-                let mut prev = ' ';
-                for (_, ch) in chars.by_ref() {
-                    output.push(if ch == '\n' { '\n' } else { ' ' });
-                    if prev == '*' && ch == '/' {
-                        break;
-                    }
-                    prev = ch;
-                }
-                escaped = false;
-                continue;
-            }
-            // `/*` in an unquoted url is part of the url, e.g. `url(//a/*.png)`
-            '(' if !escaped => {
-                if let Some(url_end) = unquoted_url_end(css, idx) {
-                    output.push_str(&css[idx..url_end]);
-                    while chars.next_if(|(idx, _)| *idx < url_end).is_some() {}
-                    continue;
-                }
-            }
-            _ => {}
+        len += ch.len_utf8();
+        if ch == quote || is_newline(ch) {
+            return (Kind::String { closed: true }, len);
         }
-
-        escaped = escapes_next(ch, escaped, chars.peek().map(|(_, ch)| *ch));
-        output.push(ch);
     }
-
-    output
+    (Kind::String { closed: false }, len)
 }
 
 /// An unescaped newline ends a (bad) string.
@@ -137,18 +175,9 @@ fn is_newline(ch: char) -> bool {
     matches!(ch, '\n' | '\r' | '\x0c')
 }
 
-/// Whether `ch` escapes the next character, an escaped `\r\n` is a single newline.
-fn escapes_next(ch: char, escaped: bool, next: Option<char>) -> bool {
-    if escaped {
-        ch == '\r' && next == Some('\n')
-    } else {
-        ch == '\\'
-    }
-}
-
 /// If the `(` at `paren_idx` starts an unquoted url, e.g. `url(a/*.png)`, the end of the url (after
-/// its `)`). An unquoted url is a single token, quotes and `/*` in it don't start strings/comments.
-fn unquoted_url_end(css: &str, paren_idx: usize) -> Option<usize> {
+/// its `)`) and whether it's closed.
+fn unquoted_url_end(css: &str, paren_idx: usize) -> Option<(usize, bool)> {
     let args = &css[paren_idx + 1..];
     if !ends_with_url_function_name(&css[..paren_idx])
         || args.trim_ascii_start().starts_with(['\'', '"'])
@@ -158,11 +187,11 @@ fn unquoted_url_end(css: &str, paren_idx: usize) -> Option<usize> {
     let mut escaped = false;
     for (idx, ch) in args.char_indices() {
         if ch == ')' && !escaped {
-            return Some(paren_idx + 1 + idx + 1);
+            return Some((paren_idx + 1 + idx + 1, true));
         }
         escaped = ch == '\\' && !escaped;
     }
-    Some(css.len())
+    Some((css.len(), false))
 }
 
 fn ends_with_url_function_name(css: &str) -> bool {
@@ -177,6 +206,24 @@ fn ends_with_url_function_name(css: &str) -> bool {
         && !css[..name_start].ends_with(|ch: char| {
             ch.is_ascii_alphanumeric() || !ch.is_ascii() || matches!(ch, '-' | '_' | '\\')
         })
+}
+
+/// Replaces comments with whitespace, so `;` and braces inside them don't split segments.
+/// Newlines are kept so line numbers stay the same, unterminated comments run to the end.
+fn strip_comments(css: &str) -> String {
+    let mut output = String::with_capacity(css.len());
+    for (_, token) in tokens(css) {
+        match token.kind {
+            Kind::Comment => output.extend(
+                token
+                    .text
+                    .chars()
+                    .map(|ch| if ch == '\n' { '\n' } else { ' ' }),
+            ),
+            _ => output.push_str(token.text),
+        }
+    }
+    output
 }
 
 /// Normalizes a declaration so equivalent ones get the same atomic class: `property: value` with
@@ -236,20 +283,26 @@ fn ends_with_escape(css: &str) -> bool {
 /// is `1 a`.
 fn normalize_whitespace(css: &str) -> String {
     let mut output = String::with_capacity(css.len());
-    let mut chars = css.char_indices().peekable();
-    let mut string_char: Option<char> = None;
+    let mut tokens = tokens(css).map(|(_, token)| token).peekable();
 
     // output index where the current identifier starts and whether it contains escapes
     let mut name: Option<(usize, bool)> = None;
 
-    while let Some((idx, ch)) = chars.next() {
-        let function_name = match string_char {
-            Some(_) => None,
-            None if ch == '\\' => {
+    while let Some(token) = tokens.next() {
+        let ch = match token.kind {
+            Kind::Escape => {
                 name.get_or_insert((output.len(), false)).1 = true;
-                None
+                let trimmed = token.text.trim_ascii_end();
+                let is_hex = token.text[1..].starts_with(|ch: char| ch.is_ascii_hexdigit());
+                if is_hex && trimmed.len() < token.text.len() {
+                    output.push_str(trimmed);
+                    output.push(' ');
+                } else {
+                    output.push_str(token.text);
+                }
+                continue;
             }
-            None if is_name_char(ch) => {
+            Kind::Char(ch) if is_name_char(ch) => {
                 if name.is_none()
                     && output
                         .chars()
@@ -258,68 +311,39 @@ fn normalize_whitespace(css: &str) -> String {
                 {
                     name = Some((output.len(), false));
                 }
-                None
+                output.push(ch);
+                continue;
             }
-            None => name.take().filter(|_| ch == '('),
+            Kind::Char(ch) => Some(ch),
+            _ => None,
         };
-        output.push(ch);
+        if let Some((start, false)) = name.take()
+            && matches!(token.kind, Kind::Char('(') | Kind::Url { .. })
+            && is_case_insensitive_function_name(&output[start..])
+        {
+            output[start..].make_ascii_lowercase();
+        }
+        output.push_str(token.text);
         match ch {
-            '\\' => match chars.next() {
-                Some((_, digit)) if digit.is_ascii_hexdigit() => {
-                    output.push(digit);
-                    for _ in 1..6 {
-                        match chars.next_if(|(_, ch)| ch.is_ascii_hexdigit()) {
-                            Some((_, digit)) => output.push(digit),
-                            None => break,
-                        }
-                    }
-                    output.extend(
-                        chars
-                            .next_if(|(_, ch)| ch.is_ascii_whitespace())
-                            .map(|_| ' '),
-                    );
-                }
-                Some((_, escaped)) => output.push(escaped),
-                None => {}
-            },
-            _ if string_char.is_some() => {
-                if string_char == Some(ch) {
-                    string_char = None;
-                }
+            Some('(' | '[') => {
+                skip_whitespace(&mut tokens);
             }
-            '\'' | '"' => string_char = Some(ch),
-            '(' => {
-                if let Some((start, false)) = function_name
-                    && is_case_insensitive_function_name(&output[start..output.len() - 1])
-                {
-                    output[start..].make_ascii_lowercase();
-                }
-                if let Some(url_end) = unquoted_url_end(css, idx) {
-                    output.push_str(&css[idx + 1..url_end]);
-                    while chars.next_if(|(idx, _)| *idx < url_end).is_some() {}
-                } else {
-                    while chars.next_if(|(_, ch)| ch.is_ascii_whitespace()).is_some() {}
-                }
-            }
-            '[' => while chars.next_if(|(_, ch)| ch.is_ascii_whitespace()).is_some() {},
-            ',' => {
-                while chars.next_if(|(_, ch)| ch.is_ascii_whitespace()).is_some() {}
-                if chars.peek().is_some_and(|(_, ch)| !matches!(ch, ')' | ']')) {
+            Some(',') => {
+                if skip_whitespace(&mut tokens).is_some_and(|ch| !matches!(ch, ')' | ']')) {
                     output.push(' ');
                 }
             }
-            '/' => {
-                while chars.next_if(|(_, ch)| ch.is_ascii_whitespace()).is_some() {}
-                // `/ *` must not become a comment
-                if chars.peek().is_some_and(|(_, ch)| *ch == '*') {
+            // `/ *` must not become a comment
+            Some('/') => {
+                if skip_whitespace(&mut tokens) == Some('*') {
                     output.push(' ');
                 }
             }
-            _ if ch.is_ascii_whitespace() => {
+            Some(ch) if ch.is_ascii_whitespace() => {
                 output.pop();
-                while chars.next_if(|(_, ch)| ch.is_ascii_whitespace()).is_some() {}
-                if chars.peek().is_some_and(|(_, ch)| !matches!(ch, ')' | ']' | ',' | '/'))
-                    || chars.peek().is_some_and(|(_, ch)| *ch == '/') && output.ends_with('*')
+                let next = skip_whitespace(&mut tokens);
+                if next.is_some_and(|ch| !matches!(ch, ')' | ']' | ',' | '/'))
+                    || next == Some('/') && output.ends_with('*')
                 {
                     output.push(' ');
                 }
@@ -330,6 +354,15 @@ fn normalize_whitespace(css: &str) -> String {
 
     close_at_eof(&mut output);
     output
+}
+
+/// Skips whitespace tokens, returns the next character.
+fn skip_whitespace<'a>(tokens: &mut Peekable<impl Iterator<Item = Token<'a>>>) -> Option<char> {
+    while tokens
+        .next_if(|token| matches!(token.kind, Kind::Char(ch) if ch.is_ascii_whitespace()))
+        .is_some()
+    {}
+    tokens.peek().and_then(|token| token.text.chars().next())
 }
 
 fn is_name_char(ch: char) -> bool {
@@ -359,52 +392,19 @@ fn close_at_eof(css: &mut String) {
 
 /// The closers of what's open at the end of the CSS, innermost (e.g. a string's quote) last.
 fn eof_closers(css: &str) -> Vec<char> {
-    scan_blocks(css, |_| {})
-}
-
-/// Scans strings, escapes, unquoted urls and blocks, calling `on_other` with the other characters
-/// outside strings and urls (e.g. delimiters), returns the closers like `eof_closers`.
-fn scan_blocks(css: &str, mut on_other: impl FnMut(char)) -> Vec<char> {
     let mut closers = Vec::new();
-    let mut string_char: Option<char> = None;
-    let mut chars = css.char_indices().peekable();
-
-    while let Some((idx, ch)) = chars.next() {
-        match ch {
-            '\\' => {
-                if chars.next().is_some_and(|(_, ch)| ch == '\r') {
-                    chars.next_if(|(_, ch)| *ch == '\n');
-                }
-            }
-            _ if string_char.is_some() => {
-                if string_char == Some(ch) || is_newline(ch) {
-                    string_char = None;
-                }
-            }
-            '\'' | '"' => string_char = Some(ch),
-            '(' => match unquoted_url_end(css, idx) {
-                Some(url_end) => {
-                    let url = &css[idx + 1..url_end];
-                    let closed = url
-                        .strip_suffix(')')
-                        .is_some_and(|url| !ends_with_escape(url));
-                    if !closed {
-                        closers.push(')');
-                    }
-                    while chars.next_if(|(idx, _)| *idx < url_end).is_some() {}
-                }
-                None => closers.push(')'),
-            },
-            '[' => closers.push(']'),
-            '{' => closers.push('}'),
-            ')' | ']' | '}' if closers.last() == Some(&ch) => {
+    for (_, token) in tokens(css) {
+        match token.kind {
+            Kind::Char('(') | Kind::Url { closed: false } => closers.push(')'),
+            Kind::Char('[') => closers.push(']'),
+            Kind::Char('{') => closers.push('}'),
+            Kind::Char(ch @ (')' | ']' | '}')) if closers.last() == Some(&ch) => {
                 closers.pop();
             }
-            _ => on_other(ch),
+            Kind::String { closed: false } => closers.extend(token.text.chars().next()),
+            _ => {}
         }
     }
-
-    closers.extend(string_char);
     closers
 }
 
@@ -415,42 +415,20 @@ fn split_top_level_segments(css: &str) -> Vec<TopLevelSegment<'_>> {
     let mut segment_start = 0;
     let mut brace_depth = 0;
     let mut paren_depth = 0usize;
-    let mut string_char: Option<char> = None;
-    let mut escaped = false;
-    let mut chars = css.char_indices().peekable();
 
-    while let Some((idx, ch)) = chars.next() {
-        let was_escaped = escaped;
-        escaped = escapes_next(ch, escaped, chars.peek().map(|(_, ch)| *ch));
-
-        if let Some(quote) = string_char {
-            if !was_escaped && (ch == quote || is_newline(ch)) {
-                string_char = None;
-            }
-            continue;
-        }
-        // escaped characters aren't delimiters, e.g. `a\;b` or `a\{b`
-        if was_escaped {
-            continue;
-        }
-
-        match ch {
-            '\'' | '"' => string_char = Some(ch),
-            // quotes in an unquoted url don't start strings, e.g. `url(a'b)`
-            '(' => match unquoted_url_end(css, idx) {
-                Some(url_end) => while chars.next_if(|(idx, _)| *idx < url_end).is_some() {},
-                None => paren_depth += 1,
-            },
-            ')' => paren_depth = paren_depth.saturating_sub(1),
-            '{' if paren_depth == 0 => brace_depth += 1,
-            '}' if paren_depth == 0 => {
+    for (idx, token) in tokens(css) {
+        match token.kind {
+            Kind::Char('(') => paren_depth += 1,
+            Kind::Char(')') => paren_depth = paren_depth.saturating_sub(1),
+            Kind::Char('{') if paren_depth == 0 => brace_depth += 1,
+            Kind::Char('}') if paren_depth == 0 => {
                 brace_depth -= 1;
                 if brace_depth == 0 {
                     segments.push(TopLevelSegment::Block(&css[segment_start..=idx]));
                     segment_start = idx + 1;
                 }
             }
-            ';' if brace_depth == 0 && paren_depth == 0 => {
+            Kind::Char(';') if brace_depth == 0 && paren_depth == 0 => {
                 segments.push(TopLevelSegment::Declaration(&css[segment_start..=idx]));
                 segment_start = idx + 1;
             }
@@ -498,9 +476,7 @@ fn is_atomizable_declaration(decl_text: &str) -> bool {
     }
 
     // a nested `;` is invalid (e.g. `calc(1px;)`), but accepted by lightningcss
-    let mut has_semicolon = false;
-    scan_blocks(without_semi, |ch| has_semicolon |= ch == ';');
-    if has_semicolon {
+    if tokens(without_semi).any(|(_, token)| token.kind == Kind::Char(';')) {
         return false;
     }
 
