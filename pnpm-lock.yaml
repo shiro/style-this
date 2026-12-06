@@ -159,13 +159,13 @@ importers:
     dependencies:
       '@solidjs/meta':
         specifier: 0.29.4
-        version: 0.29.4(solid-js@1.9.10)
+        version: 0.29.4(solid-js@1.9.14)
       '@solidjs/router':
         specifier: 0.15.3
-        version: 0.15.3(solid-js@1.9.10)
+        version: 0.15.3(solid-js@1.9.14)
       '@solidjs/start':
         specifier: 1.2.0
-        version: 1.2.0(solid-js@1.9.10)(supports-color@10.2.2)(vinxi@0.5.8(@types/node@24.9.1)(db0@0.3.4)(debug@4.4.3(supports-color@10.2.2))(ioredis@5.11.1(supports-color@10.2.2))(jiti@2.7.0)(lightningcss@1.30.2)(oxc-parser@0.141.0)(rolldown@1.2.1)(sass@1.90.0)(srvx@0.12.5)(supports-color@10.2.2)(terser@5.44.1)(tsx@4.23.1)(webpack@5.102.1))(vite@7.2.2(@types/node@24.9.1)(jiti@2.7.0)(lightningcss@1.30.2)(sass@1.90.0)(terser@5.44.1)(tsx@4.23.1))
+        version: 1.2.0(solid-js@1.9.14)(supports-color@10.2.2)(vinxi@0.5.8(@types/node@24.9.1)(db0@0.3.4)(debug@4.4.3(supports-color@10.2.2))(ioredis@5.11.1(supports-color@10.2.2))(jiti@2.7.0)(lightningcss@1.30.2)(oxc-parser@0.141.0)(rolldown@1.2.1)(sass@1.90.0)(srvx@0.12.5)(supports-color@10.2.2)(terser@5.44.1)(tsx@4.23.1)(webpack@5.102.1))(vite@7.2.2(@types/node@24.9.1)(jiti@2.7.0)(lightningcss@1.30.2)(sass@1.90.0)(terser@5.44.1)(tsx@4.23.1))
       '@style-this/core':
         specifier: workspace:*
         version: link:../../packages/core
@@ -185,11 +185,11 @@ importers:
         specifier: 1.90.0
         version: 1.90.0
       solid-js:
-        specifier: 1.9.10
-        version: 1.9.10
+        specifier: 1.9.14
+        version: 1.9.14
       solid-labels:
         specifier: 0.17.0
-        version: 0.17.0(@babel/core@7.29.7(supports-color@10.2.2))(solid-js@1.9.10)(supports-color@10.2.2)
+        version: 0.17.0(@babel/core@7.29.7(supports-color@10.2.2))(solid-js@1.9.14)(supports-color@10.2.2)
       typescript:
         specifier: 6.0.3
         version: 6.0.3
@@ -214,7 +214,7 @@ importers:
         version: 4.3.0(prettier@3.6.2)(typescript@6.0.3)
       solid-devtools:
         specifier: 0.34.4
-        version: 0.34.4(solid-js@1.9.10)(supports-color@10.2.2)(vite@7.2.2(@types/node@24.9.1)(jiti@2.7.0)(lightningcss@1.30.2)(sass@1.90.0)(terser@5.44.1)(tsx@4.23.1))
+        version: 0.34.4(solid-js@1.9.14)(supports-color@10.2.2)(vite@7.2.2(@types/node@24.9.1)(jiti@2.7.0)(lightningcss@1.30.2)(sass@1.90.0)(terser@5.44.1)(tsx@4.23.1))
 
   examples/vite-solid-start-2:
     dependencies:
@@ -301,8 +301,8 @@ importers:
         specifier: 6.2.2
         version: 6.2.2(rollup@4.62.4)
       vitest:
-        specifier: 4.0.8
-        version: 4.0.8(@types/node@24.10.1)(jiti@2.7.0)(lightningcss@1.33.0)(sass@1.90.0)(supports-color@10.2.2)(terser@5.44.1)(tsx@4.23.1)
+        specifier: 4.1.9
+        version: 4.1.9(@types/node@24.10.1)(vite@8.2.0(@types/node@24.10.1)(esbuild@0.28.1)(jiti@2.7.0)(sass@1.90.0)(terser@5.44.1)(tsx@4.23.1))
 
   packages/next:
     dependencies:
@@ -343,8 +343,8 @@ importers:
         version: link:../core
     devDependencies:
       solid-js:
-        specifier: 1.9.10
-        version: 1.9.10
+        specifier: 1.9.14
+        version: 1.9.14
 
   packages/vite:
     dependencies:
@@ -374,14 +374,14 @@ importers:
         specifier: ^19.2.8
         version: 19.2.8(react@19.2.8)
       solid-js:
-        specifier: 1.9.10
-        version: 1.9.10
+        specifier: 1.9.14
+        version: 1.9.14
       vite:
         specifier: 7.2.2
         version: 7.2.2(@types/node@24.10.1)(jiti@2.7.0)(lightningcss@1.33.0)(sass@1.90.0)(terser@5.44.1)(tsx@4.23.1)
       vite-plugin-solid:
         specifier: 2.11.14
-        version: 2.11.14(solid-js@1.9.10)(supports-color@10.2.2)(vite@7.2.2(@types/node@24.10.1)(jiti@2.7.0)(lightningcss@1.33.0)(sass@1.90.0)(terser@5.44.1)(tsx@4.23.1))
+        version: 2.11.14(solid-js@1.9.14)(supports-color@10.2.2)(vite@7.2.2(@types/node@24.10.1)(jiti@2.7.0)(lightningcss@1.33.0)(sass@1.90.0)(terser@5.44.1)(tsx@4.23.1))
 
   packages/webpack:
     dependencies:
@@ -2976,22 +2976,8 @@ packages:
       vitest:
         optional: true
 
-  '@vitest/expect@4.0.8':
-    resolution: {integrity: sha512-Rv0eabdP/xjAHQGr8cjBm+NnLHNoL268lMDK85w2aAGLFoVKLd8QGnVon5lLtkXQCoYaNL0wg04EGnyKkkKhPA==}
-
   '@vitest/expect@4.1.9':
     resolution: {integrity: sha512-vl/rYsUKcBr3SnQn166+XR5ZQcgMx3DQhFWdfli/cWpLnLUmbxZvyrJZotLFUryib+LtArYMSTJ5RbQ57ZqrlA==}
-
-  '@vitest/mocker@4.0.8':
-    resolution: {integrity: sha512-9FRM3MZCedXH3+pIh+ME5Up2NBBHDq0wqwhOKkN4VnvCiKbVxddqH9mSGPZeawjd12pCOGnl+lo/ZGHt0/dQSg==}
-    peerDependencies:
-      msw: ^2.4.9
-      vite: ^6.0.0 || ^7.0.0-0
-    peerDependenciesMeta:
-      msw:
-        optional: true
-      vite:
-        optional: true
 
   '@vitest/mocker@4.1.9':
     resolution: {integrity: sha512-EVkXzBjrPGM+cK8/ANWgBrkUCfJfb38/EfTSO8h7pWvKkyPkpWxvR7BkD2MyItMF62C97zAEoqdpUixwR/e+Rw==}
@@ -3004,32 +2990,17 @@ packages:
       vite:
         optional: true
 
-  '@vitest/pretty-format@4.0.8':
-    resolution: {integrity: sha512-qRrjdRkINi9DaZHAimV+8ia9Gq6LeGz2CgIEmMLz3sBDYV53EsnLZbJMR1q84z1HZCMsf7s0orDgZn7ScXsZKg==}
-
   '@vitest/pretty-format@4.1.9':
     resolution: {integrity: sha512-s0iufns3iIFitdgm+YR7g1whCAaGtXz459VS9/PqyKDEEFgYIhsHOQmXgIgDuYCt7DeQmiZT0Qe2OA2p4ZPu5A==}
-
-  '@vitest/runner@4.0.8':
-    resolution: {integrity: sha512-mdY8Sf1gsM8hKJUQfiPT3pn1n8RF4QBcJYFslgWh41JTfrK1cbqY8whpGCFzBl45LN028g0njLCYm0d7XxSaQQ==}
 
   '@vitest/runner@4.1.9':
     resolution: {integrity: sha512-KXLMDtc7oe70+3mJfGrPUWPesswH+3sTxAMAMl8DG7I8IUQT4XW718dY5ID3vPUcmlu27CcKfY4P3h3I29SLJg==}
 
-  '@vitest/snapshot@4.0.8':
-    resolution: {integrity: sha512-Nar9OTU03KGiubrIOFhcfHg8FYaRaNT+bh5VUlNz8stFhCZPNrJvmZkhsr1jtaYvuefYFwK2Hwrq026u4uPWCw==}
-
   '@vitest/snapshot@4.1.9':
     resolution: {integrity: sha512-Jc7RKGNBo8Z28WYIm0Niej4xdSPByRf6mU58VpHQkd6Zh05rlnA+twjbK5HyeIGHxrzsc3mJgS43uM0CZKzaIA==}
 
-  '@vitest/spy@4.0.8':
-    resolution: {integrity: sha512-nvGVqUunyCgZH7kmo+Ord4WgZ7lN0sOULYXUOYuHr55dvg9YvMz3izfB189Pgp28w0vWFbEEfNc/c3VTrqrXeA==}
-
   '@vitest/spy@4.1.9':
     resolution: {integrity: sha512-fHpsS6mIi+PiEW+vcRVOMkX1oSaPKne3VOclSFICPcGOmfKgXPU5iAah+wcNcj2xPrCCmfq99IDGf+EojhhvhA==}
-
-  '@vitest/utils@4.0.8':
-    resolution: {integrity: sha512-pdk2phO5NDvEFfUTxcTP8RFYjVj/kfLSPIN5ebP2Mu9kcIMeAQTbknqcFEyBcC4z2pJlJI9aS5UQjcYfhmKAow==}
 
   '@vitest/utils@4.1.9':
     resolution: {integrity: sha512-A51o8ymO5PpqlWNnBP9ZHPXDIpuMtTLlGSjN7la4US+LJzoUMyhwjA5QXlm39JexgwHKW4Xjs8Z2d3dLCXOeuA==}
@@ -3452,10 +3423,6 @@ packages:
 
   ccount@2.0.1:
     resolution: {integrity: sha512-eyrF0jiFpY+3drT6383f1qhkbGsLSifNAjA61IUjZjmLCWjItY6LB9ft9YhoDgwfmclB2zhu51Lc7+95b8NRAg==}
-
-  chai@6.2.0:
-    resolution: {integrity: sha512-aUTnJc/JipRzJrNADXVvpVqi6CO0dn3nx4EVPxijri+fj3LUUDyZQOgVeW54Ob3Y1Xh9Iz8f+CgaCl8v0mn9bA==}
-    engines: {node: '>=18'}
 
   chai@6.2.2:
     resolution: {integrity: sha512-NUPRluOfOiTKBKvWPtSD4PhFvWCqOi0BGStNWs57X9js7XGTprSmFoz5F0tWhR4WPjNeR9jXqdC7/UpSJTnlRg==}
@@ -4061,10 +4028,6 @@ packages:
   execa@8.0.1:
     resolution: {integrity: sha512-VyhnebXciFV2DESc+p6B+y0LjSm0krU4OgJN44qFAhBY0TJ+1V61tYD2+wHusZ6F9n5K+vl8k0sTy7PEfV4qpg==}
     engines: {node: '>=16.17'}
-
-  expect-type@1.2.2:
-    resolution: {integrity: sha512-JhFGDVJ7tmDJItKhYgJCGLOWjuK9vPxiXoUFLwLDc99NlmklilbiQJwoctZtt13+xMw91MCk/REan6MWHqDjyA==}
-    engines: {node: '>=12.0.0'}
 
   expect-type@1.3.0:
     resolution: {integrity: sha512-knvyeauYhqjOYvQ66MznSMs83wmHrCycNEN6Ao+2AeYEfxUIkuiVxdEa1qlGEPK+We3n0THiDciYSsCcgW/DoA==}
@@ -5896,9 +5859,6 @@ packages:
       vite:
         optional: true
 
-  solid-js@1.9.10:
-    resolution: {integrity: sha512-Coz956cos/EPDlhs6+jsdTxKuJDPT7B5SVIWgABwROyxjY7Xbr8wkzD68Et+NxnV7DLJ3nJdAC2r9InuV/4Jew==}
-
   solid-js@1.9.14:
     resolution: {integrity: sha512-sAEXC0Kk0S1EDg+8ysEWJDbYhA3RRoEjwuySUGlKIemeo0I5YZfOyumNjNs9Sv3y2nmhD+0rW66ag2HsMuQiGQ==}
 
@@ -6146,9 +6106,6 @@ packages:
     resolution: {integrity: sha512-uo33abH+Ays0xYaDysoBt494Hb3hsEczMpcC0MwFl773pazORx4fmvKhclhR1wonUbB6vvpRsvVMwnhfqeMc+A==}
     engines: {node: ^16.14.0 || >= 17.3.0}
 
-  tinyexec@0.3.2:
-    resolution: {integrity: sha512-KQQR9yN7R5+OSwaK0XQoj22pwHoTlgYqmUscPYoknOoWCWfj/5/ABTMRi69FrKU5ffPVh5QcFikpWJI/P1ocHA==}
-
   tinyexec@1.0.2:
     resolution: {integrity: sha512-W/KYk+NFhkmsYpuHq5JykngiOCnxeVL8v8dFnqxSD8qEEdRfXk1SDM6JzNqcERbcGYj9tMrDQBYV9cjgnunFIg==}
     engines: {node: '>=18'}
@@ -6160,10 +6117,6 @@ packages:
   tinyglobby@0.2.17:
     resolution: {integrity: sha512-wXR/dYpcqKmfWpEdZjiKJOwCNFndD0DMnrW/cYjVGttEkBfVgcLFHoNrlj47mjOVic9yyNu65alsgF4NQyTa2g==}
     engines: {node: '>=12.0.0'}
-
-  tinyrainbow@3.0.3:
-    resolution: {integrity: sha512-PSkbLUoxOFRzJYjjxHJt9xro7D+iilgMX/C9lawzVuYiIdcihh9DXmVibBe8lmcFrRi/VzlPjBxbN7rH24q8/Q==}
-    engines: {node: '>=14.0.0'}
 
   tinyrainbow@3.1.0:
     resolution: {integrity: sha512-Bf+ILmBgretUrdJxzXM0SgXLZ3XfiaUuOj/IKQHuTXip+05Xn+uyEYdVg0kYDipTBcLrCVyUzAPz7QmArb0mmw==}
@@ -6725,40 +6678,6 @@ packages:
       vite: ^3.0.0 || ^4.0.0 || ^5.0.0 || ^6.0.0 || ^7.0.0 || ^8.0.0
     peerDependenciesMeta:
       vite:
-        optional: true
-
-  vitest@4.0.8:
-    resolution: {integrity: sha512-urzu3NCEV0Qa0Y2PwvBtRgmNtxhj5t5ULw7cuKhIHh3OrkKTLlut0lnBOv9qe5OvbkMH2g38G7KPDCTpIytBVg==}
-    engines: {node: ^20.0.0 || ^22.0.0 || >=24.0.0}
-    hasBin: true
-    peerDependencies:
-      '@edge-runtime/vm': '*'
-      '@types/debug': ^4.1.12
-      '@types/node': ^20.0.0 || ^22.0.0 || >=24.0.0
-      '@vitest/browser-playwright': 4.0.8
-      '@vitest/browser-preview': 4.0.8
-      '@vitest/browser-webdriverio': 4.0.8
-      '@vitest/ui': 4.0.8
-      happy-dom: '*'
-      jsdom: '*'
-    peerDependenciesMeta:
-      '@edge-runtime/vm':
-        optional: true
-      '@types/debug':
-        optional: true
-      '@types/node':
-        optional: true
-      '@vitest/browser-playwright':
-        optional: true
-      '@vitest/browser-preview':
-        optional: true
-      '@vitest/browser-webdriverio':
-        optional: true
-      '@vitest/ui':
-        optional: true
-      happy-dom:
-        optional: true
-      jsdom:
         optional: true
 
   vitest@4.1.9:
@@ -8693,114 +8612,110 @@ snapshots:
 
   '@sindresorhus/merge-streams@4.0.0': {}
 
-  '@solid-devtools/debugger@0.28.1(solid-js@1.9.10)':
+  '@solid-devtools/debugger@0.28.1(solid-js@1.9.14)':
     dependencies:
       '@nothing-but/utils': 0.17.0
-      '@solid-devtools/shared': 0.20.0(solid-js@1.9.10)
-      '@solid-primitives/bounds': 0.1.7(solid-js@1.9.10)
-      '@solid-primitives/event-listener': 2.4.6(solid-js@1.9.10)
-      '@solid-primitives/keyboard': 1.3.7(solid-js@1.9.10)
-      '@solid-primitives/rootless': 1.5.4(solid-js@1.9.10)
-      '@solid-primitives/scheduled': 1.5.3(solid-js@1.9.10)
-      '@solid-primitives/static-store': 0.1.4(solid-js@1.9.10)
-      '@solid-primitives/utils': 6.4.1(solid-js@1.9.10)
-      solid-js: 1.9.10
+      '@solid-devtools/shared': 0.20.0(solid-js@1.9.14)
+      '@solid-primitives/bounds': 0.1.7(solid-js@1.9.14)
+      '@solid-primitives/event-listener': 2.4.6(solid-js@1.9.14)
+      '@solid-primitives/keyboard': 1.3.7(solid-js@1.9.14)
+      '@solid-primitives/rootless': 1.5.4(solid-js@1.9.14)
+      '@solid-primitives/scheduled': 1.5.3(solid-js@1.9.14)
+      '@solid-primitives/static-store': 0.1.4(solid-js@1.9.14)
+      '@solid-primitives/utils': 6.4.1(solid-js@1.9.14)
+      solid-js: 1.9.14
 
-  '@solid-devtools/shared@0.20.0(solid-js@1.9.10)':
+  '@solid-devtools/shared@0.20.0(solid-js@1.9.14)':
     dependencies:
       '@nothing-but/utils': 0.17.0
-      '@solid-primitives/event-listener': 2.4.6(solid-js@1.9.10)
-      '@solid-primitives/media': 2.3.6(solid-js@1.9.10)
-      '@solid-primitives/refs': 1.1.4(solid-js@1.9.10)
-      '@solid-primitives/rootless': 1.5.4(solid-js@1.9.10)
-      '@solid-primitives/scheduled': 1.5.3(solid-js@1.9.10)
-      '@solid-primitives/static-store': 0.1.4(solid-js@1.9.10)
-      '@solid-primitives/styles': 0.1.4(solid-js@1.9.10)
-      '@solid-primitives/utils': 6.4.1(solid-js@1.9.10)
-      solid-js: 1.9.10
+      '@solid-primitives/event-listener': 2.4.6(solid-js@1.9.14)
+      '@solid-primitives/media': 2.3.6(solid-js@1.9.14)
+      '@solid-primitives/refs': 1.1.4(solid-js@1.9.14)
+      '@solid-primitives/rootless': 1.5.4(solid-js@1.9.14)
+      '@solid-primitives/scheduled': 1.5.3(solid-js@1.9.14)
+      '@solid-primitives/static-store': 0.1.4(solid-js@1.9.14)
+      '@solid-primitives/styles': 0.1.4(solid-js@1.9.14)
+      '@solid-primitives/utils': 6.4.1(solid-js@1.9.14)
+      solid-js: 1.9.14
 
-  '@solid-primitives/bounds@0.1.7(solid-js@1.9.10)':
+  '@solid-primitives/bounds@0.1.7(solid-js@1.9.14)':
     dependencies:
-      '@solid-primitives/event-listener': 2.4.6(solid-js@1.9.10)
-      '@solid-primitives/resize-observer': 2.2.0(solid-js@1.9.10)
-      '@solid-primitives/static-store': 0.1.4(solid-js@1.9.10)
-      '@solid-primitives/utils': 6.4.1(solid-js@1.9.10)
-      solid-js: 1.9.10
+      '@solid-primitives/event-listener': 2.4.6(solid-js@1.9.14)
+      '@solid-primitives/resize-observer': 2.2.0(solid-js@1.9.14)
+      '@solid-primitives/static-store': 0.1.4(solid-js@1.9.14)
+      '@solid-primitives/utils': 6.4.1(solid-js@1.9.14)
+      solid-js: 1.9.14
 
-  '@solid-primitives/event-listener@2.4.6(solid-js@1.9.10)':
+  '@solid-primitives/event-listener@2.4.6(solid-js@1.9.14)':
     dependencies:
-      '@solid-primitives/utils': 6.4.1(solid-js@1.9.10)
-      solid-js: 1.9.10
+      '@solid-primitives/utils': 6.4.1(solid-js@1.9.14)
+      solid-js: 1.9.14
 
-  '@solid-primitives/keyboard@1.3.7(solid-js@1.9.10)':
+  '@solid-primitives/keyboard@1.3.7(solid-js@1.9.14)':
     dependencies:
-      '@solid-primitives/event-listener': 2.4.6(solid-js@1.9.10)
-      '@solid-primitives/rootless': 1.5.4(solid-js@1.9.10)
-      '@solid-primitives/utils': 6.4.1(solid-js@1.9.10)
-      solid-js: 1.9.10
+      '@solid-primitives/event-listener': 2.4.6(solid-js@1.9.14)
+      '@solid-primitives/rootless': 1.5.4(solid-js@1.9.14)
+      '@solid-primitives/utils': 6.4.1(solid-js@1.9.14)
+      solid-js: 1.9.14
 
-  '@solid-primitives/media@2.3.6(solid-js@1.9.10)':
+  '@solid-primitives/media@2.3.6(solid-js@1.9.14)':
     dependencies:
-      '@solid-primitives/event-listener': 2.4.6(solid-js@1.9.10)
-      '@solid-primitives/rootless': 1.5.4(solid-js@1.9.10)
-      '@solid-primitives/static-store': 0.1.4(solid-js@1.9.10)
-      '@solid-primitives/utils': 6.4.1(solid-js@1.9.10)
-      solid-js: 1.9.10
+      '@solid-primitives/event-listener': 2.4.6(solid-js@1.9.14)
+      '@solid-primitives/rootless': 1.5.4(solid-js@1.9.14)
+      '@solid-primitives/static-store': 0.1.4(solid-js@1.9.14)
+      '@solid-primitives/utils': 6.4.1(solid-js@1.9.14)
+      solid-js: 1.9.14
 
-  '@solid-primitives/refs@1.1.4(solid-js@1.9.10)':
+  '@solid-primitives/refs@1.1.4(solid-js@1.9.14)':
     dependencies:
-      '@solid-primitives/utils': 6.4.1(solid-js@1.9.10)
-      solid-js: 1.9.10
+      '@solid-primitives/utils': 6.4.1(solid-js@1.9.14)
+      solid-js: 1.9.14
 
-  '@solid-primitives/resize-observer@2.2.0(solid-js@1.9.10)':
+  '@solid-primitives/resize-observer@2.2.0(solid-js@1.9.14)':
     dependencies:
-      '@solid-primitives/event-listener': 2.4.6(solid-js@1.9.10)
-      '@solid-primitives/rootless': 1.5.4(solid-js@1.9.10)
-      '@solid-primitives/static-store': 0.1.4(solid-js@1.9.10)
-      '@solid-primitives/utils': 6.4.1(solid-js@1.9.10)
-      solid-js: 1.9.10
+      '@solid-primitives/event-listener': 2.4.6(solid-js@1.9.14)
+      '@solid-primitives/rootless': 1.5.4(solid-js@1.9.14)
+      '@solid-primitives/static-store': 0.1.4(solid-js@1.9.14)
+      '@solid-primitives/utils': 6.4.1(solid-js@1.9.14)
+      solid-js: 1.9.14
 
-  '@solid-primitives/rootless@1.5.4(solid-js@1.9.10)':
+  '@solid-primitives/rootless@1.5.4(solid-js@1.9.14)':
     dependencies:
-      '@solid-primitives/utils': 6.4.1(solid-js@1.9.10)
-      solid-js: 1.9.10
+      '@solid-primitives/utils': 6.4.1(solid-js@1.9.14)
+      solid-js: 1.9.14
 
-  '@solid-primitives/scheduled@1.5.3(solid-js@1.9.10)':
+  '@solid-primitives/scheduled@1.5.3(solid-js@1.9.14)':
     dependencies:
-      solid-js: 1.9.10
+      solid-js: 1.9.14
 
-  '@solid-primitives/static-store@0.1.4(solid-js@1.9.10)':
+  '@solid-primitives/static-store@0.1.4(solid-js@1.9.14)':
     dependencies:
-      '@solid-primitives/utils': 6.4.1(solid-js@1.9.10)
-      solid-js: 1.9.10
+      '@solid-primitives/utils': 6.4.1(solid-js@1.9.14)
+      solid-js: 1.9.14
 
-  '@solid-primitives/styles@0.1.4(solid-js@1.9.10)':
+  '@solid-primitives/styles@0.1.4(solid-js@1.9.14)':
     dependencies:
-      '@solid-primitives/rootless': 1.5.4(solid-js@1.9.10)
-      '@solid-primitives/utils': 6.4.1(solid-js@1.9.10)
-      solid-js: 1.9.10
+      '@solid-primitives/rootless': 1.5.4(solid-js@1.9.14)
+      '@solid-primitives/utils': 6.4.1(solid-js@1.9.14)
+      solid-js: 1.9.14
 
-  '@solid-primitives/utils@6.4.1(solid-js@1.9.10)':
+  '@solid-primitives/utils@6.4.1(solid-js@1.9.14)':
     dependencies:
-      solid-js: 1.9.10
-
-  '@solidjs/meta@0.29.4(solid-js@1.9.10)':
-    dependencies:
-      solid-js: 1.9.10
+      solid-js: 1.9.14
 
   '@solidjs/meta@0.29.4(solid-js@1.9.14)':
     dependencies:
       solid-js: 1.9.14
 
-  '@solidjs/router@0.15.3(solid-js@1.9.10)':
+  '@solidjs/router@0.15.3(solid-js@1.9.14)':
     dependencies:
-      solid-js: 1.9.10
+      solid-js: 1.9.14
 
   '@solidjs/router@1.0.0(solid-js@1.9.14)':
     dependencies:
       solid-js: 1.9.14
 
-  '@solidjs/start@1.2.0(solid-js@1.9.10)(supports-color@10.2.2)(vinxi@0.5.8(@types/node@24.9.1)(db0@0.3.4)(debug@4.4.3(supports-color@10.2.2))(ioredis@5.11.1(supports-color@10.2.2))(jiti@2.7.0)(lightningcss@1.30.2)(oxc-parser@0.141.0)(rolldown@1.2.1)(sass@1.90.0)(srvx@0.12.5)(supports-color@10.2.2)(terser@5.44.1)(tsx@4.23.1)(webpack@5.102.1))(vite@7.2.2(@types/node@24.9.1)(jiti@2.7.0)(lightningcss@1.30.2)(sass@1.90.0)(terser@5.44.1)(tsx@4.23.1))':
+  '@solidjs/start@1.2.0(solid-js@1.9.14)(supports-color@10.2.2)(vinxi@0.5.8(@types/node@24.9.1)(db0@0.3.4)(debug@4.4.3(supports-color@10.2.2))(ioredis@5.11.1(supports-color@10.2.2))(jiti@2.7.0)(lightningcss@1.30.2)(oxc-parser@0.141.0)(rolldown@1.2.1)(sass@1.90.0)(srvx@0.12.5)(supports-color@10.2.2)(terser@5.44.1)(tsx@4.23.1)(webpack@5.102.1))(vite@7.2.2(@types/node@24.9.1)(jiti@2.7.0)(lightningcss@1.30.2)(sass@1.90.0)(terser@5.44.1)(tsx@4.23.1))':
     dependencies:
       '@tanstack/server-functions-plugin': 1.121.21(supports-color@10.2.2)(vite@7.2.2(@types/node@24.9.1)(jiti@2.7.0)(lightningcss@1.30.2)(sass@1.90.0)(terser@5.44.1)(tsx@4.23.1))
       '@vinxi/plugin-directives': 0.5.1(vinxi@0.5.8(@types/node@24.9.1)(db0@0.3.4)(debug@4.4.3(supports-color@10.2.2))(ioredis@5.11.1(supports-color@10.2.2))(jiti@2.7.0)(lightningcss@1.30.2)(oxc-parser@0.141.0)(rolldown@1.2.1)(sass@1.90.0)(srvx@0.12.5)(supports-color@10.2.2)(terser@5.44.1)(tsx@4.23.1)(webpack@5.102.1))
@@ -8814,10 +8729,10 @@ snapshots:
       seroval-plugins: 1.3.3(seroval@1.3.2)
       shiki: 1.29.2
       source-map-js: 1.2.1
-      terracotta: 1.1.1(solid-js@1.9.10)
+      terracotta: 1.1.1(solid-js@1.9.14)
       tinyglobby: 0.2.17
       vinxi: 0.5.8(@types/node@24.9.1)(db0@0.3.4)(debug@4.4.3(supports-color@10.2.2))(ioredis@5.11.1(supports-color@10.2.2))(jiti@2.7.0)(lightningcss@1.30.2)(oxc-parser@0.141.0)(rolldown@1.2.1)(sass@1.90.0)(srvx@0.12.5)(supports-color@10.2.2)(terser@5.44.1)(tsx@4.23.1)(webpack@5.102.1)
-      vite-plugin-solid: 2.11.14(solid-js@1.9.10)(supports-color@10.2.2)(vite@7.2.2(@types/node@24.9.1)(jiti@2.7.0)(lightningcss@1.30.2)(sass@1.90.0)(terser@5.44.1)(tsx@4.23.1))
+      vite-plugin-solid: 2.11.14(solid-js@1.9.14)(supports-color@10.2.2)(vite@7.2.2(@types/node@24.9.1)(jiti@2.7.0)(lightningcss@1.30.2)(sass@1.90.0)(terser@5.44.1)(tsx@4.23.1))
     transitivePeerDependencies:
       - '@testing-library/jest-dom'
       - solid-js
@@ -9375,15 +9290,6 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  '@vitest/expect@4.0.8':
-    dependencies:
-      '@standard-schema/spec': 1.1.0
-      '@types/chai': 5.2.3
-      '@vitest/spy': 4.0.8
-      '@vitest/utils': 4.0.8
-      chai: 6.2.0
-      tinyrainbow: 3.0.3
-
   '@vitest/expect@4.1.9':
     dependencies:
       '@standard-schema/spec': 1.1.0
@@ -9393,13 +9299,13 @@ snapshots:
       chai: 6.2.2
       tinyrainbow: 3.1.0
 
-  '@vitest/mocker@4.0.8(vite@7.2.2(@types/node@24.10.1)(jiti@2.7.0)(lightningcss@1.33.0)(sass@1.90.0)(terser@5.44.1)(tsx@4.23.1))':
+  '@vitest/mocker@4.1.9(vite@8.2.0(@types/node@24.10.1)(esbuild@0.28.1)(jiti@2.7.0)(sass@1.90.0)(terser@5.44.1)(tsx@4.23.1))':
     dependencies:
-      '@vitest/spy': 4.0.8
+      '@vitest/spy': 4.1.9
       estree-walker: 3.0.3
       magic-string: 0.30.21
     optionalDependencies:
-      vite: 7.2.2(@types/node@24.10.1)(jiti@2.7.0)(lightningcss@1.33.0)(sass@1.90.0)(terser@5.44.1)(tsx@4.23.1)
+      vite: 8.2.0(@types/node@24.10.1)(esbuild@0.28.1)(jiti@2.7.0)(sass@1.90.0)(terser@5.44.1)(tsx@4.23.1)
 
   '@vitest/mocker@4.1.9(vite@8.2.0(@types/node@24.13.3)(esbuild@0.28.1)(jiti@2.7.0)(sass@1.90.0)(terser@5.44.1)(tsx@4.23.1))':
     dependencies:
@@ -9409,28 +9315,13 @@ snapshots:
     optionalDependencies:
       vite: 8.2.0(@types/node@24.13.3)(esbuild@0.28.1)(jiti@2.7.0)(sass@1.90.0)(terser@5.44.1)(tsx@4.23.1)
 
-  '@vitest/pretty-format@4.0.8':
-    dependencies:
-      tinyrainbow: 3.0.3
-
   '@vitest/pretty-format@4.1.9':
     dependencies:
       tinyrainbow: 3.1.0
 
-  '@vitest/runner@4.0.8':
-    dependencies:
-      '@vitest/utils': 4.0.8
-      pathe: 2.0.3
-
   '@vitest/runner@4.1.9':
     dependencies:
       '@vitest/utils': 4.1.9
-      pathe: 2.0.3
-
-  '@vitest/snapshot@4.0.8':
-    dependencies:
-      '@vitest/pretty-format': 4.0.8
-      magic-string: 0.30.21
       pathe: 2.0.3
 
   '@vitest/snapshot@4.1.9':
@@ -9440,14 +9331,7 @@ snapshots:
       magic-string: 0.30.21
       pathe: 2.0.3
 
-  '@vitest/spy@4.0.8': {}
-
   '@vitest/spy@4.1.9': {}
-
-  '@vitest/utils@4.0.8':
-    dependencies:
-      '@vitest/pretty-format': 4.0.8
-      tinyrainbow: 3.0.3
 
   '@vitest/utils@4.1.9':
     dependencies:
@@ -9728,13 +9612,6 @@ snapshots:
       html-entities: 2.3.3
       parse5: 7.3.0
 
-  babel-preset-solid@1.9.12(@babel/core@7.29.7(supports-color@10.2.2))(solid-js@1.9.10):
-    dependencies:
-      '@babel/core': 7.29.7(supports-color@10.2.2)
-      babel-plugin-jsx-dom-expressions: 0.40.7(@babel/core@7.29.7(supports-color@10.2.2))
-    optionalDependencies:
-      solid-js: 1.9.10
-
   babel-preset-solid@1.9.12(@babel/core@7.29.7(supports-color@10.2.2))(solid-js@1.9.14):
     dependencies:
       '@babel/core': 7.29.7(supports-color@10.2.2)
@@ -9906,8 +9783,6 @@ snapshots:
   caniuse-lite@1.0.30001754: {}
 
   ccount@2.0.1: {}
-
-  chai@6.2.0: {}
 
   chai@6.2.2: {}
 
@@ -10475,8 +10350,6 @@ snapshots:
       onetime: 6.0.0
       signal-exit: 4.1.0
       strip-final-newline: 3.0.0
-
-  expect-type@1.2.2: {}
 
   expect-type@1.3.0: {}
 
@@ -12543,24 +12416,18 @@ snapshots:
       uuid: 8.3.2
       websocket-driver: 0.7.5
 
-  solid-devtools@0.34.4(solid-js@1.9.10)(supports-color@10.2.2)(vite@7.2.2(@types/node@24.9.1)(jiti@2.7.0)(lightningcss@1.30.2)(sass@1.90.0)(terser@5.44.1)(tsx@4.23.1)):
+  solid-devtools@0.34.4(solid-js@1.9.14)(supports-color@10.2.2)(vite@7.2.2(@types/node@24.9.1)(jiti@2.7.0)(lightningcss@1.30.2)(sass@1.90.0)(terser@5.44.1)(tsx@4.23.1)):
     dependencies:
       '@babel/core': 7.29.7(supports-color@10.2.2)
       '@babel/plugin-syntax-typescript': 7.29.7(@babel/core@7.29.7(supports-color@10.2.2))
       '@babel/types': 7.29.8
-      '@solid-devtools/debugger': 0.28.1(solid-js@1.9.10)
-      '@solid-devtools/shared': 0.20.0(solid-js@1.9.10)
-      solid-js: 1.9.10
+      '@solid-devtools/debugger': 0.28.1(solid-js@1.9.14)
+      '@solid-devtools/shared': 0.20.0(solid-js@1.9.14)
+      solid-js: 1.9.14
     optionalDependencies:
       vite: 7.2.2(@types/node@24.9.1)(jiti@2.7.0)(lightningcss@1.30.2)(sass@1.90.0)(terser@5.44.1)(tsx@4.23.1)
     transitivePeerDependencies:
       - supports-color
-
-  solid-js@1.9.10:
-    dependencies:
-      csstype: 3.2.3
-      seroval: 1.3.2
-      seroval-plugins: 1.3.3(seroval@1.3.2)
 
   solid-js@1.9.14:
     dependencies:
@@ -12568,21 +12435,12 @@ snapshots:
       seroval: 1.5.6
       seroval-plugins: 1.5.6(seroval@1.5.6)
 
-  solid-labels@0.17.0(@babel/core@7.29.7(supports-color@10.2.2))(solid-js@1.9.10)(supports-color@10.2.2):
+  solid-labels@0.17.0(@babel/core@7.29.7(supports-color@10.2.2))(solid-js@1.9.14)(supports-color@10.2.2):
     dependencies:
       '@babel/core': 7.29.7(supports-color@10.2.2)
       '@babel/traverse': 7.29.8(supports-color@10.2.2)
       '@babel/types': 7.29.8
-      solid-js: 1.9.10
-    transitivePeerDependencies:
-      - supports-color
-
-  solid-refresh@0.6.3(solid-js@1.9.10)(supports-color@10.2.2):
-    dependencies:
-      '@babel/generator': 7.29.8
-      '@babel/helper-module-imports': 7.29.7(supports-color@10.2.2)
-      '@babel/types': 7.29.8
-      solid-js: 1.9.10
+      solid-js: 1.9.14
     transitivePeerDependencies:
       - supports-color
 
@@ -12594,10 +12452,6 @@ snapshots:
       solid-js: 1.9.14
     transitivePeerDependencies:
       - supports-color
-
-  solid-use@0.9.1(solid-js@1.9.10):
-    dependencies:
-      solid-js: 1.9.10
 
   solid-use@0.9.1(solid-js@1.9.14):
     dependencies:
@@ -12808,11 +12662,6 @@ snapshots:
 
   term-size@2.2.1: {}
 
-  terracotta@1.1.1(solid-js@1.9.10):
-    dependencies:
-      solid-js: 1.9.10
-      solid-use: 0.9.1(solid-js@1.9.10)
-
   terracotta@1.1.1(solid-js@1.9.14):
     dependencies:
       solid-js: 1.9.14
@@ -12854,8 +12703,6 @@ snapshots:
 
   tinyclip@0.1.15: {}
 
-  tinyexec@0.3.2: {}
-
   tinyexec@1.0.2: {}
 
   tinyglobby@0.2.15:
@@ -12867,8 +12714,6 @@ snapshots:
     dependencies:
       fdir: 6.5.0(picomatch@4.0.5)
       picomatch: 4.0.5
-
-  tinyrainbow@3.0.3: {}
 
   tinyrainbow@3.1.0: {}
 
@@ -13257,27 +13102,27 @@ snapshots:
       - xml2js
       - yaml
 
-  vite-plugin-solid@2.11.14(solid-js@1.9.10)(supports-color@10.2.2)(vite@7.2.2(@types/node@24.10.1)(jiti@2.7.0)(lightningcss@1.33.0)(sass@1.90.0)(terser@5.44.1)(tsx@4.23.1)):
+  vite-plugin-solid@2.11.14(solid-js@1.9.14)(supports-color@10.2.2)(vite@7.2.2(@types/node@24.10.1)(jiti@2.7.0)(lightningcss@1.33.0)(sass@1.90.0)(terser@5.44.1)(tsx@4.23.1)):
     dependencies:
       '@babel/core': 7.29.7(supports-color@10.2.2)
       '@types/babel__core': 7.20.5
-      babel-preset-solid: 1.9.12(@babel/core@7.29.7(supports-color@10.2.2))(solid-js@1.9.10)
+      babel-preset-solid: 1.9.12(@babel/core@7.29.7(supports-color@10.2.2))(solid-js@1.9.14)
       merge-anything: 5.1.7
-      solid-js: 1.9.10
-      solid-refresh: 0.6.3(solid-js@1.9.10)(supports-color@10.2.2)
+      solid-js: 1.9.14
+      solid-refresh: 0.6.3(solid-js@1.9.14)(supports-color@10.2.2)
       vite: 7.2.2(@types/node@24.10.1)(jiti@2.7.0)(lightningcss@1.33.0)(sass@1.90.0)(terser@5.44.1)(tsx@4.23.1)
       vitefu: 1.1.3(vite@7.2.2(@types/node@24.10.1)(jiti@2.7.0)(lightningcss@1.33.0)(sass@1.90.0)(terser@5.44.1)(tsx@4.23.1))
     transitivePeerDependencies:
       - supports-color
 
-  vite-plugin-solid@2.11.14(solid-js@1.9.10)(supports-color@10.2.2)(vite@7.2.2(@types/node@24.9.1)(jiti@2.7.0)(lightningcss@1.30.2)(sass@1.90.0)(terser@5.44.1)(tsx@4.23.1)):
+  vite-plugin-solid@2.11.14(solid-js@1.9.14)(supports-color@10.2.2)(vite@7.2.2(@types/node@24.9.1)(jiti@2.7.0)(lightningcss@1.30.2)(sass@1.90.0)(terser@5.44.1)(tsx@4.23.1)):
     dependencies:
       '@babel/core': 7.29.7(supports-color@10.2.2)
       '@types/babel__core': 7.20.5
-      babel-preset-solid: 1.9.12(@babel/core@7.29.7(supports-color@10.2.2))(solid-js@1.9.10)
+      babel-preset-solid: 1.9.12(@babel/core@7.29.7(supports-color@10.2.2))(solid-js@1.9.14)
       merge-anything: 5.1.7
-      solid-js: 1.9.10
-      solid-refresh: 0.6.3(solid-js@1.9.10)(supports-color@10.2.2)
+      solid-js: 1.9.14
+      solid-refresh: 0.6.3(solid-js@1.9.14)(supports-color@10.2.2)
       vite: 7.2.2(@types/node@24.9.1)(jiti@2.7.0)(lightningcss@1.30.2)(sass@1.90.0)(terser@5.44.1)(tsx@4.23.1)
       vitefu: 1.1.3(vite@7.2.2(@types/node@24.9.1)(jiti@2.7.0)(lightningcss@1.30.2)(sass@1.90.0)(terser@5.44.1)(tsx@4.23.1))
     transitivePeerDependencies:
@@ -13347,6 +13192,22 @@ snapshots:
       terser: 5.44.1
       tsx: 4.23.1
 
+  vite@8.2.0(@types/node@24.10.1)(esbuild@0.28.1)(jiti@2.7.0)(sass@1.90.0)(terser@5.44.1)(tsx@4.23.1):
+    dependencies:
+      lightningcss: 1.33.0
+      picomatch: 4.0.5
+      postcss: 8.5.25
+      rolldown: 1.2.1
+      tinyglobby: 0.2.17
+    optionalDependencies:
+      '@types/node': 24.10.1
+      esbuild: 0.28.1
+      fsevents: 2.3.3
+      jiti: 2.7.0
+      sass: 1.90.0
+      terser: 5.44.1
+      tsx: 4.23.1
+
   vite@8.2.0(@types/node@24.13.3)(esbuild@0.28.1)(jiti@2.7.0)(sass@1.90.0)(terser@5.44.1)(tsx@4.23.1):
     dependencies:
       lightningcss: 1.33.0
@@ -13375,43 +13236,32 @@ snapshots:
     optionalDependencies:
       vite: 8.2.0(@types/node@24.13.3)(esbuild@0.28.1)(jiti@2.7.0)(sass@1.90.0)(terser@5.44.1)(tsx@4.23.1)
 
-  vitest@4.0.8(@types/node@24.10.1)(jiti@2.7.0)(lightningcss@1.33.0)(sass@1.90.0)(supports-color@10.2.2)(terser@5.44.1)(tsx@4.23.1):
+  vitest@4.1.9(@types/node@24.10.1)(vite@8.2.0(@types/node@24.10.1)(esbuild@0.28.1)(jiti@2.7.0)(sass@1.90.0)(terser@5.44.1)(tsx@4.23.1)):
     dependencies:
-      '@vitest/expect': 4.0.8
-      '@vitest/mocker': 4.0.8(vite@7.2.2(@types/node@24.10.1)(jiti@2.7.0)(lightningcss@1.33.0)(sass@1.90.0)(terser@5.44.1)(tsx@4.23.1))
-      '@vitest/pretty-format': 4.0.8
-      '@vitest/runner': 4.0.8
-      '@vitest/snapshot': 4.0.8
-      '@vitest/spy': 4.0.8
-      '@vitest/utils': 4.0.8
-      debug: 4.4.3(supports-color@10.2.2)
-      es-module-lexer: 1.7.0
-      expect-type: 1.2.2
+      '@vitest/expect': 4.1.9
+      '@vitest/mocker': 4.1.9(vite@8.2.0(@types/node@24.10.1)(esbuild@0.28.1)(jiti@2.7.0)(sass@1.90.0)(terser@5.44.1)(tsx@4.23.1))
+      '@vitest/pretty-format': 4.1.9
+      '@vitest/runner': 4.1.9
+      '@vitest/snapshot': 4.1.9
+      '@vitest/spy': 4.1.9
+      '@vitest/utils': 4.1.9
+      es-module-lexer: 2.1.0
+      expect-type: 1.3.0
       magic-string: 0.30.21
+      obug: 2.1.3
       pathe: 2.0.3
       picomatch: 4.0.3
-      std-env: 3.10.0
+      std-env: 4.1.0
       tinybench: 2.9.0
-      tinyexec: 0.3.2
+      tinyexec: 1.0.2
       tinyglobby: 0.2.15
-      tinyrainbow: 3.0.3
-      vite: 7.2.2(@types/node@24.10.1)(jiti@2.7.0)(lightningcss@1.33.0)(sass@1.90.0)(terser@5.44.1)(tsx@4.23.1)
+      tinyrainbow: 3.1.0
+      vite: 8.2.0(@types/node@24.10.1)(esbuild@0.28.1)(jiti@2.7.0)(sass@1.90.0)(terser@5.44.1)(tsx@4.23.1)
       why-is-node-running: 2.3.0
     optionalDependencies:
       '@types/node': 24.10.1
     transitivePeerDependencies:
-      - jiti
-      - less
-      - lightningcss
       - msw
-      - sass
-      - sass-embedded
-      - stylus
-      - sugarss
-      - supports-color
-      - terser
-      - tsx
-      - yaml
 
   vitest@4.1.9(@types/node@24.13.3)(vite@8.2.0(@types/node@24.13.3)(esbuild@0.28.1)(jiti@2.7.0)(sass@1.90.0)(terser@5.44.1)(tsx@4.23.1)):
     dependencies:

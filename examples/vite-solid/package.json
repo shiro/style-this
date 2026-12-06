@@ -20,7 +20,7 @@
     "@styled/typescript-styled-plugin": "^1.0.1",
     "classnames": "2.5.1",
     "sass": "1.90.0",
-    "solid-js": "1.9.10",
+    "solid-js": "1.9.14",
     "solid-labels": "0.17.0",
     "typescript": "6.0.3",
     "vinxi": "0.5.8",

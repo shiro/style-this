@@ -35,6 +35,6 @@
     "solid-js": "^1.0.0"
   },
   "devDependencies": {
-    "solid-js": "1.9.10"
+    "solid-js": "1.9.14"
   }
 }
