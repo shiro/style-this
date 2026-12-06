@@ -2,6 +2,7 @@ import path from "path";
 import { mkdtempSync, rmSync } from "fs";
 import { tmpdir } from "os";
 import { createRequire } from "node:module";
+import webpack from "webpack";
 import { beforeEach, onTestFinished } from "vitest";
 import { webpackLoaderConfig, type LoaderOptions } from "../src/loaders/consts";
 import { getState } from "../src/loaders/transform";
@@ -17,6 +18,31 @@ export const resolveRequest = (context: string, request: string, cb: ResolveCall
   } catch (err) {
     cb(err as Error);
   }
+};
+
+let webpackResolver: ReturnType<webpack.Compiler["resolverFactory"]["get"]> | undefined;
+
+/**
+ * A loader context `getResolve` with webpack's resolver, configured like a TS project. The resolve options passed
+ * to `getResolve` (e.g. `fullySpecified`) are ignored.
+ */
+export const webpackGetResolve = () => (context: string, request: string, cb: ResolveCallback) => {
+  webpackResolver ??= webpack({})!.resolverFactory.get("normal", {
+    extensions: [".tsx", ".ts", ".jsx", ".js", ".json"],
+    conditionNames: ["import", "module", "default"],
+  });
+  webpackResolver.resolve({}, context, request, {}, (err, result) => cb(err ?? null, result || undefined));
+};
+
+/** Rejects if `promise` doesn't settle within `ms`, so hangs fail with `label` instead of the test timeout. */
+export const failIfHangs = <T>(promise: Promise<T>, label: string, ms = 5000) => {
+  let timeout: ReturnType<typeof setTimeout> | undefined;
+  return Promise.race([
+    promise,
+    new Promise<never>((_, reject) => {
+      timeout = setTimeout(() => reject(new Error(`${label} never settled`)), ms);
+    }),
+  ]).finally(() => clearTimeout(timeout));
 };
 
 /** The transformer and virtual modules the loaders with `options` share. */
