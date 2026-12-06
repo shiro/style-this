@@ -48,6 +48,7 @@ pub fn parse_css(css: &str) -> ParseCssResult {
             .map(strip_leading_lines)
             .collect::<Vec<_>>()
             .join("\n");
+        close_at_eof(&mut output);
         if css.ends_with('\n') {
             output.push('\n');
         }
@@ -89,10 +90,10 @@ fn strip_comments(css: &str) -> String {
 
     while let Some((idx, ch)) = chars.next() {
         if let Some(quote) = string_char {
-            if ch == quote && !escaped {
+            if !escaped && (ch == quote || is_newline(ch)) {
                 string_char = None;
             }
-            escaped = ch == '\\' && !escaped;
+            escaped = escapes_next(ch, escaped, chars.peek().map(|(_, ch)| *ch));
             output.push(ch);
             continue;
         }
@@ -124,11 +125,25 @@ fn strip_comments(css: &str) -> String {
             _ => {}
         }
 
-        escaped = ch == '\\' && !escaped;
+        escaped = escapes_next(ch, escaped, chars.peek().map(|(_, ch)| *ch));
         output.push(ch);
     }
 
     output
+}
+
+/// An unescaped newline ends a (bad) string.
+fn is_newline(ch: char) -> bool {
+    matches!(ch, '\n' | '\r' | '\x0c')
+}
+
+/// Whether `ch` escapes the next character, an escaped `\r\n` is a single newline.
+fn escapes_next(ch: char, escaped: bool, next: Option<char>) -> bool {
+    if escaped {
+        ch == '\r' && next == Some('\n')
+    } else {
+        ch == '\\'
+    }
 }
 
 /// If the `(` at `paren_idx` starts an unquoted url, e.g. `url(a/*.png)`, the end of the url (after
@@ -175,11 +190,14 @@ fn normalize_declaration(declaration: &str) -> String {
     )
 }
 
-/// A declaration without surrounding whitespace and `;`, see `trim_css`.
+/// A declaration without surrounding whitespace and `;`, see `trim_css`. A `;` in an unclosed
+/// string or function (e.g. `calc(1px;`) is part of the value.
 fn declaration_text(decl_text: &str) -> &str {
     let text = trim_css(decl_text);
     match text.strip_suffix(';') {
-        Some(without_semi) if !ends_with_escape(without_semi) => trim_css_end(without_semi),
+        Some(without_semi) if !ends_with_escape(without_semi) && eof_closers(text).is_empty() => {
+            trim_css_end(without_semi)
+        }
         _ => text,
     }
 }
@@ -190,11 +208,17 @@ pub fn trim_css(css: &str) -> &str {
 }
 
 /// Trims trailing CSS whitespace, which is only ASCII (e.g. U+00A0 is a name character), except
-/// escaped whitespace, e.g. `a\ ` is kept.
+/// escaped whitespace, e.g. `a\ ` is kept, and whitespace in a string, e.g. `"a ` at EOF.
 fn trim_css_end(css: &str) -> &str {
     let mut end = css.trim_ascii_end().len();
     if end < css.len() && ends_with_escape(&css[..end]) {
         end += 1;
+    }
+    // up to the newline ending a (bad) string, otherwise the string would be closed at EOF
+    if end < css.len() && matches!(eof_closers(&css[..end]).last(), Some('\'' | '"')) {
+        end = css[end..]
+            .find(is_newline)
+            .map_or(css.len(), |newline| end + newline + 1);
     }
     &css[..end]
 }
@@ -256,7 +280,7 @@ fn normalize_whitespace(css: &str) -> String {
                     );
                 }
                 Some((_, escaped)) => output.push(escaped),
-                None => replace_eof_escape(&mut output, string_char.is_some()),
+                None => {}
             },
             _ if string_char.is_some() => {
                 if string_char == Some(ch) {
@@ -273,9 +297,6 @@ fn normalize_whitespace(css: &str) -> String {
                 if let Some(url_end) = unquoted_url_end(css, idx) {
                     output.push_str(&css[idx + 1..url_end]);
                     while chars.next_if(|(idx, _)| *idx < url_end).is_some() {}
-                    if url_end == css.len() {
-                        replace_eof_escape(&mut output, false);
-                    }
                 } else {
                     while chars.next_if(|(_, ch)| ch.is_ascii_whitespace()).is_some() {}
                 }
@@ -307,6 +328,7 @@ fn normalize_whitespace(css: &str) -> String {
         }
     }
 
+    close_at_eof(&mut output);
     output
 }
 
@@ -320,15 +342,70 @@ fn is_case_insensitive_function_name(name: &str) -> bool {
     name.starts_with(|ch: char| is_name_char(ch) && ch != '-' && !ch.is_ascii_digit())
 }
 
-/// A `\` at the end of the CSS escapes nothing, but would escape what follows once the declaration
-/// is emitted or joined (e.g. `a\; b`). Per css-syntax it's U+FFFD at EOF, and ignored in strings.
-fn replace_eof_escape(output: &mut String, in_string: bool) {
-    if ends_with_escape(output) {
-        output.pop();
-        if !in_string {
-            output.push('\u{fffd}');
+/// Strings, urls, functions and blocks left open at the end of the CSS, and a trailing `\`, would
+/// swallow what follows once the CSS is emitted or joined (e.g. `content: "a }` or `a\; b`). Per
+/// css-syntax they're closed at EOF and the `\` is U+FFFD (ignored in strings), so do the same.
+/// Comments must already be stripped.
+fn close_at_eof(css: &mut String) {
+    let closers = eof_closers(css);
+    if ends_with_escape(css) {
+        css.pop();
+        if !matches!(closers.last(), Some('\'' | '"')) {
+            css.push('\u{fffd}');
         }
     }
+    css.extend(closers.into_iter().rev());
+}
+
+/// The closers of what's open at the end of the CSS, innermost (e.g. a string's quote) last.
+fn eof_closers(css: &str) -> Vec<char> {
+    scan_blocks(css, |_| {})
+}
+
+/// Scans strings, escapes, unquoted urls and blocks, calling `on_other` with the other characters
+/// outside strings and urls (e.g. delimiters), returns the closers like `eof_closers`.
+fn scan_blocks(css: &str, mut on_other: impl FnMut(char)) -> Vec<char> {
+    let mut closers = Vec::new();
+    let mut string_char: Option<char> = None;
+    let mut chars = css.char_indices().peekable();
+
+    while let Some((idx, ch)) = chars.next() {
+        match ch {
+            '\\' => {
+                if chars.next().is_some_and(|(_, ch)| ch == '\r') {
+                    chars.next_if(|(_, ch)| *ch == '\n');
+                }
+            }
+            _ if string_char.is_some() => {
+                if string_char == Some(ch) || is_newline(ch) {
+                    string_char = None;
+                }
+            }
+            '\'' | '"' => string_char = Some(ch),
+            '(' => match unquoted_url_end(css, idx) {
+                Some(url_end) => {
+                    let url = &css[idx + 1..url_end];
+                    let closed = url
+                        .strip_suffix(')')
+                        .is_some_and(|url| !ends_with_escape(url));
+                    if !closed {
+                        closers.push(')');
+                    }
+                    while chars.next_if(|(idx, _)| *idx < url_end).is_some() {}
+                }
+                None => closers.push(')'),
+            },
+            '[' => closers.push(']'),
+            '{' => closers.push('}'),
+            ')' | ']' | '}' if closers.last() == Some(&ch) => {
+                closers.pop();
+            }
+            _ => on_other(ch),
+        }
+    }
+
+    closers.extend(string_char);
+    closers
 }
 
 /// Split CSS into top-level segments (declarations and blocks), `;` and braces inside parentheses
@@ -344,10 +421,10 @@ fn split_top_level_segments(css: &str) -> Vec<TopLevelSegment<'_>> {
 
     while let Some((idx, ch)) = chars.next() {
         let was_escaped = escaped;
-        escaped = ch == '\\' && !escaped;
+        escaped = escapes_next(ch, escaped, chars.peek().map(|(_, ch)| *ch));
 
         if let Some(quote) = string_char {
-            if ch == quote && !was_escaped {
+            if !was_escaped && (ch == quote || is_newline(ch)) {
                 string_char = None;
             }
             continue;
@@ -420,7 +497,17 @@ fn is_atomizable_declaration(decl_text: &str) -> bool {
         return false;
     }
 
-    let wrapped = format!("a {{ {} }}", without_semi);
+    // a nested `;` is invalid (e.g. `calc(1px;)`), but accepted by lightningcss
+    let mut has_semicolon = false;
+    scan_blocks(without_semi, |ch| has_semicolon |= ch == ';');
+    if has_semicolon {
+        return false;
+    }
+
+    // validate what's emitted, an unclosed declaration would swallow the ` }`
+    let mut declaration = without_semi.to_string();
+    close_at_eof(&mut declaration);
+    let wrapped = format!("a {{ {} }}", declaration);
 
     let stylesheet = match StyleSheet::parse(
         &wrapped,
@@ -689,14 +776,38 @@ mod tests {
                 "aspect-ratio: 1/ * 2 * /3".to_string(),
             ]
         );
-        // a trailing `\` is U+FFFD at EOF (ignored in strings), it must not escape what follows
+        // at EOF a trailing `\` is U+FFFD (ignored in strings) and strings, urls, functions and
+        // blocks are closed, they must not escape or swallow what follows
         for (input, expected) in [
             (r"color: red\", "color: red\u{fffd}"),
             (r"color: red\\", r"color: red\\"),
-            (r"content: 'a\", "content: 'a"),
-            (r"background: url(a\", "background: url(a\u{fffd}"),
+            (r"content: 'a\", "content: 'a'"),
+            (r"background: url(a\", "background: url(a\u{fffd})"),
+            (r#"content: "a"#, r#"content: "a""#),
+            ("width: calc(1px + (2px", "width: calc(1px + (2px))"),
+            ("background: url(a", "background: url(a)"),
+            (r"background: url(a\)", r"background: url(a\))"),
+            (r#"background: url("a"#, r#"background: url("a")"#),
+            ("grid-template-columns: [a", "grid-template-columns: [a]"),
+            (r#"content: "(" var(--a, ']"#, r#"content: "(" var(--a, ']')"#),
+            (r#"content: "a;"#, r#"content: "a;""#),
+            ("content: \"a ", "content: \"a \""),
         ] {
             assert_eq!(parse_css(input).atomizable, vec![expected.to_string()]);
+        }
+        for (input, expected) in [
+            ("--x: calc(1px", "--x: calc(1px)"),
+            ("&:hover { width: calc(1px", "&:hover { width: calc(1px)}"),
+            ("--x: \"a\n--y: (b", "--x: \"a\n--y: (b)"),
+            ("--x: a\\", "--x: a\u{fffd}"),
+            // a newline ends the string, the comment is stripped
+            ("--x: \"a\n/* x", "--x: \"a\n"),
+            ("--x: \"a \n/* x", "--x: \"a \n"),
+            ("--x: \"a\\\r\n/* x", "--x: \"a\\\r\n/* x\""),
+            // a `;` in an unclosed function is part of the (invalid) value
+            ("width: calc(1px;", "width: calc(1px;)"),
+        ] {
+            assert_eq!(parse_css(input).non_atomizable.as_deref(), Some(expected));
         }
 
         // only ASCII whitespace is CSS whitespace, U+00A0 is a name character
