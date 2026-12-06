@@ -169,6 +169,13 @@ pub(crate) fn get_import_export_name<'a>(
     }
 }
 
+type DependencyFuture<'alloc> = std::pin::Pin<
+    Box<
+        dyn futures::future::Future<Output = Result<Vec<Statement<'alloc>>, TransformError>>
+            + 'alloc,
+    >,
+>;
+
 #[allow(clippy::too_many_arguments)]
 /// Iterate over program's imports and run an evaluation on each of them we import referenced
 /// identifiers from.
@@ -183,14 +190,7 @@ fn evaluate_dependencies<'alloc>(
     cwd: &str,
     skip_css_eval: bool,
     import_chain: Rc<Vec<String>>,
-) -> Vec<
-    std::pin::Pin<
-        std::boxed::Box<
-            dyn futures::future::Future<Output = Result<Vec<Statement<'alloc>>, TransformError>>
-                + 'alloc,
-        >,
-    >,
-> {
+) -> Vec<DependencyFuture<'alloc>> {
     let mut futures = vec![];
     let cwd = cwd.to_string();
 

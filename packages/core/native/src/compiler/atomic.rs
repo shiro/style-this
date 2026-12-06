@@ -21,10 +21,8 @@ use std::sync::LazyLock;
 /// of strings without escapes, so every quoted string is either a key or a value.
 fn flat_json_entries(json: &'static str) -> Vec<(&'static str, &'static str)> {
     let strings: Vec<&'static str> = json.split('"').skip(1).step_by(2).collect();
-    strings
-        .chunks_exact(2)
-        .map(|pair| (pair[0], pair[1]))
-        .collect()
+    let (pairs, _) = strings.as_chunks::<2>();
+    pairs.iter().map(|&[key, value]| (key, value)).collect()
 }
 
 /// Property -> class prefix

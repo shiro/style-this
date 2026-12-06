@@ -1,11 +1,11 @@
 pub mod atomic;
 mod cache_registry;
-mod compiler;
 mod css_parser;
 mod dependency_tracker;
 mod error;
 mod evaluator;
 mod invalidation;
+mod transform;
 mod transformer;
 mod types;
 mod visitor;

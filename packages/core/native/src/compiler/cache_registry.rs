@@ -5,6 +5,9 @@ use std::collections::{BTreeSet, HashMap, HashSet};
 use std::rc::Rc;
 use wasm_bindgen::prelude::*;
 
+/// Evaluated identifiers of a file, locked while the file is being evaluated
+type FileValueCache = Rc<FutureMutex<HashSet<String>>>;
+
 /// Registry for all caches used during CSS transformation.
 /// Holds the Rust-side value and atomic CSS caches, and references the JS-side caches.
 #[wasm_bindgen]
@@ -17,7 +20,7 @@ pub struct CacheRegistry {
     /// Reference to JS value cache
     value_cache_ref: String,
     /// Rust-side value cache - stores evaluated identifiers per file
-    pub(crate) value_cache: Rc<RefCell<HashMap<String, Rc<FutureMutex<HashSet<String>>>>>>,
+    pub(crate) value_cache: Rc<RefCell<HashMap<String, FileValueCache>>>,
     /// Rust-side atomic CSS class cache - Maps CSS declaration to atomic class name
     /// e.g., "margin-top:10px" -> "a1b2c"
     atomic_css_cache: Rc<RefCell<HashMap<String, String>>>,
@@ -136,7 +139,7 @@ impl CacheRegistry {
     }
 
     /// Get or create the value cache for a specific file
-    pub fn get_or_create_value_cache(&self, filepath: String) -> Rc<FutureMutex<HashSet<String>>> {
+    pub fn get_or_create_value_cache(&self, filepath: String) -> FileValueCache {
         let mut cache = self.value_cache.borrow_mut();
         cache
             .entry(filepath)
@@ -221,7 +224,7 @@ impl CacheRegistry {
     /// Locks a file's values unless an evaluation of it is running. Evaluations hold a reference to
     /// the entry until they're done, they release the lock while awaiting their dependencies.
     fn lock_idle(
-        values: &Rc<FutureMutex<HashSet<String>>>,
+        values: &FileValueCache,
     ) -> Option<futures::lock::MutexGuard<'_, HashSet<String>>> {
         if Rc::strong_count(values) > 1 {
             return None;

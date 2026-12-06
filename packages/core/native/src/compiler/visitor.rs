@@ -1005,6 +1005,15 @@ impl<'a, 'alloc> VisitorTransformer<'a, 'alloc> {
 
         let mut quasi_iter = it.quasi.quasis.iter();
 
+        let template_element = |raw: &str, span, tail| {
+            let raw = Str::from_str_in(raw, self.ast_builder);
+            let value = TemplateElementValue {
+                raw,
+                cooked: Some(raw.into()),
+            };
+            TemplateElement::new(span, value, tail, self.ast_builder)
+        };
+
         // First quasi always exists
         if let Some(first_quasi) = quasi_iter.next() {
             let mut current_quasi_raw = first_quasi.value.raw.as_str();
@@ -1023,16 +1032,10 @@ impl<'a, 'alloc> VisitorTransformer<'a, 'alloc> {
                     current_tail = next_quasi.tail;
                 } else {
                     // Keep the expression and add current quasi
-                    let raw = Str::from_str_in(current_quasi_raw, self.ast_builder);
-                    let value = TemplateElementValue {
-                        raw,
-                        cooked: Some(raw.into()),
-                    };
-                    new_quasis.push(TemplateElement::new(
+                    new_quasis.push(template_element(
+                        current_quasi_raw,
                         current_span,
-                        value,
                         current_tail,
-                        self.ast_builder,
                     ));
                     new_expressions.push(expr.clone_in(self.allocator));
                     current_quasi_raw = next_quasi.value.raw.as_str();
@@ -1042,16 +1045,10 @@ impl<'a, 'alloc> VisitorTransformer<'a, 'alloc> {
             }
 
             // Add the final quasi
-            let raw = Str::from_str_in(current_quasi_raw, self.ast_builder);
-            let value = TemplateElementValue {
-                raw,
-                cooked: Some(raw.into()),
-            };
-            new_quasis.push(TemplateElement::new(
+            new_quasis.push(template_element(
+                current_quasi_raw,
                 current_span,
-                value,
                 current_tail,
-                self.ast_builder,
             ));
         }
 

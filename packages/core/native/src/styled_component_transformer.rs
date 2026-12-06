@@ -82,11 +82,11 @@ pub struct CapturedExpression<'alloc> {
     pub var_name: String,
 }
 
-pub struct StyledElement<'alloc> {
-    pub name: JSXElementName<'alloc>,
-    pub is_component: bool,
+struct StyledElement<'alloc> {
+    name: JSXElementName<'alloc>,
+    is_component: bool,
     /// `const __styleThis__Base = <base>`, declared before the component when the base is aliased
-    pub base_declaration: Option<Statement<'alloc>>,
+    base_declaration: Option<Statement<'alloc>>,
 }
 
 /// Framework-specific parts of the generated styled component wrapper.

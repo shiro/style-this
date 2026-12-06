@@ -10,6 +10,8 @@ pub(crate) const DEFAULT_EXPORT: &str = "__global__export__";
 /// (`x.ts`). Its slice is never found, so any change of the file invalidates them.
 pub(crate) const QUERY_SOURCE_IMPORT: &str = "__query_source__";
 
+type NestedSetMap = HashMap<String, HashMap<String, HashSet<String>>>;
+
 /// Tracks which files depend on which variables from other files.
 ///
 /// When a file changes, we can determine which importers need invalidation
@@ -30,11 +32,11 @@ pub struct DependencyTracker {
     /// Maps: source_filepath -> (variable_name -> [list of importer filepaths])
     /// Tracks WHO imports WHAT from WHERE
     /// Special keys: "__global__export__" for default imports, "__star__" for namespace imports
-    variable_importers: Rc<RefCell<HashMap<String, HashMap<String, HashSet<String>>>>>,
+    variable_importers: Rc<RefCell<NestedSetMap>>,
 
     /// Maps: importer_filepath -> (source_filepath -> [imported_variables])
     /// Reverse index for quick cleanup when an importer file changes
-    file_imports: Rc<RefCell<HashMap<String, HashMap<String, HashSet<String>>>>>,
+    file_imports: Rc<RefCell<NestedSetMap>>,
 
     /// Maps: importer_filepath -> (module id as written in the import -> source_filepath)
     resolved_imports: Rc<RefCell<HashMap<String, HashMap<String, String>>>>,
