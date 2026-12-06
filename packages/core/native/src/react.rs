@@ -38,7 +38,7 @@ impl<'alloc> StyledFramework<'alloc> for React {
                 )),
                 ast_builder,
             ),
-            base.build_class_attribute(span, spread_identifier),
+            base.build_class_attribute(span),
         ];
         attributes.extend(style_attribute);
 

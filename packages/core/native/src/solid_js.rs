@@ -76,7 +76,7 @@ impl<'alloc> StyledFramework<'alloc> for SolidJs {
 
         let mut attributes = vec![
             base.build_spread_attribute(span, spread_props_identifier(filter_props)),
-            base.build_class_attribute(span, PROPS_LOCAL_NAME),
+            base.build_class_attribute(span),
         ];
         attributes.extend(style_attribute);
 

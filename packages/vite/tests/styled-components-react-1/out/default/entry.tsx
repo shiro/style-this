@@ -11,7 +11,7 @@ export const FancyButton = (() => {
 	let __styleThis__class = "FancyButton-z49m7o";
 	let __styleThis__comp = __styleThis__forwardRef((__styleThis__props, __styleThis__ref) => {
 		const { styleProps: __styleThis__styleProps, ...__styleThis__rest } = __styleThis__props;
-		return <button {...__styleThis__rest} ref={__styleThis__ref} className={__styleThis__mergeStyles(__styleThis__class, __styleThis__rest.className)} style={__styleThis__mergeInlineStyles({
+		return <button {...__styleThis__rest} ref={__styleThis__ref} className={__styleThis__mergeStyles(__styleThis__class, __styleThis__props.className)} style={__styleThis__mergeInlineStyles({
 			"--var1-4lyfgx": (({ a }) => a)({
 				...__styleThis__props.styleProps,
 				"props": __styleThis__props
@@ -32,7 +32,7 @@ const ui = {
 		let __styleThis__class = "ui-y7spub";
 		let __styleThis__comp = __styleThis__forwardRef((__styleThis__props, __styleThis__ref) => {
 			const { styleProps: __styleThis__styleProps, ...__styleThis__rest } = __styleThis__props;
-			return <div {...__styleThis__rest} ref={__styleThis__ref} className={__styleThis__mergeStyles(__styleThis__class, __styleThis__rest.className)} style={__styleThis__mergeInlineStyles({ "--var1-52r4dq": (() => ui.accent)({
+			return <div {...__styleThis__rest} ref={__styleThis__ref} className={__styleThis__mergeStyles(__styleThis__class, __styleThis__props.className)} style={__styleThis__mergeInlineStyles({ "--var1-52r4dq": (() => ui.accent)({
 				...__styleThis__props.styleProps,
 				"props": __styleThis__props
 			}) }, __styleThis__props.style)} />;
@@ -45,7 +45,7 @@ export default (() => {
 	let __styleThis__class = "component_0-9qzg1e";
 	let __styleThis__comp = __styleThis__forwardRef((__styleThis__props, __styleThis__ref) => {
 		const { styleProps: __styleThis__styleProps, ...__styleThis__rest } = __styleThis__props;
-		return <div {...__styleThis__rest} ref={__styleThis__ref} className={__styleThis__mergeStyles(__styleThis__class, __styleThis__rest.className)} style={__styleThis__mergeInlineStyles({ "--var1-9a7oly": (() => ui.accent)({
+		return <div {...__styleThis__rest} ref={__styleThis__ref} className={__styleThis__mergeStyles(__styleThis__class, __styleThis__props.className)} style={__styleThis__mergeInlineStyles({ "--var1-9a7oly": (() => ui.accent)({
 			...__styleThis__props.styleProps,
 			"props": __styleThis__props
 		}) }, __styleThis__props.style)} />;
@@ -58,7 +58,7 @@ export const Link = (() => {
 	let __styleThis__class = "Link-4lizkh";
 	let __styleThis__comp = __styleThis__forwardRef((__styleThis__props, __styleThis__ref) => {
 		const { styleProps: __styleThis__styleProps, ...__styleThis__rest } = __styleThis__props;
-		return <a {...__styleThis__rest} ref={__styleThis__ref} className={__styleThis__mergeStyles(__styleThis__class, __styleThis__rest.className)} style={__styleThis__mergeInlineStyles({ "--var1-o5uvsl": (({ size }) => size)({
+		return <a {...__styleThis__rest} ref={__styleThis__ref} className={__styleThis__mergeStyles(__styleThis__class, __styleThis__props.className)} style={__styleThis__mergeInlineStyles({ "--var1-o5uvsl": (({ size }) => size)({
 			...__styleThis__props.styleProps,
 			"props": __styleThis__props
 		}) }, __styleThis__props.style)} />;
@@ -108,7 +108,7 @@ export const StyleFunctions = (() => {
 	let __styleThis__class = "StyleFunctions-di3she";
 	let __styleThis__comp = __styleThis__forwardRef((__styleThis__props, __styleThis__ref) => {
 		const { styleProps: __styleThis__styleProps, ...__styleThis__rest } = __styleThis__props;
-		return <div {...__styleThis__rest} ref={__styleThis__ref} className={__styleThis__mergeStyles(__styleThis__class, __styleThis__rest.className)} style={__styleThis__mergeInlineStyles({
+		return <div {...__styleThis__rest} ref={__styleThis__ref} className={__styleThis__mergeStyles(__styleThis__class, __styleThis__props.className)} style={__styleThis__mergeInlineStyles({
 			"--var1-092f0p": function({ size }) {
 				return size;
 			}({

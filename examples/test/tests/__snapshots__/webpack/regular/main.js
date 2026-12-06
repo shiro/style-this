@@ -492,7 +492,7 @@ const FancyButton = (() => {
   let __styleThis__class = "FancyButton-otinw9";
   let __styleThis__comp = (0,react.forwardRef)((__styleThis__props, __styleThis__ref) => {
     const _a = __styleThis__props, { styleProps: __styleThis__styleProps } = _a, __styleThis__rest = __objRest(_a, ["styleProps"]);
-    return /* @__PURE__ */ (0,jsx_runtime.jsx)("button", __spreadProps(__spreadValues({}, __styleThis__rest), { ref: __styleThis__ref, className: joinStyles(__styleThis__class, __styleThis__rest.className), style: mergeInlineStyles({ "--var1-enc92j": (({ a }) => `${a}px`)(__spreadProps(__spreadValues({}, __styleThis__props.styleProps), {
+    return /* @__PURE__ */ (0,jsx_runtime.jsx)("button", __spreadProps(__spreadValues({}, __styleThis__rest), { ref: __styleThis__ref, className: joinStyles(__styleThis__class, __styleThis__props.className), style: mergeInlineStyles({ "--var1-enc92j": (({ a }) => `${a}px`)(__spreadProps(__spreadValues({}, __styleThis__props.styleProps), {
       "props": __styleThis__props
     })) }, __styleThis__props.style) }));
   });

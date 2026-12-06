@@ -10,7 +10,7 @@ export const FancyButton = (() => {
 	let __styleThis__class = _styleThisClasses.__styleThis_var_FancyButton_2;
 	let __styleThis__comp = __styleThis__forwardRef((__styleThis__props, __styleThis__ref) => {
 		const { styleProps: __styleThis__styleProps, ...__styleThis__rest } = __styleThis__props;
-		return <button {...__styleThis__rest} ref={__styleThis__ref} className={__styleThis__mergeStyles(__styleThis__class, __styleThis__rest.className)} style={__styleThis__mergeInlineStyles({ "--var1-30dyns": (({ a }) => a)({
+		return <button {...__styleThis__rest} ref={__styleThis__ref} className={__styleThis__mergeStyles(__styleThis__class, __styleThis__props.className)} style={__styleThis__mergeInlineStyles({ "--var1-30dyns": (({ a }) => a)({
 			...__styleThis__props.styleProps,
 			"props": __styleThis__props
 		}) }, __styleThis__props.style)} />;

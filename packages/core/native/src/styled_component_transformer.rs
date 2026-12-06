@@ -511,12 +511,9 @@ impl<'a, 'alloc> StyledComponentTransformer<'a, 'alloc> {
     }
 
     /// Builds `class={__styleThis__mergeStyles(ClassVar, props.class)}` so classes passed in by the
-    /// parent win over the component's own atomic classes.
-    pub fn build_class_attribute(
-        &self,
-        span: oxc_span::Span,
-        props_identifier: &str,
-    ) -> JSXAttributeItem<'alloc> {
+    /// parent win over the component's own atomic classes. Reads the unsplit props (like `style`):
+    /// the filtered rest only drops `styleProps`, and in Solid this skips the `splitProps` proxy.
+    pub fn build_class_attribute(&self, span: oxc_span::Span) -> JSXAttributeItem<'alloc> {
         JSXAttributeItem::new_attribute(
             span,
             JSXAttributeName::new_identifier(span, self.class_prop_name, self.ast_builder),
@@ -530,7 +527,7 @@ impl<'a, 'alloc> StyledComponentTransformer<'a, 'alloc> {
                         Argument::new_identifier(span, CLASS_LOCAL_NAME, self.ast_builder),
                         Argument::new_static_member_expression(
                             span,
-                            ast::build_identifier(self.ast_builder, span, props_identifier),
+                            ast::build_identifier(self.ast_builder, span, PROPS_LOCAL_NAME),
                             IdentifierName::new(span, self.class_prop_name, self.ast_builder),
                             false,
                             self.ast_builder,
