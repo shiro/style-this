@@ -11,11 +11,12 @@
     "forceConsistentCasingInFileNames": true,
     "resolveJsonModule": true,
     "isolatedModules": true,
-    "noEmit": true
+    "noEmit": true,
+    "allowImportingTsExtensions": true
   },
   "include": [
     "src/**/*",
-    "global.d.ts",
+    "*.config.ts",
     "tests/**/*"
   ],
   "exclude": [

@@ -9,7 +9,7 @@
     "build:dev": "pnpm --filter '!example*' build:dev",
     "dev": "pnpm build:dev --watch",
     "lint": "pnpm -r --no-bail --no-sort lint",
-    "lint:fix": "pnpm -r lint:fix",
+    "lint:fix": "pnpm -r --no-bail --no-sort lint:fix",
     "test": "vitest run",
     "test:update-snapshots": "vitest run --update",
     "test:compare-examples": "tsx scripts/compare-examples.ts",

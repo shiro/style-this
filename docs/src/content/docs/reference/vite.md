@@ -5,6 +5,8 @@ sidebar:
   order: 3
 ---
 
+Requires Vite 6 or newer.
+
 ```ts
 import styleThis, { DefaultImport, type StyleThisViteOptions } from "@style-this/vite";
 

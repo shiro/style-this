@@ -7,7 +7,7 @@ sidebar:
 
 `css` produces a plain class name string, so it works with anything that lets you set a class:
 Preact, Vue JSX, Lit, vanilla TypeScript, ... Use the [Vite plugin](/reference/vite/) or the
-[webpack plugin](/frameworks/webpack/).
+[webpack plugin](/frameworks/webpack/). The Vite plugin requires Vite 6 or newer.
 
 ```ts title="vite.config.ts"
 import { defineConfig } from "vite";
