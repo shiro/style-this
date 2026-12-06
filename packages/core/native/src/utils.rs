@@ -933,7 +933,10 @@ where
     ast_builder: &'a AstBuilder<'alloc>,
     get_replacement: &'a F,
     /// names declared by the namespaces and enums being visited, their members are observable by
-    /// name, e.g. `export const gap` inside a namespace is `N.gap`
+    /// name, e.g. `export const gap` inside a namespace is `N.gap`. Only the top-level
+    /// declarations of a namespace block are collected, a `var` in a nested block (hoisted to the
+    /// namespace's function scope) is still renamed. That's harmless: all its uses are inside the
+    /// namespace's wrapper function and renamed consistently, and it can't be exported.
     shadowed: Vec<HashSet<String>>,
 }
 

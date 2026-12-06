@@ -1,8 +1,3 @@
-// /packages/core/dist/index.mjs (/packages/vite/tests/styled-components-react-aliased-imports/entry.tsx): {"joinStyles"}
-"use strict";
-
-global.__styleThis_value_cache_ggghhhii["/packages/core/dist/index.mjs"] = {...(global.__styleThis_value_cache_ggghhhii["/packages/core/dist/index.mjs"] ?? {}), };
-
 // /packages/vite/tests/styled-components-react-aliased-imports/entry.tsx: {"__styleThis__css", "accent", "st"}
 "use strict";
 let st = await import("file:///packages/core/dist/index.mjs");

@@ -383,8 +383,9 @@ fn evaluate_dependencies<'alloc>(
                     }
                 }
 
-                // if nothing referenced, nothing to do
-                if remote_referenced_idents.is_empty() {
+                // if nothing referenced, nothing to do. Empty code (node modules, empty files) is
+                // imported directly by the statements above, namespace members (`ns.x`) included
+                if remote_referenced_idents.is_empty() || code.is_empty() {
                     return Ok(statements);
                 }
 
