@@ -744,7 +744,8 @@ mod tests {
                 r"grid-area: var(--g, a\31 )".to_string(),
                 r"font-family: a\ ".to_string(),
                 r"font-family: \31".to_string(),
-                "width: calc(1px*2) calc(1px/2) -webkit-x() --Fn(--X) var(--Y) url(A/B)".to_string(),
+                "width: calc(1px*2) calc(1px/2) -webkit-x() --Fn(--X) var(--Y) url(A/B)"
+                    .to_string(),
                 r#"height: c\41 lc(1px) -\2d Fn(1px) a\( b() 1PX(1px) "C(""#.to_string(),
                 "grid-template-columns: [a b] 1fr [c, d]".to_string(),
                 "grid-area: 1/2/3/4".to_string(),
@@ -765,7 +766,10 @@ mod tests {
             (r"background: url(a\)", r"background: url(a\))"),
             (r#"background: url("a"#, r#"background: url("a")"#),
             ("grid-template-columns: [a", "grid-template-columns: [a]"),
-            (r#"content: "(" var(--a, ']"#, r#"content: "(" var(--a, ']')"#),
+            (
+                r#"content: "(" var(--a, ']"#,
+                r#"content: "(" var(--a, ']')"#,
+            ),
             (r#"content: "a;"#, r#"content: "a;""#),
             ("content: \"a ", "content: \"a \""),
         ] {
