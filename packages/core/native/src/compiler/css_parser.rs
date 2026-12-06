@@ -205,8 +205,9 @@ fn ends_with_escape(css: &str) -> bool {
 }
 
 /// Collapses whitespace runs (e.g. from stripped comments or line breaks) into a single space,
-/// drops it after `(` and before `)` and `,`, and puts a single space after `,`, where it's
-/// insignificant. Whitespace in strings and unquoted urls is kept, escaped characters aren't
+/// drops it inside `()`/`[]` edges, before `,` and around `/`, and puts a single space after `,`,
+/// where it's insignificant. Function names are lowercased, see
+/// `is_case_insensitive_function_name`. Strings and unquoted urls are kept, escaped characters aren't
 /// delimiters and the optional whitespace ending a hex escape becomes its own space, e.g. `\31  a`
 /// is `1 a`.
 fn normalize_whitespace(css: &str) -> String {
@@ -214,7 +215,29 @@ fn normalize_whitespace(css: &str) -> String {
     let mut chars = css.char_indices().peekable();
     let mut string_char: Option<char> = None;
 
+    // output index where the current identifier starts and whether it contains escapes
+    let mut name: Option<(usize, bool)> = None;
+
     while let Some((idx, ch)) = chars.next() {
+        let function_name = match string_char {
+            Some(_) => None,
+            None if ch == '\\' => {
+                name.get_or_insert((output.len(), false)).1 = true;
+                None
+            }
+            None if is_name_char(ch) => {
+                if name.is_none()
+                    && output
+                        .chars()
+                        .last()
+                        .is_none_or(|prev| prev.is_ascii_whitespace() || "(,/[".contains(prev))
+                {
+                    name = Some((output.len(), false));
+                }
+                None
+            }
+            None => name.take().filter(|_| ch == '('),
+        };
         output.push(ch);
         match ch {
             '\\' => match chars.next() {
@@ -233,7 +256,7 @@ fn normalize_whitespace(css: &str) -> String {
                     );
                 }
                 Some((_, escaped)) => output.push(escaped),
-                None => {}
+                None => replace_eof_escape(&mut output, string_char.is_some()),
             },
             _ if string_char.is_some() => {
                 if string_char == Some(ch) {
@@ -242,23 +265,41 @@ fn normalize_whitespace(css: &str) -> String {
             }
             '\'' | '"' => string_char = Some(ch),
             '(' => {
+                if let Some((start, false)) = function_name
+                    && is_case_insensitive_function_name(&output[start..output.len() - 1])
+                {
+                    output[start..].make_ascii_lowercase();
+                }
                 if let Some(url_end) = unquoted_url_end(css, idx) {
                     output.push_str(&css[idx + 1..url_end]);
                     while chars.next_if(|(idx, _)| *idx < url_end).is_some() {}
+                    if url_end == css.len() {
+                        replace_eof_escape(&mut output, false);
+                    }
                 } else {
                     while chars.next_if(|(_, ch)| ch.is_ascii_whitespace()).is_some() {}
                 }
             }
+            '[' => while chars.next_if(|(_, ch)| ch.is_ascii_whitespace()).is_some() {},
             ',' => {
                 while chars.next_if(|(_, ch)| ch.is_ascii_whitespace()).is_some() {}
-                if chars.peek().is_some_and(|(_, ch)| *ch != ')') {
+                if chars.peek().is_some_and(|(_, ch)| !matches!(ch, ')' | ']')) {
+                    output.push(' ');
+                }
+            }
+            '/' => {
+                while chars.next_if(|(_, ch)| ch.is_ascii_whitespace()).is_some() {}
+                // `/ *` must not become a comment
+                if chars.peek().is_some_and(|(_, ch)| *ch == '*') {
                     output.push(' ');
                 }
             }
             _ if ch.is_ascii_whitespace() => {
                 output.pop();
                 while chars.next_if(|(_, ch)| ch.is_ascii_whitespace()).is_some() {}
-                if chars.peek().is_some_and(|(_, ch)| !matches!(ch, ')' | ',')) {
+                if chars.peek().is_some_and(|(_, ch)| !matches!(ch, ')' | ']' | ',' | '/'))
+                    || chars.peek().is_some_and(|(_, ch)| *ch == '/') && output.ends_with('*')
+                {
                     output.push(' ');
                 }
             }
@@ -267,6 +308,27 @@ fn normalize_whitespace(css: &str) -> String {
     }
 
     output
+}
+
+fn is_name_char(ch: char) -> bool {
+    ch.is_ascii_alphanumeric() || matches!(ch, '-' | '_') || !ch.is_ascii()
+}
+
+/// Function names are case-insensitive, except dashed (custom) ones, e.g. `--Fn()`.
+fn is_case_insensitive_function_name(name: &str) -> bool {
+    let name = name.strip_prefix('-').unwrap_or(name);
+    name.starts_with(|ch: char| is_name_char(ch) && ch != '-' && !ch.is_ascii_digit())
+}
+
+/// A `\` at the end of the CSS escapes nothing, but would escape what follows once the declaration
+/// is emitted or joined (e.g. `a\; b`). Per css-syntax it's U+FFFD at EOF, and ignored in strings.
+fn replace_eof_escape(output: &mut String, in_string: bool) {
+    if ends_with_escape(output) {
+        output.pop();
+        if !in_string {
+            output.push('\u{fffd}');
+        }
+    }
 }
 
 /// Split CSS into top-level segments (declarations and blocks), `;` and braces inside parentheses
@@ -570,7 +632,7 @@ mod tests {
                 "content: '/* not a comment */'".to_string(),
                 "background: url(//cdn/a/*.png)".to_string(),
                 "background-image: url(\"a)/*.svg\")".to_string(),
-                r"cursor: URL( a\)/*.png ), auto".to_string(),
+                r"cursor: url( a\)/*.png ), auto".to_string(),
             ]
         );
         let non_atomizable = result.non_atomizable.unwrap();
@@ -595,6 +657,12 @@ mod tests {
             grid-area: var(--g, a\31  );
             font-family: a\ ;
             font-family: \31 ;
+            width: CALC(1px*2) Calc( 1px / 2 ) -WEBKIT-x() --Fn(--X) var(--Y) URL(A/B);
+            height: c\41 lc(1px) -\2d Fn(1px) a\( B( ) 1PX(1px) "C(";
+            grid-template-columns: [ a  b ] 1fr [c ,d];
+            grid-area: 1 / 2/ 3 /4;
+            font: 12px / 1.5 a\31  / b\/ c;
+            aspect-ratio: 1 / * 2 * / 3;
         "#};
         let result = parse_css(input);
 
@@ -613,8 +681,23 @@ mod tests {
                 r"grid-area: var(--g, a\31 )".to_string(),
                 r"font-family: a\ ".to_string(),
                 r"font-family: \31".to_string(),
+                "width: calc(1px*2) calc(1px/2) -webkit-x() --Fn(--X) var(--Y) url(A/B)".to_string(),
+                r#"height: c\41 lc(1px) -\2d Fn(1px) a\( b() 1PX(1px) "C(""#.to_string(),
+                "grid-template-columns: [a b] 1fr [c, d]".to_string(),
+                "grid-area: 1/2/3/4".to_string(),
+                r"font: 12px/1.5 a\31 /b\/ c".to_string(),
+                "aspect-ratio: 1/ * 2 * /3".to_string(),
             ]
         );
+        // a trailing `\` is U+FFFD at EOF (ignored in strings), it must not escape what follows
+        for (input, expected) in [
+            (r"color: red\", "color: red\u{fffd}"),
+            (r"color: red\\", r"color: red\\"),
+            (r"content: 'a\", "content: 'a"),
+            (r"background: url(a\", "background: url(a\u{fffd}"),
+        ] {
+            assert_eq!(parse_css(input).atomizable, vec![expected.to_string()]);
+        }
 
         // only ASCII whitespace is CSS whitespace, U+00A0 is a name character
         let result = parse_css("\u{a0}color: red;\nfont-family: a\u{a0}");
