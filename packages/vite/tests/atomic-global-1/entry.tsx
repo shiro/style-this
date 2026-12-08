@@ -1,19 +1,21 @@
 import { css } from "@style-this/core";
+import * as st from "@style-this/core";
 import "@style-this/core/atomic";
 
-// Regular style
-const mainStyle = css`
+const accent = "coral";
+
+export const mainStyle = css`
   background: red;
   padding: 20px;
 `;
 
-// Global style with _Global prefix
-const _GlobalMain = css`
+// emitted as-is, without a wrapping class, the statement is removed
+css.global = css`
   .Global__Main {
-    background: coral;
+    background: ${accent};
     margin: 10px;
   }
-  
+
   @media (max-width: 600px) {
     .Global__Main {
       background: blue;
@@ -21,4 +23,8 @@ const _GlobalMain = css`
   }
 `;
 
-export { mainStyle, _GlobalMain };
+st.css.global = st.css`
+  body {
+    margin: 0;
+  }
+`;

@@ -17,12 +17,13 @@ use crate::utils::{
 use crate::{LIBRARY_CORE_IMPORT_NAME, PREFIX};
 use oxc_allocator::{Allocator, ArenaBox, ArenaVec, CloneIn, TakeIn};
 use oxc_ast::ast::{
-    BindingIdentifier, BindingPattern, ChainElement, Declaration, ExportDeclaration,
-    ExportDefaultDeclaration, ExportDefaultDeclarationKind, ExportFromDeclaration,
-    ExportNamedDeclaration, Expression, ForStatementInit, ForStatementLeft, Ident, IdentifierName,
-    ImportDeclarationSpecifier, LogicalOperator, ObjectPropertyKind, Program, Statement, Str,
-    TSModuleReference, TSTypeName, TaggedTemplateExpression, TemplateElement, TemplateElementValue,
-    VariableDeclaration, VariableDeclarationKind, VariableDeclarator,
+    AssignmentOperator, BindingIdentifier, BindingPattern, ChainElement, Declaration,
+    ExportDeclaration, ExportDefaultDeclaration, ExportDefaultDeclarationKind,
+    ExportFromDeclaration, ExportNamedDeclaration, Expression, ForStatementInit, ForStatementLeft,
+    Ident, IdentifierName, ImportDeclarationSpecifier, LogicalOperator, MemberExpression,
+    ObjectPropertyKind, Program, Statement, Str, TSModuleReference, TSTypeName,
+    TaggedTemplateExpression, TemplateElement, TemplateElementValue, VariableDeclaration,
+    VariableDeclarationKind, VariableDeclarator,
 };
 use oxc_ast::builder::AstBuilder;
 use oxc_ast_visit::VisitMut;
@@ -648,27 +649,21 @@ impl<'a, 'alloc> VisitorTransformer<'a, 'alloc> {
         }
     }
 
-    fn create_virtual_css_template(&mut self, variable_name: &str, global: bool) -> String {
+    fn create_virtual_css_template(&mut self, variable_name: &str) -> String {
         let unique_number = self.css_unique_number();
+        let relative_program_filepath = self
+            .program_filepath
+            .strip_prefix(self.cwd)
+            .unwrap_or(self.program_filepath);
 
-        // global styles use the variable name as-is without random suffix
-        if global {
-            variable_name.to_string()
-        } else {
-            let relative_program_filepath = self
-                .program_filepath
-                .strip_prefix(self.cwd)
-                .unwrap_or(self.program_filepath);
+        let random_suffix = self
+            .random
+            .random_string(6, &format!("{relative_program_filepath}_{unique_number}"));
 
-            let random_suffix = self
-                .random
-                .random_string(6, &format!("{relative_program_filepath}_{unique_number}"));
+        // `$` is valid in JS identifiers but not in CSS class names
+        let variable_name = variable_name.replace('$', "__");
 
-            // `$` is valid in JS identifiers but not in CSS class names
-            let variable_name = variable_name.replace('$', "__");
-
-            format!("{variable_name}-{random_suffix}")
-        }
+        format!("{variable_name}-{random_suffix}")
     }
 
     /// Name used for the class name and atomic export key of a declaration, the styled wrapper's
@@ -687,6 +682,43 @@ impl<'a, 'alloc> VisitorTransformer<'a, 'alloc> {
         self.library_references
             .get(&template.tag)
             .filter(|export| matches!(export, LibraryExport::Css | LibraryExport::Style))
+    }
+
+    /// `css.global` (also `ns.css.global`).
+    fn is_global_css_target(&self, it: &MemberExpression<'alloc>) -> bool {
+        it.static_property_name() == Some("global".into())
+            && self.library_references.get(it.object()) == Some(LibraryExport::Css)
+    }
+
+    /// Transforms a top level `css.global = css\`...\`;`, returns whether `it` is one. Other uses
+    /// of `css.global` are rejected by `visit_member_expression`.
+    fn visit_global_css(&mut self, it: &mut Statement<'alloc>) -> bool {
+        let Statement::ExpressionStatement(statement) = it else {
+            return false;
+        };
+        let Expression::AssignmentExpression(assignment) = &mut statement.expression else {
+            return false;
+        };
+        if assignment.operator != AssignmentOperator::Assign
+            || !assignment
+                .left
+                .as_member_expression()
+                .is_some_and(|target| self.is_global_css_target(target))
+        {
+            return false;
+        }
+        let Expression::TaggedTemplateExpression(template) =
+            assignment.right.without_parentheses_mut()
+        else {
+            return false;
+        };
+        if self.template_export(template) != Some(LibraryExport::Css) {
+            return false;
+        }
+
+        let variable_name = format!("{PREFIX}_global_{}", self.unique_number());
+        self.transform_template(template, LibraryExport::Css, &variable_name, true);
+        true
     }
 
     fn extra_class_call<'b>(
@@ -1112,11 +1144,13 @@ impl<'a, 'alloc> VisitorTransformer<'a, 'alloc> {
     }
 
     /// Copies a `css`/`style` template into the virtual program, returns its runtime value.
+    /// `global` CSS is emitted without a wrapping class.
     fn transform_template(
         &mut self,
         template: &mut TaggedTemplateExpression<'alloc>,
         export: LibraryExport,
         variable_name: &str,
+        global: bool,
     ) -> Option<Expression<'alloc>> {
         let pos = self.tmp_program_statement_buffer.last().unwrap().len();
 
@@ -1152,10 +1186,13 @@ impl<'a, 'alloc> VisitorTransformer<'a, 'alloc> {
 
         let value = match export {
             LibraryExport::Css => {
-                // by the binding, styled components (bound to `__styleThis__class`) are never global
-                let global = variable_name.starts_with("_Global");
-                let display_name = self.get_display_name(span, variable_name).to_string();
-                let class_name = self.create_virtual_css_template(&display_name, global);
+                // global CSS has no class, its variable stands in for it in the virtual program
+                let class_name = if global {
+                    resolved_variable_name.clone()
+                } else {
+                    let display_name = self.get_display_name(span, variable_name).to_string();
+                    self.create_virtual_css_template(&display_name)
+                };
                 let extra_classes = self.extract_extra_classes(template);
 
                 self.insert_into_virtual_program_css(
@@ -1518,11 +1555,25 @@ impl<'a, 'alloc> VisitMut<'alloc> for VisitorTransformer<'a, 'alloc> {
         }
         self.pending_declarations
             .push((self.current_depth(), Default::default()));
-        for el in it.iter_mut().rev() {
-            self.visit_statement(el);
+        let mut global_css = HashSet::new();
+        for (idx, el) in it.iter_mut().enumerate().rev() {
+            if self.scope_depth == 1 && self.error.is_none() && self.visit_global_css(el) {
+                global_css.insert(idx);
+            } else {
+                self.visit_statement(el);
+            }
         }
         self.include_pending_declarations();
         self.scan_pass = scan_pass;
+
+        // compiled away, `css.global` has no runtime value
+        if !global_css.is_empty() {
+            let mut idx = 0;
+            it.retain(|_| {
+                idx += 1;
+                !global_css.contains(&(idx - 1))
+            });
+        }
     }
 
     fn enter_scope(
@@ -1580,7 +1631,18 @@ impl<'a, 'alloc> VisitMut<'alloc> for VisitorTransformer<'a, 'alloc> {
         }
     }
 
-    fn visit_member_expression(&mut self, it: &mut oxc_ast::ast::MemberExpression<'alloc>) {
+    fn visit_member_expression(&mut self, it: &mut MemberExpression<'alloc>) {
+        if !self.scan_pass && self.is_global_css_target(it) {
+            let (row, column) = get_pos_from_offset(self.program_code, it.span().start as usize);
+            self.error = Some(TransformError::GlobalCssError {
+                target: it.span().source_text(self.program_code).to_string(),
+                filepath: self.program_filepath.to_string(),
+                row,
+                column,
+            });
+            return;
+        }
+
         let library_references = self.library_references;
         if !self.scan_pass
             && let Some(property) = it.static_property_name()
@@ -1651,7 +1713,8 @@ impl<'a, 'alloc> VisitMut<'alloc> for VisitorTransformer<'a, 'alloc> {
             && let Some(export) = self.template_export(template)
         {
             let variable_name = format!("{PREFIX}_{}", self.anonymous_number());
-            let Some(value) = self.transform_template(template, export, &variable_name) else {
+            let Some(value) = self.transform_template(template, export, &variable_name, false)
+            else {
                 return;
             };
             *it = value;
@@ -1761,7 +1824,7 @@ impl<'a, 'alloc> VisitMut<'alloc> for VisitorTransformer<'a, 'alloc> {
             };
 
             let variable_name = variable_name.name.to_string();
-            if let Some(value) = self.transform_template(template, export, &variable_name) {
+            if let Some(value) = self.transform_template(template, export, &variable_name, false) {
                 *init = value;
             }
             return;

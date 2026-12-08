@@ -27,7 +27,7 @@ export default function Main() {
   );
 }
 
-export const _GlobalMain = css`
+css.global = css`
   .Global__Main {
     background: ${counterColor};
   }

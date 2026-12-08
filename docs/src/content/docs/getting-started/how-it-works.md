@@ -53,8 +53,7 @@ reproducible across machines.
 - Styles nested in an object or a function take the name of the nearest variable they're declared
   in. Styles without any (e.g. `` return css`...` ``) get a generated name.
 - `$` isn't valid in CSS class names and is replaced with `__` (`$btn` → `__btn-…`).
-- Variables starting with `_Global` produce [global styles](/guides/css/#global-styles) without a
-  class.
+- Styles assigned to `css.global` are [global styles](/guides/css/#global-styles) without a class.
 
 ## Consequences
 

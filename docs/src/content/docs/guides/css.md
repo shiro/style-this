@@ -175,11 +175,11 @@ Extra classes are only part of the class name string. When the style is
 
 ## Global styles
 
-A style whose variable name starts with `_Global` is emitted as-is, without a wrapping class.
-This only applies to `css`, styled components are always scoped.
+A `css` template assigned to `css.global` is emitted as-is, without a wrapping class. The
+assignment is compiled away and has to be a top level statement.
 
 ```ts
-const _GlobalReset = css`
+css.global = css`
   *, *::before, *::after {
     box-sizing: border-box;
   }

@@ -36,8 +36,8 @@ function v() {
     return t() >= 3;
   }, children: "count me" })));
 }
-var j = ["<div", ' class="ContainerStyle-3s1eng Global__Main"><!--$-->', "<!--/-->hello<span", ">world</span></div>"];
-const z = "colorStyle-gpyfg1", S = "highlightStyle-r01i7c";
+var j = ["<div", ' class="ContainerStyle-gpyfg1 Global__Main"><!--$-->', "<!--/-->hello<span", ">world</span></div>"];
+const z = "colorStyle-r01i7c", S = "highlightStyle-dafch2";
 function C() {
   return ssr(j, ssrHydrationKey(), escape(createComponent(v, {})), ssrAttribute("class", escape(l(z, S), true), false));
 }

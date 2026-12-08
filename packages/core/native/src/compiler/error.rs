@@ -44,6 +44,13 @@ pub enum TransformError {
         row: usize,
         column: usize,
     },
+    #[error("'{target}' can only be assigned a 'css' template in a top level statement")]
+    GlobalCssError {
+        target: String,
+        filepath: String,
+        row: usize,
+        column: usize,
+    },
     #[error("'import {name} = require(...)' isn't supported, use an ES import instead")]
     ImportRequireError {
         name: String,
@@ -133,6 +140,12 @@ impl From<&TransformError> for JsValue {
                 ..
             }
             | TransformError::DestructuredTemplateError {
+                filepath,
+                row,
+                column,
+                ..
+            }
+            | TransformError::GlobalCssError {
                 filepath,
                 row,
                 column,

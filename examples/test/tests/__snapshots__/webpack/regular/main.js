@@ -351,9 +351,9 @@ var atomicShorthands_default = {
 
 //#endregion
 //#region src/index.ts
-const css = (..._raw) => {
+const css = ((..._raw) => {
 	throw new Error("@style-this: called 'css' at runtime. This indicates an error in the transform.");
-};
+});
 const style = (s, ...expr) => {
 	let res = "";
 	for (let i = 0; i < Math.max(s.length, expr.length); ++i) {
@@ -533,9 +533,9 @@ const counterColor = (/* unused pure expression or super */ null && (exportedCol
 
 
 
-const ContainerStyle = "ContainerStyle-3wxanc";
-const colorStyle = "colorStyle-v856z4";
-const highlightStyle = "highlightStyle-s1ybc1";
+const ContainerStyle = "ContainerStyle-v856z4";
+const colorStyle = "colorStyle-s1ybc1";
+const highlightStyle = "highlightStyle-zsx2rc";
 function Main() {
   return /* @__PURE__ */ (0,jsx_runtime.jsxs)("div", { className: `${ContainerStyle} Global__Main`, children: [
     /* @__PURE__ */ (0,jsx_runtime.jsx)(Counter, {}),
@@ -543,7 +543,6 @@ function Main() {
     /* @__PURE__ */ (0,jsx_runtime.jsx)("span", { className: joinStyles(colorStyle, highlightStyle), children: "world" })
   ] });
 }
-const _GlobalMain = "_GlobalMain";
 
 ;// ./src/App.tsx
 

@@ -1121,8 +1121,10 @@ pub async fn evaluate_program<'alloc>(
 
         // Generate the atomic module for .style-this.js
         let empty_set = BTreeSet::new();
+        // global CSS has no class to reference
         let atomic_module = css_variable_identifiers
             .iter()
+            .filter(|css_var| !css_var.global)
             .map(|css_var| {
                 let var = &css_var.variable_name;
                 let classname = &css_var.classname;

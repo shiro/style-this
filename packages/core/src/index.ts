@@ -9,11 +9,17 @@ type CSS = string & {
   css: string;
 };
 
-export const css = (..._raw: any): CSS => {
+type CssTag = {
+  (strings: TemplateStringsArray, ...expressions: unknown[]): CSS;
+  /** Assigning a `css` template emits its CSS as-is, without a wrapping class. Compiled away. */
+  global: CSS;
+};
+
+export const css = ((..._raw: any): CSS => {
   throw new Error(
     "@style-this: called 'css' at runtime. This indicates an error in the transform.",
   );
-};
+}) as CssTag;
 
 export const style = (
   s: TemplateStringsArray,

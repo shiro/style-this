@@ -21,6 +21,8 @@ const dynamicVariableAccess = `${cssImport}\n\nexport const style = (color: stri
 const destructuredTemplate = `${cssImport}\n\nexport const [style] = css\`\n  color: blue;\n\`;\n`;
 // CommonJS, its module isn't evaluated as a dependency
 const importRequire = `${cssImport}\nimport other = require("./other");\n\nexport const style = css\`\n  color: \${other.color};\n\`;\n`;
+// the CSS would be emitted regardless of when the function runs
+const nestedGlobalCss = `${cssImport}\n\nexport const reset = () => {\n  css.global = css\`body { margin: 0; }\`;\n};\n`;
 // type-only imports of the other framework are fine
 const mixedFrameworks = `import { styled } from "@style-this/solid";\nimport type { StyleProps } from "@style-this/react";\nimport { styled as reactStyled } from "@style-this/react";\n\nexport const style = styled.div\`\n  color: blue;\n\`;\n`;
 
@@ -103,6 +105,7 @@ describe.each([false, true])("transform errors (atomic: %s)", (atomic) => {
     ["syntax errors", syntaxError, "failed to parse program", { line: 8, column: 1 }],
     ["dynamic variable access", dynamicVariableAccess, "tried to access dynamic variable 'color'", { line: 3, column: 41 }],
     ["destructured templates", destructuredTemplate, "'css' templates can't be destructured", { line: 3, column: 14 }],
+    ["nested global css", nestedGlobalCss, "'css.global' can only be assigned a 'css' template in a top level statement", { line: 4, column: 3 }],
     ["import require", importRequire, "'import other = require(...)' isn't supported", { line: 2, column: 1 }],
     ["mixed frameworks", mixedFrameworks, "'@style-this/react' and '@style-this/solid' can't be imported in the same file", { line: 3, column: 1 }],
   ])("%s don't block the virtual modules", async (_, code, message, loc) => {

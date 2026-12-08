@@ -13,25 +13,25 @@ let icon = {
 	Svg: () => /* @__PURE__ */ __styleThis_jsx.createElement("svg", null),
 	size: 16
 };
-let iconSized = new String("iconSized-paj89m");
+let iconSized = new String("iconSized-m74lmb");
 iconSized.css = `width: ${icon.size}px;`;
-let __styleThis_var_FancyButton_28 = new String("FancyButton-m74lmb");
-__styleThis_var_FancyButton_28.css = `background: none;
+let __styleThis_var_FancyButton_26 = new String("FancyButton-3k1an4");
+__styleThis_var_FancyButton_26.css = `background: none;
   border: 1px solid blue;
   border-radius: 2px;
   padding: ${"var(--var1-q3ctyv)"}px;
   gap: ${"var(--var2-pino9q)"}px;`;
-let FancyButton = __styleThis_var_FancyButton_28;
-let __styleThis_var_component_0_22 = new String("component_0-kdmfwx");
-__styleThis_var_component_0_22.css = `color: ${"var(--var1-eb8x63)"};`;
-let unrelated = new String("unrelated-ox634h");
+let FancyButton = __styleThis_var_FancyButton_26;
+let __styleThis_var_component_0_20 = new String("component_0-ox634h");
+__styleThis_var_component_0_20.css = `color: ${"var(--var1-eb8x63)"};`;
+let unrelated = new String("unrelated-s9abk5");
 unrelated.css = `background: none;`;
-let __styleThis_var_LowercaseBase_14 = new String("LowercaseBase-xavwp2");
-__styleThis_var_LowercaseBase_14.css = `color: red;`;
-let LowercaseBase = __styleThis_var_LowercaseBase_14;
-let __styleThis_var_TemplateTag_9 = new String("TemplateTag-fs5q7g");
-__styleThis_var_TemplateTag_9.css = `color: blue;`;
-let TemplateTag = __styleThis_var_TemplateTag_9;
+let __styleThis_var_LowercaseBase_12 = new String("LowercaseBase-o5uj8x");
+__styleThis_var_LowercaseBase_12.css = `color: red;`;
+let LowercaseBase = __styleThis_var_LowercaseBase_12;
+let __styleThis_var_TemplateTag_7 = new String("TemplateTag-p2r0he");
+__styleThis_var_TemplateTag_7.css = `color: blue;`;
+let TemplateTag = __styleThis_var_TemplateTag_7;
 let __styleThis_var_makeChip_2 = new String("makeChip-3slijs");
 __styleThis_var_makeChip_2.css = `color: purple;`;
 let makeChip = () => __styleThis_var_makeChip_2;
@@ -44,58 +44,53 @@ composed.css = `.${Button}, .${TemplateTag} {
   ${LowercaseBase.css}
   ${makeChip().css}
   ${FancyButton.css}`;
-let __styleThis_var__GlobalBar_4 = new String("_GlobalBar-052fkl");
-__styleThis_var__GlobalBar_4.css = `color: green;`;
-let __styleThis_var_StyleFunctions_6 = new String("StyleFunctions-p2r0he");
-__styleThis_var_StyleFunctions_6.css = `width: ${"var(--var1-7g9y7o)"}px;
+let __styleThis_var_StyleFunctions_4 = new String("StyleFunctions-052fkl");
+__styleThis_var_StyleFunctions_4.css = `width: ${"var(--var1-7g9y7o)"}px;
   height: ${"var(--var2-tabwt2)"}px;
   margin: ${"var(--var3-od23od)"}px;
   padding: ${"var(--var4-m7412v)"}px;`;
-let __styleThis_var_ComputedBase_11 = new String("ComputedBase-o5uj8x");
-__styleThis_var_ComputedBase_11.css = `color: ${"var(--var1-xu3sdu)"};`;
-let __styleThis_var_Panel_17 = new String("Panel-r81ubc");
-__styleThis_var_Panel_17.css = `border-color: ${"var(--var1-i7wlu7)"};`;
-let __styleThis_var_Link_19 = new String("Link-s9abk5");
-__styleThis_var_Link_19.css = `font-size: ${"var(--var1-8dybk9)"}px;`;
-let __styleThis_var_ui_25 = new String("ui-3k1an4");
-__styleThis_var_ui_25.css = `color: ${"var(--var1-xazw1e)"};`;
+let __styleThis_var_ComputedBase_9 = new String("ComputedBase-fs5q7g");
+__styleThis_var_ComputedBase_9.css = `color: ${"var(--var1-xu3sdu)"};`;
+let __styleThis_var_Panel_15 = new String("Panel-xavwp2");
+__styleThis_var_Panel_15.css = `border-color: ${"var(--var1-i7wlu7)"};`;
+let __styleThis_var_Link_17 = new String("Link-r81ubc");
+__styleThis_var_Link_17.css = `font-size: ${"var(--var1-8dybk9)"}px;`;
+let __styleThis_var_ui_23 = new String("ui-kdmfwx");
+__styleThis_var_ui_23.css = `color: ${"var(--var1-xazw1e)"};`;
 
 global.__styleThis_value_cache_ggghhhii["/packages/vite/tests/styled-components-solid-1/entry.tsx"] = {...(global.__styleThis_value_cache_ggghhhii["/packages/vite/tests/styled-components-solid-1/entry.tsx"] ?? {}), FancyButton,LowercaseBase,TemplateTag};return [
-`.iconSized-paj89m {
+`.iconSized-m74lmb {
 ${iconSized.css}
 }`,
-`.FancyButton-m74lmb {
-${__styleThis_var_FancyButton_28.css}
+`.FancyButton-3k1an4 {
+${__styleThis_var_FancyButton_26.css}
 }`,
-`.ui-3k1an4 {
-${__styleThis_var_ui_25.css}
+`.ui-kdmfwx {
+${__styleThis_var_ui_23.css}
 }`,
-`.component_0-kdmfwx {
-${__styleThis_var_component_0_22.css}
+`.component_0-ox634h {
+${__styleThis_var_component_0_20.css}
 }`,
-`.unrelated-ox634h {
+`.unrelated-s9abk5 {
 ${unrelated.css}
 }`,
-`.Link-s9abk5 {
-${__styleThis_var_Link_19.css}
+`.Link-r81ubc {
+${__styleThis_var_Link_17.css}
 }`,
-`.Panel-r81ubc {
-${__styleThis_var_Panel_17.css}
+`.Panel-xavwp2 {
+${__styleThis_var_Panel_15.css}
 }`,
-`.LowercaseBase-xavwp2 {
-${__styleThis_var_LowercaseBase_14.css}
+`.LowercaseBase-o5uj8x {
+${__styleThis_var_LowercaseBase_12.css}
 }`,
-`.ComputedBase-o5uj8x {
-${__styleThis_var_ComputedBase_11.css}
+`.ComputedBase-fs5q7g {
+${__styleThis_var_ComputedBase_9.css}
 }`,
-`.TemplateTag-fs5q7g {
-${__styleThis_var_TemplateTag_9.css}
+`.TemplateTag-p2r0he {
+${__styleThis_var_TemplateTag_7.css}
 }`,
-`.StyleFunctions-p2r0he {
-${__styleThis_var_StyleFunctions_6.css}
-}`,
-`._GlobalBar-052fkl {
-${__styleThis_var__GlobalBar_4.css}
+`.StyleFunctions-052fkl {
+${__styleThis_var_StyleFunctions_4.css}
 }`,
 `.makeChip-3slijs {
 ${__styleThis_var_makeChip_2.css}

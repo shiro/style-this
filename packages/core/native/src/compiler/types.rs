@@ -56,7 +56,7 @@ pub struct CssVariableIdentifier {
     pub variable_name: String,
     /// The generated CSS class name for non-atomic CSS (e.g., "myClass-abc123")
     pub classname: String,
-    /// Declared with a `_Global` prefix, the CSS is emitted without a wrapping class
+    /// Assigned to `css.global`, the CSS is emitted without a wrapping class
     pub global: bool,
     /// Extra classes from extraClass() calls
     pub extra_classes: BTreeSet<String>,

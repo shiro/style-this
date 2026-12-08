@@ -351,9 +351,9 @@ var atomicShorthands_default = {
 
 //#endregion
 //#region src/index.ts
-const css = (..._raw) => {
+const css = ((..._raw) => {
 	throw new Error("@style-this: called 'css' at runtime. This indicates an error in the transform.");
-};
+});
 const style = (s, ...expr) => {
 	let res = "";
 	for (let i = 0; i < Math.max(s.length, expr.length); ++i) {
@@ -536,10 +536,9 @@ const counterColor = (/* unused pure expression or super */ null && (exportedCol
 
 ;// ../../packages/webpack/style-this.atomic-program.js?filepath=..%2F..%2Fexamples%2Fwebpack%2Fsrc%2FMainComponent.tsx
 
-const ContainerStyle = "ContainerStyle-3wxanc d-W_vHB flex-d-Fbcuz";
-const colorStyle = "colorStyle-v856z4 bg-BX1ye c-JjnMJ";
-const highlightStyle = "highlightStyle-s1ybc1 c-E_XTG";
-const _GlobalMain = "_GlobalMain";
+const ContainerStyle = "ContainerStyle-v856z4 d-W_vHB flex-d-Fbcuz";
+const colorStyle = "colorStyle-s1ybc1 bg-BX1ye c-JjnMJ";
+const highlightStyle = "highlightStyle-zsx2rc c-E_XTG";
 
 ;// ./src/MainComponent.tsx
 
@@ -558,7 +557,6 @@ function Main() {
     /* @__PURE__ */ (0,jsx_runtime.jsx)("span", { className: mergeStyles(MainComponent_colorStyle, MainComponent_highlightStyle), children: "world" })
   ] });
 }
-const MainComponent_GlobalMain = _GlobalMain;
 
 ;// ./src/App.tsx
 

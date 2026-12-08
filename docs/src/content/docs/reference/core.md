@@ -12,7 +12,10 @@ import { css, style, extraClass, mergeStyles, joinStyles } from "@style-this/cor
 ## `css`
 
 ```ts
-const css: (strings: TemplateStringsArray, ...expr: any[]) => string & { css: string };
+const css: {
+  (strings: TemplateStringsArray, ...expr: unknown[]): string & { css: string };
+  global: string & { css: string };
+};
 ```
 
 Tagged template defining a style. Compiles to its class name. See [Writing styles](/guides/css/).
@@ -21,7 +24,8 @@ Tagged template defining a style. Compiles to its class name. See [Writing style
   [evaluated at build time](/guides/evaluation/).
 - `.css` holds the evaluated CSS body, only available while evaluating other styles
   ([composition](/guides/css/#composing-styles)).
-- Variables prefixed with `_Global` produce [global styles](/guides/css/#global-styles).
+- `` css.global = css`...` `` produces a [global style](/guides/css/#global-styles), only as a top
+  level statement.
 - Throws when called at runtime, which means the file wasn't transformed, see
   [Troubleshooting](/troubleshooting/).
 

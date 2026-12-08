@@ -60,7 +60,7 @@ export const vars = {
   fg: "var(--fg)",
 };
 
-const _GlobalTheme = css`
+css.global = css`
   :root {
     --bg: white;
     --fg: black;

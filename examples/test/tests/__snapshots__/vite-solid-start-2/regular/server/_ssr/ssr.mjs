@@ -120,7 +120,7 @@ var clientViteManifest = {
 		"name": "web"
 	},
 	"src/entry-client.tsx": {
-		"file": "_build/assets/entry-client-GEycPf43.js",
+		"file": "_build/assets/entry-client-B0s9DylR.js",
 		"name": "entry-client",
 		"src": "src/entry-client.tsx",
 		"isEntry": true,
@@ -155,12 +155,12 @@ var clientViteManifest = {
 		"imports": ["_web-lT-EAg3V.js", "_dist-CPkBsN0R.js"]
 	},
 	"src/routes/index.tsx?pick=default&pick=$css&lang.tsx": {
-		"file": "_build/assets/index-BLn3698F.js",
+		"file": "_build/assets/index-DE93MnjD.js",
 		"name": "index",
 		"src": "src/routes/index.tsx?pick=default&pick=$css&lang.tsx",
 		"isEntry": true,
 		"imports": ["_web-lT-EAg3V.js"],
-		"css": ["_build/assets/index-CakwP__1.css"]
+		"css": ["_build/assets/index-BMOTV1Hm.css"]
 	}
 };
 function getSsrProdManifest() {
@@ -1009,8 +1009,8 @@ var solid_start_routes_default = [
 		"page": true,
 		"$component": {
 			"src": "src/routes/index.tsx?pick=default&pick=$css&lang.tsx",
-			"build": () => import("./index-BMDYvYQ9.mjs"),
-			"import": () => import("./index-BMDYvYQ9.mjs")
+			"build": () => import("./index-BuzVm3LB.mjs"),
+			"import": () => import("./index-BuzVm3LB.mjs")
 		},
 		"path": "/"
 	}

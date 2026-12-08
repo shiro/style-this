@@ -1,0 +1,35 @@
+/* @style-this/core/atomic is a no-op in non-atomic mode */.CounterStyle-zodu74 {
+display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 16px;
+  margin: 4px;
+  border: 1px solid blue;
+  border-radius: 8px;
+  background: white;
+}
+.FancyButton-otinw9 {
+background: none;
+  border: 1px solid blue;
+  border-radius: 2px;
+  padding: var(--var1-enc92j);
+}
+.FancyButton2-wtirkd {
+margin: var(--var1-1mjodu);
+  min-height: var(--var2-spq7g9);
+  cursor: pointer;
+  background: var(--var3-wlmjop);
+}.ContainerStyle-v856z4 {
+display: flex;
+  flex-direction: column;
+}
+.colorStyle-s1ybc1 {
+color: coral;
+  background: lightyellow;
+}
+.highlightStyle-zsx2rc {
+color: crimson;
+}
+.Global__Main {
+    background: lightyellow;
+  }

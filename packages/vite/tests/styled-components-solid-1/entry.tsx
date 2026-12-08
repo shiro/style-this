@@ -69,11 +69,6 @@ export const StyleFunctions = styled.div<{ size: number }>`
   padding: ${(({ size }) => size)!}px;
 `;
 
-// styled components are scoped even with a `_Global` name
-export const _GlobalBar = styled.div`
-  color: green;
-`;
-
 const makeChip = () => styled.span`
   color: purple;
 `;

@@ -1,4 +1,4 @@
-.mainStyle-74hqzc {
+.mainStyle-yrk9uz {
 background: red;
   padding: 20px;
 }
@@ -6,9 +6,13 @@ background: red;
     background: coral;
     margin: 10px;
   }
-  
+
   @media (max-width: 600px) {
     .Global__Main {
       background: blue;
     }
+  }
+
+body {
+    margin: 0;
   }

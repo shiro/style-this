@@ -15,7 +15,7 @@
 		color: crimson;
 	`;
 
-	const _GlobalMain = css`
+	css.global = css`
 		.Global__Main {
 			background: coral;
 		}

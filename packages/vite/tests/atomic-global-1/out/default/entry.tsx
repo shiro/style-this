@@ -1,9 +1,7 @@
 // @ts-nocheck
 import { css } from "@style-this/core";
+import * as st from "@style-this/core";
 import "@style-this/core/atomic";
 import "virtual:style-this:/entry.tsx.css";
-// Regular style
-const mainStyle = "mainStyle-74hqzc";
-// Global style with _Global prefix
-const _GlobalMain = "_GlobalMain";
-export { mainStyle, _GlobalMain };
+const accent = "coral";
+export const mainStyle = "mainStyle-yrk9uz";

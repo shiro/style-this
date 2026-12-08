@@ -62,11 +62,6 @@ export const StyleFunctions = styled.div<{ size: number }>`
   padding: ${(({ size }) => size)!}px;
 `;
 
-// styled components are scoped even with a `_Global` name
-export const _GlobalBar = styled.div`
-  color: green;
-`;
-
 // the wrappers aren't evaluated, only their classes
 export const composed = css`
   ${FancyButton.css}
