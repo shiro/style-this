@@ -1,7 +1,7 @@
 use super::atomic::{insert_virtual_atomic_program_import, is_atomic_program_import};
 use super::css_parser;
 use super::dependency_tracker::{DEFAULT_EXPORT, QUERY_SOURCE_IMPORT, STAR_IMPORT};
-use super::error::TransformError;
+use super::error::{TransformError, TransformWarning};
 use super::transformer::{Transformer, VirtualImport};
 use super::types::CssVariableIdentifier;
 use super::visitor::VisitorTransformer;
@@ -646,6 +646,7 @@ pub(crate) struct ProgramSlice<'alloc> {
     /// The program is an entrypoint that doesn't use the library.
     pub return_early: bool,
     pub rewrote_merge_styles: bool,
+    pub warnings: Vec<TransformWarning>,
 }
 
 /// Runs the prepasses on `program` and extracts the parts needed to evaluate
@@ -721,6 +722,7 @@ pub(crate) fn slice_program<'alloc>(
     if let Some(error) = css_transformer.error {
         return Err(error);
     }
+    let warnings = std::mem::take(&mut css_transformer.warnings);
     let (
         css_variable_identifiers,
         referenced_idents,
@@ -737,6 +739,7 @@ pub(crate) fn slice_program<'alloc>(
         tmp_program,
         return_early,
         rewrote_merge_styles,
+        warnings,
     })
 }
 
@@ -791,6 +794,7 @@ pub async fn evaluate_program<'alloc>(
         tmp_program,
         return_early: should_return_early,
         rewrote_merge_styles,
+        warnings,
     } = match slice_program(
         ast_builder,
         transformer,
@@ -814,6 +818,9 @@ pub async fn evaluate_program<'alloc>(
             return Ok(());
         }
     };
+    for warning in &warnings {
+        transformer.warn(warning);
+    }
 
     // the evaluations of entrypoints and of their exports for importers register imports under
     // the same file, the ones of files it no longer imports are outdated either way

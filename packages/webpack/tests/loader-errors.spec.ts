@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import { writeFileSync } from "fs";
 import path from "path";
 import transformLoader from "../src/loaders/transformLoader";
@@ -50,6 +50,19 @@ describe("transform loader errors", () => {
   3 | })();
   4 | 
 `);
+  });
+
+  it("emits compiler warnings with their location", async () => {
+    const filepath = `${tempDir()}/reassigned.tsx`;
+    const emitWarning = vi.fn();
+    const { err } = await runLoader(transformLoader, `let a = 1;\na = 2;\n${styled("${a}")}`, filepath, {}, { emitWarning });
+
+    expect(err).toBeNull();
+    expect(emitWarning).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        message: expect.stringMatching(`^${filepath}:2:1: 'a' is assigned more than once`),
+      }),
+    );
   });
 
   it("evaluates the CSS once a syntax error is fixed", async () => {

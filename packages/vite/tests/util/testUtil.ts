@@ -1,4 +1,4 @@
-import { beforeEach, vi } from "vitest";
+import { beforeEach, vi, type Mock } from "vitest";
 import { afterEach } from "vitest";
 import type { ConfigPluginContext, Plugin, Rollup, UserConfig } from "vite";
 import remapping from "@jridgewell/remapping";
@@ -368,6 +368,7 @@ export const setupPlugin = async (
       });
     },
     addWatchFile: vi.fn(),
+    warn: vi.fn(),
   } as unknown as Rollup.TransformPluginContext & ConfigPluginContext;
 
   // the hooks of this plugin return narrower types than vite's plugin types
@@ -401,6 +402,8 @@ export const setupPlugin = async (
 
   return {
     cssExtension: plugin.cssExtension,
+    /** `this.warn` of the hooks */
+    warn: ctx.warn as Mock<Rollup.TransformPluginContext["warn"]>,
     config,
     transform,
     resolveId,

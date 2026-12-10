@@ -71,6 +71,45 @@ pub enum TransformError {
     },
 }
 
+/// Reported through the transform's `onWarning`, it doesn't fail the transform.
+#[derive(Error, Debug)]
+pub enum TransformWarning {
+    #[error(
+        "'{variable}' is assigned more than once, styles may be evaluated with a different value than at runtime"
+    )]
+    ReassignedVariable {
+        variable: String,
+        filepath: String,
+        row: usize,
+        column: usize,
+    },
+}
+
+impl From<&TransformWarning> for JsValue {
+    fn from(from: &TransformWarning) -> Self {
+        let TransformWarning::ReassignedVariable {
+            filepath,
+            row,
+            column,
+            ..
+        } = from;
+        located_error(&from.to_string(), filepath, *row, *column).into()
+    }
+}
+
+/// Error located at `filepath:row:column` by its stack, like the ones thrown by evaluated code.
+fn located_error(message: &str, filepath: &str, row: usize, column: usize) -> js_sys::Error {
+    let err = js_sys::Error::new(message);
+    let stack = format!("{message}\n    at <anonymous> ({filepath}:{row}:{column})");
+    js_sys::Reflect::set(
+        &err,
+        &JsValue::from_str("stack"),
+        &JsValue::from_str(&stack),
+    )
+    .unwrap();
+    err
+}
+
 impl TransformError {
     /// Located at the first error of the failed parse of `code`.
     pub fn parse_failed(filepath: String, code: &str, ast: &ParserReturn) -> Self {
@@ -161,17 +200,7 @@ impl From<&TransformError> for JsValue {
                 filepath,
                 row,
                 column,
-            } => {
-                let message = from.to_string();
-                let stack_trace =
-                    format!("{message}\n    at <anonymous> ({filepath}:{row}:{column})",);
-                js_sys::Reflect::set(
-                    &err,
-                    &JsValue::from_str("stack"),
-                    &JsValue::from_str(&stack_trace),
-                )
-                .unwrap();
-            }
+            } => return located_error(&from.to_string(), filepath, *row, *column).into(),
             TransformError::UnsupportedImportQuery { .. }
             | TransformError::InvalidOption { .. } => {}
         };

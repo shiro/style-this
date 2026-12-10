@@ -12,17 +12,21 @@ use wasm_bindgen_futures::spawn_local;
 impl Transformer {
     /// * `load_file` - Overrides the transformer's `loadFile` for this transform and all of its
     /// dependency evaluations, e.g. to resolve within the calling plugin context.
+    /// * `on_warning` - Receives the warnings of this transform and of its dependency evaluations,
+    /// the latter may come after the transform resolved.
     pub async fn transform(
         &self,
         code: String,
         filepath: String,
         skip_css_eval: bool,
         load_file: Option<js_sys::Function>,
+        on_warning: Option<js_sys::Function>,
     ) -> Result<Option<JsValue>, TransformError> {
         let mut _self = self.clone();
         if let Some(load_file) = load_file {
             _self.load_file = load_file;
         }
+        _self.on_warning = on_warning;
         let (tx, rx) = futures::channel::oneshot::channel();
 
         spawn_local(async move {

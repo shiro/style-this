@@ -57,12 +57,17 @@ transform(
   filepath: string,
   skipCssEval: boolean,
   loadFile?: (id: string, importer: string) => Promise<[string, string]>,
+  onWarning?: (warning: Error) => void,
 ): Promise<{ code: string; sourcemap: string } | undefined>
 ```
 
 `skipCssEval` skips evaluation when the CSS for this file is already cached. The optional `loadFile`
 overrides the constructor's for this transform and its dependency evaluations, e.g. to bind it to a
 plugin context.
+
+`onWarning` receives the warnings of the transform and of its dependency evaluations, the latter may
+arrive after the promise resolved. They're located like errors, `locateTransformError` from
+`@style-this/core/transformError` returns their file, location and code frame.
 
 The CSS is evaluated in the background and delivered through the [cache registry](#cache-registry).
 Errors that stop the transform itself (syntax errors, unsupported extensions, ...) reject the

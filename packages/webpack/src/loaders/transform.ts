@@ -122,16 +122,18 @@ const refreshDependencies = async (ctx: LoaderCtx, state: State, filepath: strin
 };
 
 /**
- * The error the transform of `filepath` from `code` failed with, located like vite's. Webpack and Next show the
+ * The error (or warning) of the transform of `filepath` from `code`, located like vite's. Webpack and Next show the
  * message of loader errors, it includes the location and code frame, the stack is in the error details.
  */
-const transformError = (err: unknown, filepath: string, code: string) => {
-  if (!(err instanceof Error)) return err;
+const locatedError = (err: Error, filepath: string, code: string) => {
   const { error, file, loc, frame } = locateTransformError(err, filepath, code);
   const location = loc ? `${file}:${loc.line}:${loc.column}` : file;
   const message = `${location}: ${error.message}${frame ? `\n\n${frame}` : ""}`;
   return Object.assign(new Error(message, { cause: error }), { stack: error.stack, hideStack: true });
 };
+
+const transformError = (err: unknown, filepath: string, code: string) =>
+  err instanceof Error ? locatedError(err, filepath, code) : err;
 
 /** Transforms `code`, its virtual modules are stored in the config's `State` for their loaders. */
 const transformFile = async (ctx: LoaderCtx, config: LoaderConfig, code: string, filepath: string) => {
@@ -153,7 +155,9 @@ const transformFile = async (ctx: LoaderCtx, config: LoaderConfig, code: string,
   }
 
   try {
-    return await transformer.transform(code, filepath, skipCssEval, makeLoadFile(ctx));
+    return await transformer.transform(code, filepath, skipCssEval, makeLoadFile(ctx), (warning) =>
+      ctx.emitWarning(locatedError(warning, filepath, code)),
+    );
   } catch (err) {
     // the compiler resolves the stored entries with the error, drop them or later transforms would
     // skip CSS evaluation and keep serving the error

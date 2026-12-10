@@ -1,5 +1,5 @@
 use super::cache_registry::CacheRegistry;
-use super::error::TransformError;
+use super::error::{TransformError, TransformWarning};
 use crate::PREFIX;
 use js_sys::Array;
 use std::collections::HashMap;
@@ -24,6 +24,8 @@ pub struct Transformer {
     pub(crate) atomic: bool,
     pub(crate) on_debug_virtual_module: Option<js_sys::Function>,
     pub(crate) resolve_virtual_import: Option<js_sys::Function>,
+    /// set per transform, see `transform`
+    pub(crate) on_warning: Option<js_sys::Function>,
 }
 
 /// Virtual module the compiler inserts an import of.
@@ -176,6 +178,7 @@ impl Transformer {
             atomic,
             on_debug_virtual_module,
             resolve_virtual_import,
+            on_warning: None,
         })
     }
 
@@ -228,6 +231,12 @@ impl Transformer {
         file.ok_or_else(|| {
             error(js_sys::Error::new("loadFile must resolve to [filepath, code]").into())
         })
+    }
+
+    pub(crate) fn warn(&self, warning: &TransformWarning) {
+        if let Some(on_warning) = &self.on_warning {
+            let _ = on_warning.call1(&JsValue::UNDEFINED, &warning.into());
+        }
     }
 
     /// Import specifier of a virtual module imported by `filepath`, `resolveVirtualImport` replaces

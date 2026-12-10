@@ -72,6 +72,12 @@ export const filterMatches = (filter: Filter[], filepath: string) => {
   );
 };
 
+/** A compiler warning of the transform of `id` from `code`, located like transform errors. */
+export const transformWarning = (id: string, code: string, warning: Error) => {
+  const { error, file, loc, frame } = locateTransformError(warning, id, code, svelteFileLocation);
+  return { message: error.message, id: file, loc, frame };
+};
+
 export const handleTransformError = (
   id: string,
   code: string,

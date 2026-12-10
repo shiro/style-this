@@ -24,6 +24,11 @@ export interface Transformer extends Omit<_Transformer, "transform"> {
     filepath: string,
     skipCssEval: boolean,
     loadFile?: (id: string, importer: string) => Promise<[string, string]>,
+    /**
+     * Receives the warnings of this transform and of its dependency evaluations, the latter may come after the
+     * transform resolved. They're located like transform errors, see `locateTransformError`.
+     */
+    onWarning?: (warning: Error) => void,
   ): Promise<
     | {
       code: string;

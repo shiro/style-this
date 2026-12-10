@@ -52,6 +52,10 @@ Anything that isn't known at build time:
 - **Imports of other file types** (e.g. `import logo from "./logo.svg"`) can't be evaluated. Use
   `?raw` or keep them out of styles.
 - **Code with side effects** you don't want to run during the build.
+- **Variables assigned more than once.** Only declarations are evaluated: assignments (`a = 2`) are
+  skipped and repeated `var` declarations aren't kept in order, so the CSS may use a different value
+  than at runtime. The build warns with `'<name>' is assigned more than once` when a style uses
+  one. Assignments in nested functions don't count, they usually run after the styles are evaluated.
 
 For runtime values in plain `css`, use a CSS custom property:
 

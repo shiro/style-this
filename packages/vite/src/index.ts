@@ -11,7 +11,7 @@ import { generateCssSourceMap } from "@style-this/core/cssSourceMap";
 import { atomicLayerOrder, createCssCacheEntry, isInNodeModules, readSourceFile, wrapAtomicCss } from "@style-this/core/plugin";
 import { createRequire } from "node:module";
 import { Filter, filterMatches, fromVirtualPath, normalizePath, splitQuery, timeoutPromise, TIMEOUT, toVirtualPath } from "./util";
-import { handleTransformError } from "./util";
+import { handleTransformError, transformWarning } from "./util";
 import {
   isSvelteFile,
   extractSvelteScript,
@@ -532,6 +532,7 @@ const vitePlugin = (options: StyleThisViteOptions = {}): Plugin & ExtraFields =>
             // resolve within this transform's own environment/context, other contexts may resolve
             // differently or be disposed already
             createLoadFile(async (id, importer) => id ? (await this.resolve(id, importer))?.id : undefined),
+            (warning) => this.warn(transformWarning(filepath, code, warning)),
           );
           if (!transformedResult) {
             watchedFiles.delete(filepath);

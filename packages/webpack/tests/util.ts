@@ -76,6 +76,7 @@ export const runLoader = (
   ctx: {
     addDependency?: (file: string) => void;
     getResolve?: (options: { fullySpecified?: boolean }) => typeof resolveRequest;
+    emitWarning?: (warning: Error) => void;
   } = {},
   inputSourceMap?: unknown,
 ) =>
@@ -93,6 +94,7 @@ export const runLoader = (
         callback,
         addDependency: () => {},
         getResolve: () => resolveRequest,
+        emitWarning: () => {},
         ...ctx,
       } as never,
       Buffer.from(code) as never,

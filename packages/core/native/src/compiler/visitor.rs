@@ -1,6 +1,6 @@
 use super::atomic::ATOMIC_CLASSES_IDENT;
 use super::dependency_tracker::{DEFAULT_EXPORT, STAR_IMPORT};
-use super::error::TransformError;
+use super::error::{TransformError, TransformWarning};
 use super::types::{CssVariableIdentifier, VirtualProgramInsert};
 use crate::ast;
 use crate::error_mapping::get_pos_from_offset;
@@ -17,13 +17,13 @@ use crate::utils::{
 use crate::{LIBRARY_CORE_IMPORT_NAME, PREFIX};
 use oxc_allocator::{Allocator, ArenaBox, ArenaVec, CloneIn, TakeIn};
 use oxc_ast::ast::{
-    AssignmentOperator, BindingIdentifier, BindingPattern, ChainElement, Declaration,
-    ExportDeclaration, ExportDefaultDeclaration, ExportDefaultDeclarationKind,
-    ExportFromDeclaration, ExportNamedDeclaration, Expression, ForStatementInit, ForStatementLeft,
-    Ident, IdentifierName, ImportDeclarationSpecifier, LogicalOperator, MemberExpression,
-    ObjectPropertyKind, Program, Statement, Str, TSModuleReference, TSTypeName,
-    TaggedTemplateExpression, TemplateElement, TemplateElementValue, VariableDeclaration,
-    VariableDeclarationKind, VariableDeclarator,
+    AssignmentOperator, AssignmentTargetPropertyIdentifier, BindingIdentifier, BindingPattern,
+    ChainElement, Declaration, ExportDeclaration, ExportDefaultDeclaration,
+    ExportDefaultDeclarationKind, ExportFromDeclaration, ExportNamedDeclaration, Expression,
+    ForStatementInit, ForStatementLeft, Ident, IdentifierName, ImportDeclarationSpecifier,
+    LogicalOperator, MemberExpression, ObjectPropertyKind, Program, SimpleAssignmentTarget,
+    Statement, Str, TSModuleReference, TSTypeName, TaggedTemplateExpression, TemplateElement,
+    TemplateElementValue, VariableDeclaration, VariableDeclarationKind, VariableDeclarator,
 };
 use oxc_ast::builder::AstBuilder;
 use oxc_ast_visit::VisitMut;
@@ -62,6 +62,9 @@ pub struct VisitorTransformer<'a, 'alloc> {
     scan_depth: usize,
     aliases: Vec<HashMap<String, Option<String>>>,
     dynamic_variable_names: Vec<HashSet<String>>,
+    /// per scope, the offsets of the initializers and assignments of its variables, see
+    /// `track_assignment`
+    assignments: Vec<HashMap<String, Vec<u32>>>,
     namespace_imports: HashMap<String, (String, HashSet<String>)>,
     unique_number_counter: u32,
     css_unique_number_counter: u32,
@@ -80,6 +83,7 @@ pub struct VisitorTransformer<'a, 'alloc> {
     atomic: bool,
 
     pub error: Option<TransformError>,
+    pub warnings: Vec<TransformWarning>,
 }
 
 /// A declaration that wasn't referenced when it was visited. Statements are visited bottom-up, so
@@ -135,6 +139,7 @@ impl<'a, 'alloc> VisitorTransformer<'a, 'alloc> {
             scan_depth: 0,
             aliases: Default::default(),
             dynamic_variable_names: Default::default(),
+            assignments: Default::default(),
             namespace_imports: Default::default(),
             unique_number_counter: 0,
             css_unique_number_counter: 0,
@@ -148,6 +153,7 @@ impl<'a, 'alloc> VisitorTransformer<'a, 'alloc> {
             atomic,
 
             error: None,
+            warnings: Default::default(),
         }
     }
 
@@ -820,6 +826,53 @@ impl<'a, 'alloc> VisitorTransformer<'a, 'alloc> {
         for declarator in it.declarations.iter_mut() {
             self.dynamic_variable_names[depth].extend(binding_pattern_get_idents(&declarator.id));
             oxc_ast_visit::walk_mut::walk_variable_declarator(self, declarator);
+        }
+    }
+
+    /// The evaluated program only has the declarations, each with its initializer, so variables
+    /// assigned more than once (e.g. `let a = 1; a = 2;` or `var a = 1; var a = 2;`) may be
+    /// evaluated with another value than at runtime. Assignments in nested functions aren't
+    /// tracked, they usually run after the styles are evaluated.
+    fn track_assignment(&mut self, depth: usize, name: &str, offset: u32) {
+        self.assignments[depth]
+            .entry(name.to_string())
+            .or_default()
+            .push(offset);
+    }
+
+    fn track_assignment_target(&mut self, name: &str, offset: u32) {
+        if self.scan_pass || !self.variable_exists(name) {
+            return;
+        }
+        let depth = self.declaring_depth(name);
+        if self.var_scope_depth() <= depth {
+            self.track_assignment(depth, name, offset);
+        }
+    }
+
+    /// Warns about the variables of the scope being left that are assigned more than once and
+    /// used by the evaluated program, at their second assignment.
+    fn warn_reassigned_variables(&mut self) {
+        let assignments = self.assignments.pop().unwrap();
+        let referenced = self.referenced_idents.last().unwrap();
+        let mut reassigned: Vec<_> = assignments
+            .into_iter()
+            .filter(|(name, offsets)| offsets.len() > 1 && referenced.contains(name))
+            .map(|(name, mut offsets)| {
+                offsets.sort_unstable();
+                (offsets[1], name)
+            })
+            .collect();
+        reassigned.sort_unstable();
+
+        for (offset, variable) in reassigned {
+            let (row, column) = get_pos_from_offset(self.program_code, offset as usize);
+            self.warnings.push(TransformWarning::ReassignedVariable {
+                variable,
+                filepath: self.program_filepath.to_string(),
+                row,
+                column,
+            });
         }
     }
 
@@ -1585,6 +1638,7 @@ impl<'a, 'alloc> VisitMut<'alloc> for VisitorTransformer<'a, 'alloc> {
         self.scope_flags.push(flags);
         self.aliases.push(Default::default());
         self.dynamic_variable_names.push(Default::default());
+        self.assignments.push(Default::default());
         self.tmp_program_statement_buffer.push(Default::default());
         if self.scope_depth != 1 {
             self.referenced_idents.push(Default::default());
@@ -1592,6 +1646,7 @@ impl<'a, 'alloc> VisitMut<'alloc> for VisitorTransformer<'a, 'alloc> {
     }
 
     fn leave_scope(&mut self) {
+        self.warn_reassigned_variables();
         self.scope_flags.pop();
         self.aliases.pop();
         self.dynamic_variable_names.pop();
@@ -1799,6 +1854,13 @@ impl<'a, 'alloc> VisitMut<'alloc> for VisitorTransformer<'a, 'alloc> {
             }
             oxc_ast_visit::walk_mut::walk_variable_declarator(self, it);
             return;
+        }
+
+        if it.init.is_some() {
+            let depth = self.declaration_depth(kind);
+            for name in binding_pattern_get_idents(&it.id) {
+                self.track_assignment(depth, &name, it.span.start);
+            }
         }
 
         let Some(init) = &mut it.init else {
@@ -2049,6 +2111,22 @@ impl<'a, 'alloc> VisitMut<'alloc> for VisitorTransformer<'a, 'alloc> {
             .unwrap()
             .extend(binding_pattern_get_idents(&it.pattern));
         oxc_ast_visit::walk_mut::walk_catch_parameter(self, it);
+    }
+
+    fn visit_simple_assignment_target(&mut self, it: &mut SimpleAssignmentTarget<'alloc>) {
+        if let SimpleAssignmentTarget::AssignmentTargetIdentifier(ident) = it {
+            self.track_assignment_target(&ident.name, ident.span.start);
+        }
+        oxc_ast_visit::walk_mut::walk_simple_assignment_target(self, it);
+    }
+
+    /// `a` of `({ a } = obj)`
+    fn visit_assignment_target_property_identifier(
+        &mut self,
+        it: &mut AssignmentTargetPropertyIdentifier<'alloc>,
+    ) {
+        self.track_assignment_target(&it.binding.name, it.binding.span.start);
+        oxc_ast_visit::walk_mut::walk_assignment_target_property_identifier(self, it);
     }
 
     fn visit_for_statement_init(&mut self, it: &mut ForStatementInit<'alloc>) {
