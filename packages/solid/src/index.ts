@@ -16,12 +16,15 @@ type DistributiveOmit<T, K extends PropertyKey> = T extends unknown
   : never;
 
 // per union member, so members without style props don't drop the others'
+// eslint-disable-next-line @typescript-eslint/no-empty-object-type -- adds nothing to an intersection, `unknown` would absorb the other union members
 type BaseStylePropsOf<P> = P extends { styleProps: infer S } ? S : {};
 
 type StyledTemplateFn<
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- any component, `unknown` rejects components with props
   BaseComponent extends Component<any> | keyof JSX.IntrinsicElements,
 > = <
   // not `Record<string, never>`, its index signature allows reading any key
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any, @typescript-eslint/no-empty-object-type -- `unknown` rejects interfaces, `{}` is "no style props"
   StyleProps extends Record<string, any> & { props?: never } = {},
 >(
   s: TemplateStringsArray,
@@ -35,8 +38,10 @@ type StyledTemplateFn<
   >
 ) => Component<
   ComponentProps<BaseComponent> &
+    // eslint-disable-next-line @typescript-eslint/no-empty-object-type -- `Record<string, never>` would turn all props into `never`
     (StyleProps extends Record<string, never> ? {} : { styleProps: StyleProps })
 > &
+  // eslint-disable-next-line @typescript-eslint/no-empty-object-type -- no static CSS, the component stays as is
   (StyleProps extends Record<string, never> ? CssExtension : {});
 
 type StyledProxy =
@@ -48,12 +53,13 @@ type StyledProxy =
     ) => StyledTemplateFn<Component<P>>);
 
 export const styled = new Proxy((() => {}) as unknown as StyledProxy, {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- any component, `unknown` rejects components with props
   apply<BaseComponent extends Component<any>>(
     _target: StyledProxy,
-    _thisArg: {},
+    _thisArg: unknown,
     [baseComponent]: [BaseComponent],
   ): StyledTemplateFn<BaseComponent> {
-    return (..._args: any) => {
+    return (..._args: unknown[]) => {
       throw new Error(
         `@style-this: called 'styled(${String(baseComponent)})' at runtime. This indicates an error in the transform.`,
       );
@@ -63,7 +69,7 @@ export const styled = new Proxy((() => {}) as unknown as StyledProxy, {
     _target: StyledProxy,
     elementName: Element,
   ): StyledProxy[Element] {
-    return (..._args: any) => {
+    return (..._args: unknown[]) => {
       throw new Error(
         `@style-this: called 'styled.${String(elementName)}' at runtime. This indicates an error in the transform.`,
       );
