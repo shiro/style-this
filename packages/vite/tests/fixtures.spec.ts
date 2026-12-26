@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { DefaultImport } from "../src/index";
-import { evaluateProgramBothModes, getResolver } from "./util/testUtil";
+import { evaluateProgramBothModes, evaluateProgramWithMode, getResolver, resetRandom, setupPlugin } from "./util/testUtil";
 
 // fixture dirs with an `entry.tsx`, snapshotted in both modes to `<dir>/out/{default,atomic}`
 test.each<[string, Record<string, unknown>?]>([
@@ -26,10 +26,19 @@ test.each<[string, Record<string, unknown>?]>([
   ["edge-cases-dollar-names"],
   ["edge-cases-imports-without-values"],
   ["edge-cases-css-escapes"],
+  ["edge-cases-unclosed-css"],
   // ignored values throw when they're evaluated, aliased, default and mixed with a non-ignored import
   ["ignored-imports-1", { ignoredImports: { "./lib": ["track", DefaultImport], "./browser": true } }],
 ])("%s", async (fixture, options) => {
   await evaluateProgramBothModes(`${__dirname}/${fixture}`, "entry.tsx", await getResolver(), options);
+});
+
+// preprocessor stylesheets are emitted as written, `//` comments and all. Default mode only, atomic mode
+// parses the CSS of a block and doesn't support preprocessor syntax
+test("edge-cases-unclosed-css-scss", async () => {
+  resetRandom();
+  const plugin = await setupPlugin(await getResolver(), { cssExtension: "scss", atomic: false });
+  await evaluateProgramWithMode(`${__dirname}/edge-cases-unclosed-css-scss`, "entry.tsx", plugin, "default");
 });
 
 test("basic-invalid-program", async () => {

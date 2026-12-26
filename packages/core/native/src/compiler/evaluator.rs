@@ -1115,7 +1115,10 @@ pub async fn evaluate_program<'alloc>(
 
                 // Global styles don't need a wrapper selector
                 if css_var.global {
-                    rules.push((css_var, css_string));
+                    rules.push((
+                        css_var,
+                        css_parser::close_rule(&css_string, true, &transformer.css_extension),
+                    ));
                     continue;
                 }
 
@@ -1219,7 +1222,15 @@ pub async fn evaluate_program<'alloc>(
             let rules = rules
                 .iter()
                 .map(|rule| rule.as_string().unwrap_or_default());
-            let (css, rules) = join_css_rules(css_variable_identifiers.iter().zip(rules));
+            let rules = css_variable_identifiers
+                .iter()
+                .zip(rules)
+                .map(|(css_var, rule)| {
+                    let rule =
+                        css_parser::close_rule(&rule, css_var.global, &transformer.css_extension);
+                    (css_var, rule)
+                });
+            let (css, rules) = join_css_rules(rules);
             entries.resolve_css(&css, &rules);
         } else {
             // entrypoints without any CSS still get their virtual modules requested, resolve them

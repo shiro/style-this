@@ -69,7 +69,7 @@ const resolveFile = async (id: string) => {
   }
 };
 
-const evaluateProgramWithMode = async (
+export const evaluateProgramWithMode = async (
   testDir: string,
   entry: string,
   plugin: Awaited<ReturnType<typeof setupPlugin>>,

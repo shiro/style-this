@@ -41,7 +41,7 @@ export default defineConfig([
       ...vitest.configs.recommended.rules,
       "vitest/expect-expect": [
         "error",
-        { assertFunctionNames: ["expect", "expectTypeOf", "assertType", "evaluateProgramBothModes*"] },
+        { assertFunctionNames: ["expect", "expectTypeOf", "assertType", "evaluateProgramBothModes*", "evaluateProgramWithMode"] },
       ],
       // vitest's `expect(value, message)`
       "vitest/valid-expect": ["error", { maxArgs: 2 }],

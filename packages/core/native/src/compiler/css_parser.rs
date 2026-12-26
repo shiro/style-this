@@ -375,11 +375,13 @@ fn is_case_insensitive_function_name(name: &str) -> bool {
     name.starts_with(|ch: char| is_name_char(ch) && ch != '-' && !ch.is_ascii_digit())
 }
 
-/// Strings, urls, functions and blocks left open at the end of the CSS, and a trailing `\`, would
+/// Strings, urls, functions, blocks and comments left open at the end of the CSS, and a trailing `\`, would
 /// swallow what follows once the CSS is emitted or joined (e.g. `content: "a }` or `a\; b`). Per
 /// css-syntax they're closed at EOF and the `\` is U+FFFD (ignored in strings), so do the same.
-/// Comments must already be stripped.
 fn close_at_eof(css: &mut String) {
+    if ends_with_unclosed_comment(css) {
+        css.push_str("*/");
+    }
     let closers = eof_closers(css);
     if ends_with_escape(css) {
         css.pop();
@@ -388,6 +390,59 @@ fn close_at_eof(css: &mut String) {
         }
     }
     css.extend(closers.into_iter().rev());
+}
+
+/// Whether the CSS ends in a comment without `*/`, e.g. `color: red; /* todo`.
+fn ends_with_unclosed_comment(css: &str) -> bool {
+    tokens(css).last().is_some_and(|(_, token)| {
+        token.kind == Kind::Comment && (token.text.len() < 4 || !token.text.ends_with("*/"))
+    })
+}
+
+/// Closes what's left open in an emitted rule, or in the CSS of `css.global` which has no wrapper, so
+/// it can't swallow the rules after it. Others aren't changed.
+///
+/// Only plain `css` is closed. A preprocessor (`scss`, `less`, ...) already fails on what's left
+/// open, closing it would hide that. Its syntax isn't tokenized here either: `//` comments aren't
+/// known, so `// todo (later` would get a stray `)` and `// }` would close the wrapper early. The
+/// same goes for any rule with a `//` outside of strings, urls and comments, e.g. PostCSS with a
+/// `postcss-scss` parser on `.css` files, plain CSS never has one.
+pub fn close_rule(rule: &str, global: bool, css_extension: &str) -> String {
+    if !is_plain_css(css_extension) || has_line_comment(rule) {
+        return rule.to_string();
+    }
+    // the wrapper's `}` is part of whatever is unclosed, it's closed last instead
+    let css = if global {
+        rule
+    } else {
+        rule.strip_suffix('}').unwrap_or(rule)
+    };
+    let mut css = css.to_string();
+    close_at_eof(&mut css);
+    css
+}
+
+/// `css` and `module.css`, but not `pcss` and the like, they may use the `postcss-scss` parser.
+fn is_plain_css(css_extension: &str) -> bool {
+    let extension = css_extension.to_ascii_lowercase();
+    extension == "css" || extension.ends_with(".css")
+}
+
+/// Whether the CSS has `//` outside of strings, urls, escapes and comments, a line comment of
+/// scss, less and the like.
+fn has_line_comment(css: &str) -> bool {
+    let mut slash_end = None;
+    for (start, token) in tokens(css) {
+        if token.kind == Kind::Char('/') {
+            if slash_end == Some(start) {
+                return true;
+            }
+            slash_end = Some(start + 1);
+        } else {
+            slash_end = None;
+        }
+    }
+    false
 }
 
 /// The closers of what's open at the end of the CSS, innermost (e.g. a string's quote) last.
@@ -518,6 +573,126 @@ mod tests {
     use super::*;
     use indoc::indoc;
     use std::collections::HashSet;
+
+    #[test]
+    fn preprocessors_and_line_comments_are_left_alone() {
+        // valid scss/less, `//` comments the tokenizer doesn't know about
+        for css in [
+            ".a {\n// todo (later\ncolor: red;\n}",
+            ".a {\n// }\ncolor: red;\n}",
+            ".a {\n  // don't {\n  color: red;\n}",
+            "// body {\nbody { margin: 0;\n",
+        ] {
+            for global in [false, true] {
+                assert_eq!(close_rule(css, global, "css"), css);
+            }
+        }
+
+        // only plain css is closed, a preprocessor reports what's left open itself
+        let unclosed = ".a {\nwidth: calc(1px;\n}";
+        assert_eq!(
+            close_rule(unclosed, false, "css"),
+            ".a {\nwidth: calc(1px;\n)}"
+        );
+        assert_eq!(
+            close_rule(unclosed, false, "CSS"),
+            ".a {\nwidth: calc(1px;\n)}"
+        );
+        assert_eq!(
+            close_rule(unclosed, false, "module.css"),
+            ".a {\nwidth: calc(1px;\n)}"
+        );
+        for extension in ["scss", "sass", "less", "styl", "pcss", "postcss", "sss"] {
+            assert_eq!(close_rule(unclosed, false, extension), unclosed);
+        }
+
+        // balanced CSS is never changed
+        for css in [
+            "@apply font-bold; color: theme('colors.red');",
+            "--x: {a:b}; --y: [ ( { } ) ];",
+            "background: url(//cdn.example/a.png), url( //x );",
+            "background: url(data:image/svg+xml;utf8,<svg a='{' b=\"(\"/>);",
+            "&[title='a{'] { color: red; }",
+            "@layer a { &:is(.b, [data-x=\"]\"]) { c: d; } }",
+            "/**/ a: b; /***/ c: d; font: 12px/1.5 a; e: calc(1px / 2) / 3;",
+            "a: b\\{c; d: \"(\";",
+            "",
+        ] {
+            for extension in ["css", "module.css"] {
+                let rule = format!(".a {{\n{css}\n}}");
+                assert_eq!(close_rule(&rule, false, extension), rule, "{css}");
+                let global = format!("{css}\n");
+                assert_eq!(close_rule(&global, true, extension), global, "{css}");
+            }
+        }
+
+        // not line comments: `//` in urls, strings, comments and escapes
+        for css in [
+            "background: url(//cdn.example/a.png;",
+            "background: url('//cdn.example/a.png';",
+            "content: \"//\"; /* // */ a: calc(1px;",
+            "a: b\\/\\/c; d: calc(1px;",
+        ] {
+            assert!(!has_line_comment(css), "{css}");
+            let rule = format!(".a {{\n{css}\n}}");
+            assert_ne!(close_rule(&rule, false, "css"), rule, "{css}");
+        }
+        assert!(has_line_comment("a: b; // c"));
+        assert!(has_line_comment("a: b;//c"));
+        assert!(!has_line_comment("a: calc(1px / 2); b: c /d/ e"));
+    }
+
+    #[test]
+    fn unclosed_rules_dont_swallow_the_next_one() {
+        let close = |css: &str, global: bool| {
+            let rule = if global {
+                format!("{css}\n")
+            } else {
+                format!(".a {{\n{css}\n}}")
+            };
+            let closed = close_rule(&rule, global, "css");
+            let sheet = format!("{closed}\n.next {{ color: red }}");
+            let options = ParserOptions {
+                error_recovery: true,
+                ..Default::default()
+            };
+            let rules = StyleSheet::parse(&sheet, options).unwrap().rules.0;
+            assert!(
+                matches!(rules.last(), Some(CssRule::Style(rule)) if format!("{:?}", rule.selectors).contains("next")),
+                "{sheet}"
+            );
+            (closed != rule).then_some(closed)
+        };
+        let local = |css| close(css, false);
+        let closed = |css: &str| Some(css.to_string());
+
+        assert_eq!(
+            local("width: calc(1px;"),
+            closed(".a {\nwidth: calc(1px;\n)}")
+        );
+        assert_eq!(
+            local("&:hover { color: red;"),
+            closed(".a {\n&:hover { color: red;\n}}")
+        );
+        assert_eq!(
+            local("&[href { a: url(b"),
+            closed(".a {\n&[href { a: url(b\n)}]}")
+        );
+        // a surplus `}` closes the wrapper, the generated one isn't added on top
+        assert_eq!(local("color: red; }"), closed(".a {\ncolor: red; }\n"));
+        assert_eq!(local("a: b; /* c"), closed(".a {\na: b; /* c\n*/}"));
+        assert_eq!(local("a: b; /*/"), closed(".a {\na: b; /*/\n*/}"));
+        assert_eq!(
+            close("body { margin: 0;", true),
+            closed("body { margin: 0;\n}")
+        );
+
+        // strings end at the newline
+        for css in ["a: b;", "/* ( */ a: \"{\";", "content: \"a;", "a: \\", ""] {
+            assert_eq!(local(css), None);
+        }
+        assert_eq!(close("body { margin: 0; }", true), None);
+    }
 
     #[test]
     fn test_full() {

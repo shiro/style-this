@@ -1,0 +1,18 @@
+.comments-dyn416 {
+// todo (later
+  color: red;
+  // }
+  &:hover {
+    // don't [
+    color: blue;
+  }
+}
+.interpolation-klyjop {
+$gap: 4px;
+  margin: #{$gap};
+  width: calc(100% - #{$gap});
+}
+.unclosed-r8hq78 {
+&:hover {
+    color: green;
+}

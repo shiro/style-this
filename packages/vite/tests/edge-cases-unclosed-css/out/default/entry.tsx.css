@@ -1,0 +1,28 @@
+.paren-741yrw {
+width: calc(1px + 2px;
+)}
+.url-fwlinw {
+background: url(image.png;
+)}
+.bracket-8x6bgp {
+&[href { color: red; }
+]}
+.block-bw9evs {
+&:hover {
+    color: blue;
+}}
+.comment-pyfspm {
+color: green; /* unclosed
+*/}
+.interpolated-e7c1q7 {
+color: green; /* unclosed
+  color: yellow;
+*/}
+.surplus-q78len {
+color: red; }
+
+body { margin: 0;
+}
+.balanced-0xij0d {
+content: "("; /* ( */
+}

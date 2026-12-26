@@ -1,0 +1,7 @@
+@layer theme, base, components, utilities;
+@layer utilities {
+.bg-SeojO { background: url(image.png;) }
+.c-AMx_p { color: green }
+.c-TwPQN { color: red }
+.cnt-QqAf9 { content: "(" }
+}
