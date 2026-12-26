@@ -39,6 +39,7 @@ describe("correctness", () => {
     const filepath = `${__dirname}/reassigned.tsx`;
     await plugin.transform(`import { css } from "@style-this/core";\n${code}`, filepath);
 
+    // eslint-disable-next-line vitest/no-conditional-expect -- `loc` comes from the test table, every case asserts exactly once
     if (!loc) return expect(plugin.warn).not.toHaveBeenCalled();
     expect(plugin.warn).toHaveBeenCalledExactlyOnceWith(
       expect.objectContaining({
