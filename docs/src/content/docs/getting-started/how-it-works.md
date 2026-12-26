@@ -50,8 +50,11 @@ A class name is the name of the variable the style is assigned to, plus a hash: 
 devtools and unique per style. The hash doesn't depend on the absolute project path, so output is
 reproducible across machines.
 
-- Styles nested in an object or a function take the name of the nearest variable they're declared
-  in. Styles without any (e.g. `` return css`...` ``) get a generated name.
+- Styles in an object take the name of the variable and their property:
+  `` const ui = { Card: styled.div`...` } `` generates `ui-Card-…`. Computed keys, and ones that aren't
+  valid in a class name, are left out.
+- Styles nested in a function take the name of the nearest variable they're declared in. Styles without
+  any (e.g. `` return css`...` ``) get a generated name.
 - `$` isn't valid in CSS class names and is replaced with `__` (`$btn` → `__btn-…`).
 - Styles assigned to `css.global` are [global styles](/guides/css/#global-styles) without a class.
 

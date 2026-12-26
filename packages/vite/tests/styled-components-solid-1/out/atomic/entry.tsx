@@ -37,7 +37,7 @@ export const FancyButton = (() => {
 const ui = {
 	accent: "red",
 	Card: (() => {
-		let __styleThis__class = _styleThisClasses.__styleThis_var_ui_23;
+		let __styleThis__class = _styleThisClasses.__styleThis_var_ui_Card_23;
 		let __styleThis__comp = (__styleThis__props) => {
 			const [, __styleThis__rest] = __styleThis__splitProps(__styleThis__props, ["styleProps"]);
 			return <div {...__styleThis__rest} class={__styleThis__mergeStyles(__styleThis__class, __styleThis__props.class)} style={__styleThis__mergeInlineStyles({ "--var1-xazw1e": (() => ui.accent)({

@@ -1,5 +1,5 @@
 export const __styleThis_var_FancyButton_31 = "FancyButton-y7spub b-ZeplZ bg-Kk7Cm gap-FPd2_ p-NM_En r-TbAuj";
-export const __styleThis_var_ui_27 = "ui-9qzg1e c-PMAUV";
+export const __styleThis_var_ui_Card_27 = "ui-Card-9qzg1e c-PMAUV";
 export const __styleThis_var_component_0_23 = "component_0-qv8lef c-FBNIe";
 export const unrelated = "unrelated-4lizkh bg-Kk7Cm";
 export const __styleThis_var_Link_19 = "Link-nklaj4 fs-RJsVb";

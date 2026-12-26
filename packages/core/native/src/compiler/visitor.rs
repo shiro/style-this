@@ -21,9 +21,10 @@ use oxc_ast::ast::{
     BindingPattern, ChainElement, Declaration, ExportDeclaration, ExportDefaultDeclaration,
     ExportDefaultDeclarationKind, ExportFromDeclaration, ExportNamedDeclaration, Expression,
     ForStatementInit, ForStatementLeft, Ident, IdentifierName, ImportDeclarationSpecifier,
-    LogicalOperator, MemberExpression, ObjectPropertyKind, Program, SimpleAssignmentTarget,
-    Statement, Str, TSModuleReference, TSTypeName, TaggedTemplateExpression, TemplateElement,
-    TemplateElementValue, VariableDeclaration, VariableDeclarationKind, VariableDeclarator,
+    LogicalOperator, MemberExpression, ObjectProperty, ObjectPropertyKind, Program,
+    SimpleAssignmentTarget, Statement, Str, TSModuleReference, TSTypeName,
+    TaggedTemplateExpression, TemplateElement, TemplateElementValue, VariableDeclaration,
+    VariableDeclarationKind, VariableDeclarator,
 };
 use oxc_ast::builder::AstBuilder;
 use oxc_ast_visit::VisitMut;
@@ -56,6 +57,11 @@ pub struct VisitorTransformer<'a, 'alloc> {
     scope_flags: Vec<ScopeFlags>,
     /// kind of the declaration whose declarators are being visited
     declaration_kind: VariableDeclarationKind,
+    /// name of the variable whose initializer is being visited
+    variable_name: Option<String>,
+    /// class name for the `css` templates in the object property being visited, see
+    /// `utils::object_property_style_name`
+    property_style_name: Option<String>,
 
     scan_pass: bool,
     /// depth of the scope whose statements are being scanned
@@ -132,6 +138,8 @@ impl<'a, 'alloc> VisitorTransformer<'a, 'alloc> {
             scope_depth: 0,
             scope_flags: Default::default(),
             declaration_kind: VariableDeclarationKind::Let,
+            variable_name: None,
+            property_style_name: None,
 
             replacements: Default::default(),
 
@@ -1781,8 +1789,14 @@ impl<'a, 'alloc> VisitMut<'alloc> for VisitorTransformer<'a, 'alloc> {
             && let Some(export) = self.template_export(template)
         {
             let variable_name = format!("{PREFIX}_{}", self.anonymous_number());
-            let Some(value) = self.transform_template(template, export, &variable_name, false)
-            else {
+            // templates nested in this one don't get the name
+            let name = self.property_style_name.take();
+            if let Some(name) = &name {
+                self.class_display_names.insert(template.span, name.clone());
+            }
+            let value = self.transform_template(template, export, &variable_name, false);
+            self.property_style_name = name;
+            let Some(value) = value else {
                 return;
             };
             *it = value;
@@ -1829,8 +1843,28 @@ impl<'a, 'alloc> VisitMut<'alloc> for VisitorTransformer<'a, 'alloc> {
         }
         // bottom-up like the statements, e.g. `const a = 1, b = a;`
         for el in it.iter_mut().rev() {
+            let name = match &el.id {
+                BindingPattern::BindingIdentifier(ident) => Some(ident.name.to_string()),
+                _ => None,
+            };
+            let prev_name = std::mem::replace(&mut self.variable_name, name);
+            let prev_property_name = self.property_style_name.take();
             self.visit_variable_declarator(el);
+            self.variable_name = prev_name;
+            self.property_style_name = prev_property_name;
         }
+    }
+
+    fn visit_object_property(&mut self, it: &mut ObjectProperty<'alloc>) {
+        self.visit_property_key(&mut it.key);
+        let outer = self
+            .property_style_name
+            .as_deref()
+            .or(self.variable_name.as_deref());
+        let name = utils::object_property_style_name(it, outer);
+        let prev = std::mem::replace(&mut self.property_style_name, name);
+        self.visit_expression(&mut it.value);
+        self.property_style_name = prev;
     }
 
     fn visit_variable_declarator(&mut self, it: &mut VariableDeclarator<'alloc>) {
@@ -1856,7 +1890,8 @@ impl<'a, 'alloc> VisitMut<'alloc> for VisitorTransformer<'a, 'alloc> {
                         .map_or(ident.as_str(), |init| {
                             self.get_display_name(init.span(), &ident)
                         })
-                        .to_string();
+                        // object keys can contain `-`
+                        .replace('-', "_");
                     Some(format!(
                         "{PREFIX}_var_{display_name}_{}",
                         self.unique_number()

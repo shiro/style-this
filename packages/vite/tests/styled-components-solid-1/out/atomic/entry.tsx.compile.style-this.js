@@ -1,6 +1,6 @@
 export const iconSized = "iconSized-m74lmb w-FOtMl";
 export const __styleThis_var_FancyButton_26 = "FancyButton-3k1an4 b-ZeplZ bg-Kk7Cm gap-IDb8g p-Xk90A r-TbAuj";
-export const __styleThis_var_ui_23 = "ui-kdmfwx c-BRp0e";
+export const __styleThis_var_ui_Card_23 = "ui-Card-kdmfwx c-BRp0e";
 export const __styleThis_var_component_0_20 = "component_0-ox634h c-Sim-R";
 export const unrelated = "unrelated-s9abk5 bg-Kk7Cm";
 export const __styleThis_var_Link_17 = "Link-r81ubc fs-HcWRR";

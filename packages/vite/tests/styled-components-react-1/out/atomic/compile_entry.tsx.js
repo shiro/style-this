@@ -34,12 +34,12 @@ let __styleThis_var_Panel_17 = new String("Panel-lyr0tq");
 __styleThis_var_Panel_17.css = `border-color: ${"var(--var1-wh6b89)"};`;
 let __styleThis_var_Link_19 = new String("Link-nklaj4");
 __styleThis_var_Link_19.css = `font-size: ${"var(--var1-o5uvsl)"}px;`;
-let __styleThis_var_ui_27 = new String("ui-9qzg1e");
-__styleThis_var_ui_27.css = `color: ${"var(--var1-52r4dq)"};`;
+let __styleThis_var_ui_Card_27 = new String("ui-Card-9qzg1e");
+__styleThis_var_ui_Card_27.css = `color: ${"var(--var1-52r4dq)"};`;
 
 global.__styleThis_value_cache_ggghhhii["/packages/vite/tests/styled-components-react-1/entry.tsx"] = {...(global.__styleThis_value_cache_ggghhhii["/packages/vite/tests/styled-components-react-1/entry.tsx"] ?? {}), FancyButton,LowercaseBase};return {
 "__styleThis_var_FancyButton_31": __styleThis_var_FancyButton_31.css,
-"__styleThis_var_ui_27": __styleThis_var_ui_27.css,
+"__styleThis_var_ui_Card_27": __styleThis_var_ui_Card_27.css,
 "__styleThis_var_component_0_23": __styleThis_var_component_0_23.css,
 "unrelated": unrelated.css,
 "__styleThis_var_Link_19": __styleThis_var_Link_19.css,

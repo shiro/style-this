@@ -122,7 +122,7 @@ const spacing = {
 	base: 3,
 	margin() {
 		const margin = spacing.base * 2;
-		return "__styleThis_4-zwper0";
+		return "spacing-margin-zwper0";
 	}
 };
 const sized = "sized-abwhir";

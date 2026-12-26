@@ -1,6 +1,6 @@
 use crate::*;
 use oxc_allocator::GetAllocator;
-use oxc_ast::ast::{Argument, BindingPattern, BindingProperty};
+use oxc_ast::ast::{Argument, BindingPattern, BindingProperty, ObjectProperty};
 use oxc_syntax::identifier::is_identifier_name;
 
 pub fn set_panic_hook() {
@@ -588,6 +588,25 @@ pub fn eval_jsx_ref() -> String {
 /// up as garbage in the CSS. Defined by the eval program wrapper.
 pub fn eval_interpolation_ref() -> String {
     format!("{PREFIX}_interpolation")
+}
+
+/// Name for the classes of the styles in `property`: its key after `outer`, the name of the nearest
+/// property or variable around it. Computed keys and keys that aren't valid in class names keep `outer`.
+pub fn object_property_style_name(
+    property: &ObjectProperty,
+    outer: Option<&str>,
+) -> Option<String> {
+    let key = match &property.key {
+        PropertyKey::StaticIdentifier(key) => key.name.as_str(),
+        PropertyKey::StaticStringLiteral(key) => key.value.as_str().unwrap_or_default(),
+        _ => "",
+    };
+    let is_valid = !key.starts_with('-') && is_identifier_name(&key.replace('-', "_"));
+    match outer {
+        _ if !is_valid => outer.map(str::to_string),
+        Some(outer) => Some(format!("{outer}-{key}")),
+        None => Some(key.to_string()),
+    }
 }
 
 pub fn transpile_ts_to_js<'a>(allocator: &'a Allocator, program: &mut Program<'a>) {
@@ -1256,5 +1275,43 @@ mod tests {
             JsString("a\x001'\"\\\n\u{1}é").to_string(),
             r#""a\x001'\"\\\n\u{1}é""#
         );
+    }
+
+    #[test]
+    fn style_names_of_object_properties() {
+        let allocator = Allocator::default();
+        let code = "({ Card, 'my-card': 1, $el: 1, 'Input': 1, 'a b': 1, '-1': 1, 1: 1, ['Computed']: 1 })";
+        let program = Parser::new(&allocator, code, SourceType::tsx())
+            .parse()
+            .program;
+        let Statement::ExpressionStatement(statement) = &program.body[0] else {
+            panic!()
+        };
+        let Expression::ObjectExpression(object) = statement.expression.without_parentheses()
+        else {
+            panic!()
+        };
+        let names = |outer| {
+            let properties = object.properties.iter();
+            properties
+                .map(|property| object_property_style_name(property.as_property().unwrap(), outer))
+                .collect::<Vec<_>>()
+        };
+
+        assert_eq!(
+            names(Some("ui")).into_iter().flatten().collect::<Vec<_>>(),
+            [
+                "ui-Card",
+                "ui-my-card",
+                "ui-$el",
+                "ui-Input",
+                "ui",
+                "ui",
+                "ui",
+                "ui"
+            ]
+        );
+        assert_eq!(names(None)[0].as_deref(), Some("Card"));
+        assert_eq!(names(None)[7], None);
     }
 }

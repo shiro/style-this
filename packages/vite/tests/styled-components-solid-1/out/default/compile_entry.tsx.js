@@ -55,8 +55,8 @@ let __styleThis_var_Panel_15 = new String("Panel-xavwp2");
 __styleThis_var_Panel_15.css = `border-color: ${"var(--var1-i7wlu7)"};`;
 let __styleThis_var_Link_17 = new String("Link-r81ubc");
 __styleThis_var_Link_17.css = `font-size: ${"var(--var1-8dybk9)"}px;`;
-let __styleThis_var_ui_23 = new String("ui-kdmfwx");
-__styleThis_var_ui_23.css = `color: ${"var(--var1-xazw1e)"};`;
+let __styleThis_var_ui_Card_23 = new String("ui-Card-kdmfwx");
+__styleThis_var_ui_Card_23.css = `color: ${"var(--var1-xazw1e)"};`;
 
 global.__styleThis_value_cache_ggghhhii["/packages/vite/tests/styled-components-solid-1/entry.tsx"] = {...(global.__styleThis_value_cache_ggghhhii["/packages/vite/tests/styled-components-solid-1/entry.tsx"] ?? {}), FancyButton,LowercaseBase,TemplateTag};return [
 `.iconSized-m74lmb {
@@ -65,8 +65,8 @@ ${iconSized.css}
 `.FancyButton-3k1an4 {
 ${__styleThis_var_FancyButton_26.css}
 }`,
-`.ui-kdmfwx {
-${__styleThis_var_ui_23.css}
+`.ui-Card-kdmfwx {
+${__styleThis_var_ui_Card_23.css}
 }`,
 `.component_0-ox634h {
 ${__styleThis_var_component_0_20.css}

@@ -1,14 +1,14 @@
 use crate::library_references::{LibraryExport, LibraryReferences};
 use crate::{
-    utils::{SeededRandom, insert_after_imports},
+    utils::{SeededRandom, insert_after_imports, object_property_style_name},
     *,
 };
 use oxc_ast::ast::{
     Argument, ArrowFunctionBody, AssignmentOperator, AssignmentTarget, BindingPattern,
     FormalParameter, FormalParameterKind, FormalParameters, IdentifierName, JSXAttributeItem,
     JSXAttributeName, JSXAttributeValue, JSXElement, JSXElementName, JSXIdentifier,
-    JSXMemberExpression, JSXMemberExpressionObject, JSXOpeningElement, ObjectPropertyKind,
-    PropertyKey, PropertyKind, StaticMemberExpression,
+    JSXMemberExpression, JSXMemberExpressionObject, JSXOpeningElement, ObjectProperty,
+    ObjectPropertyKind, PropertyKey, PropertyKind, StaticMemberExpression,
 };
 
 pub const MERGE_STYLES_LOCAL_NAME: &str = "__styleThis__mergeStyles";
@@ -250,6 +250,14 @@ impl<'alloc, F: StyledFramework<'alloc>> VisitMut<'alloc>
         oxc_ast_visit::walk_mut::walk_variable_declarator(self, it);
         self.base.variable_name = prev;
     }
+
+    fn visit_object_property(&mut self, it: &mut ObjectProperty<'alloc>) {
+        self.visit_property_key(&mut it.key);
+        let name = object_property_style_name(it, self.base.variable_name.as_deref());
+        let prev = std::mem::replace(&mut self.base.variable_name, name);
+        self.visit_expression(&mut it.value);
+        self.base.variable_name = prev;
+    }
 }
 
 pub struct StyledComponentTransformer<'a, 'alloc> {
@@ -257,6 +265,7 @@ pub struct StyledComponentTransformer<'a, 'alloc> {
     references: &'a LibraryReferences,
     /// the `styled` export of the framework
     styled: LibraryExport,
+    /// name of the nearest variable or object property, see `object_property_style_name`
     variable_name: Option<String>,
     anonymous_component_name_counter: usize,
     filepath: String,

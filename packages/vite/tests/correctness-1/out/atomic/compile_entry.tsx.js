@@ -136,7 +136,7 @@ class Size {
 }
 let __styleThis_var_gap_5 = Size.base * 2;
 __styleThis_5.css = `gap: ${__styleThis_interpolation(__styleThis_var_gap_5)}px;`;
-let __styleThis_4 = new String("__styleThis_4-zwper0");
+let __styleThis_4 = new String("spacing-margin-zwper0");
 let spacing = {
 	base: 3,
 	margin() {
