@@ -41,6 +41,10 @@ styleThis({ filter: [/\.tsx$/, (file) => file.endsWith(".styles.ts")] });
 Enables [atomic CSS](/guides/atomic-css/) output, wrapped in `@layer utilities`. Requires
 `import "@style-this/core/atomic"` in your app.
 
+Atomic mode is turned off when [`cssExtension`](#cssextension) isn't `css` or `*.css` (e.g. `scss`, `less`,
+`pcss`): atomic mode splits a block into declarations and validates them as CSS, which preprocessor syntax breaks. A
+warning is reported and the styles are emitted as in default mode.
+
 ### `ignoredImports`
 
 - Type: `Record<string, true | (string | typeof DefaultImport)[]>`
@@ -56,6 +60,9 @@ Imports to skip during build-time evaluation, keyed by the specifier as written 
 - Default: `"css"`
 
 Extension of the generated virtual stylesheets (`<file>.<cssExtension>`).
+
+Set it to `scss`, `less` etc. to run a preprocessor on them. Only `css` (and `*.css`) stylesheets get unclosed brackets
+and comments closed. Other extensions (`scss`, `less`, `pcss`, ...) turn [`atomic`](#atomic) off.
 
 ### `debug`
 

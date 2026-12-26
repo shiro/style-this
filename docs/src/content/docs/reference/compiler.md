@@ -42,7 +42,7 @@ const result = await transformer.transform(code, filepath, false);
 | `loadFile` | `(id, importer) => Promise<[filepath, code]>` | Resolves and loads an imported module, see [below](#loading-files). |
 | `cssExtension` | `string` | Extension of generated stylesheets. |
 | `cacheRegistry` | `JsCacheRegistry` | Where evaluated CSS is stored. |
-| `atomic` | `boolean` | Atomic output. |
+| `atomic` | `boolean` | Atomic output. Not supported with the `cssExtension` of a preprocessor (`scss`, `less`, ...), the compiler atomizes and corrupts its syntax, plugins turn it off. |
 | `useRequire` | `boolean` | Use `require` in evaluation programs. |
 | `createRequire` | `(filename) => NodeRequire` | Custom `require` factory. |
 | `resolveVirtualImport` | `(kind, filepath) => string` | Import specifier of the virtual modules inserted into `filepath`, see [below](#virtual-imports). |

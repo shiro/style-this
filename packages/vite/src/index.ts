@@ -11,7 +11,7 @@ import { generateCssSourceMap } from "@style-this/core/cssSourceMap";
 import { atomicLayerOrder, createCssCacheEntry, isInNodeModules, readSourceFile, wrapAtomicCss } from "@style-this/core/plugin";
 import { createRequire } from "node:module";
 import { Filter, filterMatches, fromVirtualPath, normalizePath, splitQuery, timeoutPromise, TIMEOUT, toVirtualPath } from "./util";
-import { handleTransformError, transformWarning } from "./util";
+import { handleTransformError, isPlainCssExtension, transformWarning } from "./util";
 import {
   isSvelteFile,
   extractSvelteScript,
@@ -77,7 +77,12 @@ export interface ExtraFields {
 }
 
 const vitePlugin = (options: StyleThisViteOptions = {}): Plugin & ExtraFields => {
-  const { cssExtension = "css", debug = false, atomic = false, useRequire, cacheRegistry = new CacheRegistry() } = options;
+  const { cssExtension = "css", debug = false, useRequire, cacheRegistry = new CacheRegistry() } = options;
+  // atomic mode validates the declarations of a block as CSS, preprocessor syntax breaks that. Such styles are
+  // emitted like in default mode, atomic mode is off for the plugin and the compiler
+  const atomicUnsupported = !!options.atomic && !isPlainCssExtension(cssExtension);
+  const atomic = !!options.atomic && !atomicUnsupported;
+  let atomicUnsupportedWarned = false;
   let { filter = [] } = options;
 
   if (!Array.isArray(filter)) filter = [filter];
@@ -218,6 +223,15 @@ const vitePlugin = (options: StyleThisViteOptions = {}): Plugin & ExtraFields =>
 
     configureServer(viteServer) {
       server = viteServer;
+    },
+
+    // not `config`, vite 6 calls it without a plugin context
+    configResolved(resolvedConfig) {
+      if (!atomicUnsupported || atomicUnsupportedWarned) return;
+      atomicUnsupportedWarned = true;
+      resolvedConfig.logger.warn(
+        `[style-this] atomic mode doesn't support the '${cssExtension}' cssExtension, styles aren't atomized and are emitted as in default mode`,
+      );
     },
 
     async config(config: ViteConfig) {

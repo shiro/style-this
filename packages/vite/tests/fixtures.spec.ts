@@ -33,8 +33,8 @@ test.each<[string, Record<string, unknown>?]>([
   await evaluateProgramBothModes(`${__dirname}/${fixture}`, "entry.tsx", await getResolver(), options);
 });
 
-// preprocessor stylesheets are emitted as written, `//` comments and all. Default mode only, atomic mode
-// parses the CSS of a block and doesn't support preprocessor syntax
+// preprocessor stylesheets are emitted as written, `//` comments and all. Atomic mode is off for them, see the
+// warning tests in correctness.spec.ts
 test("edge-cases-unclosed-css-scss", async () => {
   resetRandom();
   const plugin = await setupPlugin(await getResolver(), { cssExtension: "scss", atomic: false });

@@ -2,7 +2,15 @@ import { describe, expect, test } from "vitest";
 import { mkdtemp, rm, writeFile } from "fs/promises";
 import { tmpdir } from "os";
 import { join } from "path";
-import { evaluateProgramBothModes, getResolver, setupPlugin } from "./util/testUtil";
+import {
+  ATOMIC_ENTRYPOINT_ID,
+  createEnvironment,
+  evaluateProgramBothModes,
+  failIfHangs,
+  getResolver,
+  loadCode,
+  setupPlugin,
+} from "./util/testUtil";
 
 describe("correctness", () => {
   test("correctness-1", async (ctx) => {
@@ -69,6 +77,44 @@ describe("correctness", () => {
     } finally {
       await rm(dir, { recursive: true, force: true });
     }
+  });
+
+  // atomic mode splits the CSS of a block into declarations and validates them as CSS
+  test.each<[string, { atomic: boolean; cssExtension?: string }, boolean]>([
+    ["atomic, scss", { atomic: true, cssExtension: "scss" }, true],
+    ["atomic, less", { atomic: true, cssExtension: "less" }, true],
+    ["atomic, css", { atomic: true }, false],
+    ["atomic, module.css", { atomic: true, cssExtension: "module.css" }, false],
+    ["default, scss", { atomic: false, cssExtension: "scss" }, false],
+  ])("warns about atomic mode with a preprocessor extension: %s", async (_, options, warns) => {
+    const plugin = await setupPlugin(await getResolver(), options);
+
+    expect(plugin.logWarn.mock.calls.map(([warning]) => warning)).toEqual(
+      warns
+        ? [`[style-this] atomic mode doesn't support the '${options.cssExtension}' cssExtension, styles aren't atomized and are emitted as in default mode`]
+        : [],
+    );
+  });
+
+  test.each([
+    ["build", false],
+    ["dev server", true],
+  ])("atomic mode with a preprocessor extension emits styles like default mode, %s", async (_, dev) => {
+    const plugin = await setupPlugin(await getResolver(), { atomic: true, cssExtension: "scss", debug: false });
+    // atomic mode waits for the atomic modules of transformed files, with the compiler's atomic mode off none is evaluated
+    if (dev) plugin.configureServer({ environments: { client: createEnvironment("client", "client") } });
+    const filepath = `${__dirname}/atomic-scss.tsx`;
+    const code = "import { css } from \"@style-this/core\";\nexport const x = css`\n  // (\n  $gap: 4px;\n  margin: #{$gap};\n`;";
+    const transformed = await plugin.transform(code, filepath);
+
+    const stylesheet = await failIfHangs(plugin.load(plugin.resolveId(`virtual:style-this:${filepath}.scss`, filepath)!), "stylesheet");
+    expect(stylesheet?.code).toContain("// (\n  $gap: 4px;\n  margin: #{$gap};");
+    // nothing is atomized, the compiler doesn't evaluate an atomic program
+    expect(transformed?.code).not.toContain(".style-this.js");
+    // the atomic entrypoint is a no-op, and the query variants don't warn in builds
+    expect(await failIfHangs(loadCode(plugin, ATOMIC_ENTRYPOINT_ID), "atomic entrypoint")).toContain("no-op in non-atomic mode");
+    plugin.resolveId("@style-this/core/atomic?inline", filepath);
+    expect(plugin.warn).not.toHaveBeenCalled();
   });
 
   // declarations used to be walked twice, doubling the time with each nesting level

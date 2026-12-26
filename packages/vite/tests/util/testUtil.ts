@@ -394,8 +394,10 @@ export const setupPlugin = async (
     code: string,
     chunk: unknown,
   ) => Promise<unknown>;
+  const logger = { warn: vi.fn() };
   try {
     await config({});
+    hookHandler(plugin.configResolved)?.call(ctx, { logger } as never);
   } finally {
     cwdSpy.mockRestore();
   }
@@ -404,6 +406,8 @@ export const setupPlugin = async (
     cssExtension: plugin.cssExtension,
     /** `this.warn` of the hooks */
     warn: ctx.warn as Mock<Rollup.TransformPluginContext["warn"]>,
+    /** `logger.warn` of the resolved config */
+    logWarn: logger.warn,
     config,
     transform,
     resolveId,

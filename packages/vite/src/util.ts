@@ -96,3 +96,12 @@ export const handleTransformError = (
     frame,
   };
 };
+
+/**
+ * `css` and `module.css`, not the extension of a preprocessor (`scss`, `less`, ...) or `pcss`. Same as
+ * `is_plain_css` of the compiler.
+ */
+export const isPlainCssExtension = (extension: string) => {
+  const lower = extension.toLowerCase();
+  return lower === "css" || lower.endsWith(".css");
+};
