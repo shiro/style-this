@@ -14,6 +14,7 @@ test.each<[string, Record<string, unknown>?]>([
   ["styled-merge-react-1"],
   ["expressions-3"],
   ["expressions-4"],
+  ["hoisted-names-1"],
   ["extra-class-1"],
   ["extra-class-edge-cases"],
   ["styled-extra-class-react-1"],

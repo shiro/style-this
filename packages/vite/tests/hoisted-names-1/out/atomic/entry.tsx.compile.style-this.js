@@ -1,0 +1,1 @@
+export const __styleThis_var_card_2 = "card-6rgl2z"

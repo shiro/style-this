@@ -19,6 +19,8 @@ global.__styleThis_value_cache_ggghhhii["/packages/vite/tests/correctness-1/a.ts
 "use strict";
 const mib = __styleThis_value_cache_ggghhhii["/packages/vite/tests/correctness-1/a.tsx"]["__global__export__"];
 const a = __styleThis_value_cache_ggghhhii["/packages/vite/tests/correctness-1/a.tsx"];
+globalThis.Object.defineProperty(__styleThis_var_accent_2, "name", { value: "accent" });
+globalThis.Object.defineProperty(__styleThis_var_gap_14, "name", { value: "gap" });
 var __styleThis_var_gap_34 = 2;
 let __styleThis_18 = new String("__styleThis_18-d2zcti");
 __styleThis_18.css = `padding: ${__styleThis_interpolation(__styleThis_var_gap_34)}px;`;
@@ -41,7 +43,7 @@ function margined() {
 let __styleThis_var_gap_30 = 3;
 let __styleThis_16 = new String("__styleThis_16-zkh2nk");
 __styleThis_16.css = `margin: ${__styleThis_interpolation(__styleThis_var_gap_30)}px;`;
-let __styleThis_var_margin_31 = () => __styleThis_16;
+let __styleThis_var_margin_31 = { margin: () => __styleThis_16 }.margin;
 let __styleThis_15 = new String("__styleThis_15-7s1mr4");
 __styleThis_15.css = `${__styleThis_interpolation(__styleThis_var_margin_31().css)} gap: ${__styleThis_interpolation(__styleThis_var_gap_30)}px;`;
 function gapped() {
@@ -66,13 +68,13 @@ spacedOut.css = `${__styleThis_interpolation(spaced().css)}
   ${__styleThis_interpolation(gapped().css)}
   ${__styleThis_interpolation(redeclared().css)}`;
 let __styleThis_11 = new String("__styleThis_11-o96r4h");
-let __styleThis_var_fib_18 = function __styleThis_var_fib_18() {
+let __styleThis_var_fib_18 = function fib() {
 	return __styleThis_11;
 };
 __styleThis_11.css = `width: ${__styleThis_interpolation(typeof __styleThis_var_fib_18 === "function" ? 10 : 0)}px;`;
 let fibbed = __styleThis_var_fib_18;
 let __styleThis_10 = new String("__styleThis_10-zkhm3g");
-let __styleThis_var_Inner_17 = class __styleThis_var_Inner_17 {
+let __styleThis_var_Inner_17 = class Inner {
 	static size = 3;
 	static height = __styleThis_10;
 };
@@ -84,12 +86,12 @@ named.css = `${__styleThis_interpolation(fibbed().css)}
 let mutate = (v) => v;
 let __styleThis_8 = new String("__styleThis_8-1i78lu");
 __styleThis_8.css = `background: black;`;
-let __styleThis_var_a2_12 = () => {
+let __styleThis_var_a2_12 = { a2: () => {
 	const a3 = () => {
 		return __styleThis_8;
 	};
 	return a3();
-};
+} }.a2;
 let __styleThis_var_wi_11 = __styleThis_var_a2_12();
 let __styleThis_var_m_10 = new String("m-olmb8t");
 __styleThis_var_m_10.css = `${__styleThis_interpolation(__styleThis_var_wi_11)}`;
@@ -107,7 +109,7 @@ __styleThis_6.css = `@media (max-width: 500px) {
     }`;
 let __styleThis_7 = new String("__styleThis_7-ghy34l");
 __styleThis_7.css = `background: blue;`;
-let __styleThis_var_c_9 = () => __styleThis_7;
+let __styleThis_var_c_9 = { c: () => __styleThis_7 }.c;
 let __styleThis_var_s1_8 = new String("s1-7o5eb8");
 __styleThis_var_s1_8.css = `${__styleThis_interpolation(__styleThis_var_c_9().css)}`;
 let comp = () => {
@@ -200,7 +202,7 @@ let __styleThis_var_Doubled_19 = class Count {
 let __styleThis_12 = new String("__styleThis_12-qnolav");
 __styleThis_12.css = `margin: ${__styleThis_interpolation(__styleThis_var_countdown_20(3))}px ${__styleThis_interpolation(__styleThis_var_Doubled_19.double())}px;`;
 let __styleThis_var_size_25 = 4;
-let __styleThis_var_double_26 = () => __styleThis_var_size_25 * 2;
+let __styleThis_var_double_26 = { double: () => __styleThis_var_size_25 * 2 }.double;
 let __styleThis_var_unit_24 = (() => {
 	class Unit {
 		static px = "px";

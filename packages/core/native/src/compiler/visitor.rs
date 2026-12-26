@@ -18,19 +18,19 @@ use crate::{LIBRARY_CORE_IMPORT_NAME, PREFIX};
 use oxc_allocator::{Allocator, ArenaBox, ArenaVec, CloneIn, TakeIn};
 use oxc_ast::ast::{
     Argument, AssignmentOperator, AssignmentTargetPropertyIdentifier, BindingIdentifier,
-    BindingPattern, ChainElement, Declaration, ExportDeclaration, ExportDefaultDeclaration,
-    ExportDefaultDeclarationKind, ExportFromDeclaration, ExportNamedDeclaration, Expression,
-    ForStatementInit, ForStatementLeft, Ident, IdentifierName, ImportDeclarationSpecifier,
-    LogicalOperator, MemberExpression, ObjectProperty, ObjectPropertyKind, Program,
-    SimpleAssignmentTarget, Statement, Str, TSModuleReference, TSTypeName,
-    TaggedTemplateExpression, TemplateElement, TemplateElementValue, VariableDeclaration,
-    VariableDeclarationKind, VariableDeclarator,
+    BindingPattern, ChainElement, ClassType, Declaration, ExportDeclaration,
+    ExportDefaultDeclaration, ExportDefaultDeclarationKind, ExportFromDeclaration,
+    ExportNamedDeclaration, Expression, ForStatementInit, ForStatementLeft, Ident, IdentifierName,
+    ImportDeclarationSpecifier, LogicalOperator, MemberExpression, ObjectProperty,
+    ObjectPropertyKind, Program, SimpleAssignmentTarget, Statement, Str, TSModuleReference,
+    TSTypeName, TaggedTemplateExpression, TemplateElement, TemplateElementValue,
+    VariableDeclaration, VariableDeclarationKind, VariableDeclarator,
 };
 use oxc_ast::builder::AstBuilder;
 use oxc_ast_visit::VisitMut;
 use oxc_semantic::ScopeFlags;
 use oxc_span::{GetSpan, Span};
-use std::collections::{BTreeSet, HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
 pub struct VisitorTransformer<'a, 'alloc> {
     ast_builder: &'a AstBuilder<'alloc>,
@@ -57,6 +57,8 @@ pub struct VisitorTransformer<'a, 'alloc> {
     scope_flags: Vec<ScopeFlags>,
     /// kind of the declaration whose declarators are being visited
     declaration_kind: VariableDeclarationKind,
+    /// original names of the included function declarations with an alias, by alias
+    function_names: BTreeMap<String, (Span, String)>,
     /// name of the variable whose initializer is being visited
     variable_name: Option<String>,
     /// class name for the `css` templates in the object property being visited, see
@@ -138,6 +140,7 @@ impl<'a, 'alloc> VisitorTransformer<'a, 'alloc> {
             scope_depth: 0,
             scope_flags: Default::default(),
             declaration_kind: VariableDeclarationKind::Let,
+            function_names: Default::default(),
             variable_name: None,
             property_style_name: None,
 
@@ -188,6 +191,16 @@ impl<'a, 'alloc> VisitorTransformer<'a, 'alloc> {
                 .or_default()
                 .extend(remote_referenced_idents);
         }
+
+        // function declarations are hoisted, so their `.name` is right before anything reads it. They
+        // can't be named like the other functions, as variables they'd no longer be hoisted
+        let ast_builder = self.ast_builder;
+        self.tmp_program.body.splice(
+            0..0,
+            self.function_names.iter().map(|(alias, (span, name))| {
+                ast::build_function_name_definition(ast_builder, *span, alias, name)
+            }),
+        );
 
         // since we collected variable names buttom-up we reverse
         self.css_variable_identifiers.reverse();
@@ -517,6 +530,14 @@ impl<'a, 'alloc> VisitorTransformer<'a, 'alloc> {
                     }
                 }
 
+                if let Some(id) = &function.id
+                    && function.body.is_some()
+                    && let Some(alias) = self.get_alias(&id.name).map(str::to_string)
+                {
+                    self.function_names
+                        .insert(alias, (function.span, id.name.to_string()));
+                }
+
                 replace_in_function_using_spans(
                     self.ast_builder,
                     &mut function,
@@ -529,6 +550,7 @@ impl<'a, 'alloc> VisitorTransformer<'a, 'alloc> {
                 VirtualProgramInsert::FunctionDeclaration(function)
             }
             VirtualProgramInsert::ClassDeclaration(mut class) => {
+                let span = class.span;
                 if self.check_dynamic_variable_access(&right_references, class.body.span.start) {
                     return;
                 }
@@ -538,6 +560,14 @@ impl<'a, 'alloc> VisitorTransformer<'a, 'alloc> {
                 }
 
                 pointed_to_name = class.id.as_ref().map(|id| id.name.to_string());
+                let alias = pointed_to_name
+                    .as_deref()
+                    .and_then(|name| self.get_alias(name))
+                    .map(str::to_string);
+                if alias.is_some() {
+                    // keeps its name as an expression, it's the `.name` of the class
+                    class.r#type = ClassType::ClassExpression;
+                }
                 replace_in_class_body_using_spans(
                     self.ast_builder,
                     &mut class.body,
@@ -548,7 +578,18 @@ impl<'a, 'alloc> VisitorTransformer<'a, 'alloc> {
                     self.get_alias(name).map(|v| v.to_string())
                 });
 
-                VirtualProgramInsert::ClassDeclaration(class)
+                match alias {
+                    Some(alias) => VirtualProgramInsert::VariableDeclarator(
+                        ast::build_variable_declarator(
+                            self.ast_builder,
+                            span,
+                            &alias,
+                            Expression::ClassExpression(ArenaBox::new_in(class, self.ast_builder)),
+                        ),
+                        VariableDeclarationKind::Let,
+                    ),
+                    None => VirtualProgramInsert::ClassDeclaration(class),
+                }
             }
             VirtualProgramInsert::TSDeclaration(mut declaration) => {
                 if self.check_dynamic_variable_access(&right_references, declaration.span().start) {

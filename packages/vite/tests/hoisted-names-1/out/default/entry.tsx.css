@@ -1,0 +1,12 @@
+.card-6rgl2z {
+--declaration: accent;
+    --class: Box;
+    --arrow: arrow;
+    --anonymous-function: anonymous;
+    --anonymous-class: Anonymous;
+    --named-function: inner;
+    --named-class: Own;
+    --asserted: asserted;
+    --default: fallback;
+    --read-before-declaration: late;
+}

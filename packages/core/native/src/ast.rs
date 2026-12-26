@@ -1,5 +1,6 @@
 use oxc_ast::ast::{
-    Argument, AssignmentOperator, AssignmentTarget, BindingPattern, IdentifierName, TSTypeName,
+    Argument, AssignmentOperator, AssignmentTarget, BindingPattern, IdentifierName,
+    ObjectPropertyKind, PropertyKind, TSTypeName,
 };
 
 use crate::*;
@@ -72,6 +73,84 @@ pub fn build_identifier<'alloc>(
     name: &str,
 ) -> Expression<'alloc> {
     Expression::new_identifier(span, Ident::from_str_in(name, ast_builder), ast_builder)
+}
+
+/// `{ name: value }.name`, an anonymous function or class gets the name of the property.
+pub fn build_named_function<'alloc>(
+    ast_builder: &AstBuilder<'alloc>,
+    name: &str,
+    value: Expression<'alloc>,
+) -> Expression<'alloc> {
+    let span = value.span();
+    let name = Ident::from_str_in(name, ast_builder);
+    let property = ObjectPropertyKind::new_object_property(
+        span,
+        PropertyKind::Init,
+        PropertyKey::new_static_identifier(span, name, ast_builder),
+        value,
+        false,
+        false,
+        ast_builder,
+    );
+    Expression::new_static_member_expression(
+        span,
+        Expression::new_object_expression(span, [property], ast_builder),
+        IdentifierName::new(span, name, ast_builder),
+        false,
+        ast_builder,
+    )
+}
+
+/// `globalThis.Object.defineProperty(variable_name, "name", { value: name });`
+pub fn build_function_name_definition<'alloc>(
+    ast_builder: &AstBuilder<'alloc>,
+    span: Span,
+    variable_name: &str,
+    name: &str,
+) -> Statement<'alloc> {
+    let ident = |name: &str| {
+        let name = Ident::from_str_in(name, ast_builder);
+        IdentifierName::new(span, name, ast_builder)
+    };
+    let value = ObjectPropertyKind::new_object_property(
+        span,
+        PropertyKind::Init,
+        PropertyKey::new_static_identifier(span, "value", ast_builder),
+        build_string(ast_builder, span, name),
+        false,
+        false,
+        ast_builder,
+    );
+    let call = Expression::new_call_expression(
+        span,
+        Expression::new_static_member_expression(
+            span,
+            // not a bare `Object`, a module of the program may declare or import its own
+            Expression::new_static_member_expression(
+                span,
+                build_identifier(ast_builder, span, "globalThis"),
+                ident("Object"),
+                false,
+                ast_builder,
+            ),
+            ident("defineProperty"),
+            false,
+            ast_builder,
+        ),
+        None,
+        [
+            Argument::from(build_identifier(ast_builder, span, variable_name)),
+            Argument::from(build_string(ast_builder, span, "name")),
+            Argument::from(Expression::new_object_expression(
+                span,
+                [value],
+                ast_builder,
+            )),
+        ],
+        false,
+        ast_builder,
+    );
+    Statement::new_expression_statement(span, call, ast_builder)
 }
 
 /// e.g. `N.B` of `import A = N.B`

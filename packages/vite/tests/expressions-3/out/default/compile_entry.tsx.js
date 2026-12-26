@@ -13,7 +13,7 @@ let __styleThis_var_shorthand_5 = {
 let __styleThis_var_methods_4 = { color() {
 	return "green";
 } };
-let __styleThis_var_pick_3 = ({ color: __styleThis_var_color_8 }) => __styleThis_var_color_8;
+let __styleThis_var_pick_3 = { pick: ({ color: __styleThis_var_color_8 }) => __styleThis_var_color_8 }.pick;
 let __styleThis_expression_9 = __styleThis_var_theme_6;
 let { size: __styleThis_var_padding_2 } = __styleThis_expression_9;
 let __styleThis_var_button_1 = new String("button-st6jwl");

@@ -34,9 +34,9 @@ let __styleThis_var_Inner_6;
 (function(__styleThis_var_Inner_7) {
 	const gap = __styleThis_var_Inner_7.gap = "3px";
 })(__styleThis_var_Inner_6 || (__styleThis_var_Inner_6 = {}));
-class __styleThis_var_Unit_5 {
+let __styleThis_var_Unit_5 = class Unit {
 	static gap = "4px";
-}
+};
 let __styleThis_var_Nested_4 = __styleThis_var_Inner_6;
 let __styleThis_var_members_3 = [__styleThis_var_Nested_4, __styleThis_var_Unit_5];
 let __styleThis_var_card_2 = new String("card-7styr4");

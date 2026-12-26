@@ -1,5 +1,5 @@
 use crate::*;
-use oxc_allocator::GetAllocator;
+use oxc_allocator::{GetAllocator, TakeIn};
 use oxc_ast::ast::{Argument, BindingPattern, BindingProperty, ObjectProperty};
 use oxc_syntax::identifier::is_identifier_name;
 
@@ -957,8 +957,9 @@ where
 {
     ast_builder: &'a AstBuilder<'alloc>,
     get_replacement: &'a F,
-    /// names declared by the namespaces and enums being visited, their members are observable by
-    /// name, e.g. `export const gap` inside a namespace is `N.gap`. Only the top-level
+    /// names declared by the namespaces, enums and named function/class expressions being visited.
+    /// The own name of an expression is its `.name`, uses inside refer to it. For the others,
+    /// their members are observable by name, e.g. `export const gap` inside a namespace is `N.gap`. Only the top-level
     /// declarations of a namespace block are collected, a `var` in a nested block (hoisted to the
     /// namespace's function scope) is still renamed. That's harmless: all its uses are inside the
     /// namespace's wrapper function and renamed consistently, and it can't be exported.
@@ -1056,6 +1057,34 @@ where
         }
     }
 
+    fn visit_function(&mut self, it: &mut oxc_ast::ast::Function<'alloc>, flags: ScopeFlags) {
+        let name = it.is_expression().then_some(it.id.as_ref()).flatten();
+        self.shadowed
+            .push(name.iter().map(|id| id.name.to_string()).collect());
+        oxc_ast_visit::walk_mut::walk_function(self, it, flags);
+        self.shadowed.pop();
+    }
+
+    fn visit_class(&mut self, it: &mut oxc_ast::ast::Class<'alloc>) {
+        let name = it.is_expression().then_some(it.id.as_ref()).flatten();
+        self.shadowed
+            .push(name.iter().map(|id| id.name.to_string()).collect());
+        oxc_ast_visit::walk_mut::walk_class(self, it);
+        self.shadowed.pop();
+    }
+
+    fn visit_variable_declarator(&mut self, it: &mut VariableDeclarator<'alloc>) {
+        if let Some(init) = &mut it.init {
+            self.keep_inferred_name(&it.id, init);
+        }
+        oxc_ast_visit::walk_mut::walk_variable_declarator(self, it);
+    }
+
+    fn visit_assignment_pattern(&mut self, it: &mut oxc_ast::ast::AssignmentPattern<'alloc>) {
+        self.keep_inferred_name(&it.left, &mut it.right);
+        oxc_ast_visit::walk_mut::walk_assignment_pattern(self, it);
+    }
+
     fn visit_ts_module_block(&mut self, it: &mut oxc_ast::ast::TSModuleBlock<'alloc>) {
         self.shadowed.push(program_declared_values(&it.body));
         oxc_ast_visit::walk_mut::walk_ts_module_block(self, it);
@@ -1078,6 +1107,22 @@ where
             return None;
         }
         (self.get_replacement)(name)
+    }
+
+    /// An anonymous function or class is named after the variable it's assigned to, which would be
+    /// the replacement.
+    fn keep_inferred_name(&self, pattern: &BindingPattern<'alloc>, value: &mut Expression<'alloc>) {
+        // `{ __proto__: value }` sets the prototype
+        if let BindingPattern::BindingIdentifier(id) = pattern
+            && id.name != "__proto__"
+            && value
+                .get_inner_expression()
+                .is_anonymous_function_definition()
+            && self.replacement(&id.name).is_some()
+        {
+            let function = value.take_in(self.ast_builder).into_inner_expression();
+            *value = ast::build_named_function(self.ast_builder, &id.name, function);
+        }
     }
 }
 
