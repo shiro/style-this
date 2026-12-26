@@ -99,3 +99,7 @@ In atomic builds the atomic CSS is part of the stylesheet of the chunk importing
 (the single bundled stylesheet without CSS code splitting, the default in library mode), at the position of
 the import like in dev. Like any other CSS, it's processed by your PostCSS config, minified and hashed with the
 rest of the stylesheet. Without the import the atomic CSS is dropped with a warning.
+
+Import the atomic entrypoint without a query. `?inline`, `?url` and `?raw` variants aren't supported in builds,
+they don't contain the atomic CSS and the build warns about them. In dev, SSR frameworks can inline the styles by
+adding `?inline` to the resolved module id.

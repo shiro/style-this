@@ -138,6 +138,10 @@ const vitePlugin = (options: StyleThisViteOptions = {}): Plugin & ExtraFields =>
   const servedAtomicCss = new Map<string, Map<string, string>>();
   let atomicCssUpdateTimer: NodeJS.Timeout | undefined;
 
+  const atomicQueryWarning = (id: string, importer?: string) =>
+    `'${id}'${importer ? ` (imported by '${importer}')` : ""} doesn't contain the atomic CSS in builds, ` +
+    `import '@style-this/core/atomic' without a query`;
+
   /** Reloads the atomic entrypoint in every environment that has served outdated atomic CSS. */
   const scheduleAtomicCssUpdate = () => {
     clearTimeout(atomicCssUpdateTimer);
@@ -303,6 +307,10 @@ const vitePlugin = (options: StyleThisViteOptions = {}): Plugin & ExtraFields =>
     resolveId(id, importer) {
       if (id === '@style-this/core/atomic') return atomicEntrypointId;
 
+      if (atomic && id.startsWith('@style-this/core/atomic?') && !devServer(this.environment)) {
+        this.warn(atomicQueryWarning(id, importer));
+      }
+
       if (id.startsWith(virtualModulePrefix)) {
         if (!importer)
           throw new Error(`Virtual module '${id}' must be imported from another module, not loaded directly`);
@@ -332,6 +340,8 @@ const vitePlugin = (options: StyleThisViteOptions = {}): Plugin & ExtraFields =>
         if (atomic) {
           // the atomic CSS is only complete once all modules are transformed, it's set in `renderChunk`
           if (!server) {
+            // other plugins can resolve to `<id>?inline`
+            if (fullId !== atomicEntrypointId) this.warn(atomicQueryWarning(fullId.replace(id, '@style-this/core/atomic')));
             return { code: atomicLayerOrder };
           }
 

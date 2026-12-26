@@ -160,6 +160,21 @@ describe("atomic CSS layer", () => {
       expect(warnings).toEqual([expect.stringContaining("'@style-this/core/atomic' isn't imported")]);
     });
 
+    test("warns when the atomic entrypoint is imported with a query", async () => {
+      const warnings: string[] = [];
+      await buildCss(
+        vitePlugin({ atomic: true }),
+        {
+          rollupOptions: { input: `${root}/main.ts`, onwarn: (warning) => void warnings.push(warning.message) },
+        },
+        {
+          transformSource: (code) => `import atomicCss from "@style-this/core/atomic?raw";\n${code}\nconsole.log(atomicCss);`,
+        },
+      );
+
+      expect(warnings).toEqual([expect.stringContaining("'@style-this/core/atomic?raw'")]);
+    });
+
     test("SSR build: no atomic stylesheet is emitted", async () => {
       const css = await buildCss(vitePlugin({ atomic: true }), { ssr: "main.ts" });
 
