@@ -27,7 +27,7 @@ type NestedSetMap = HashMap<String, HashMap<String, HashSet<String>>>;
 /// Storage:
 /// - variable_importers: {"B.tsx" -> {"color" -> ["A.tsx"], "size" -> ["C.tsx"], "__star__" -> ["D.tsx"]}}
 /// - file_imports: {"A.tsx" -> {"B.tsx" -> ["color"]}, "C.tsx" -> {"B.tsx" -> ["size"]}, "D.tsx" -> {"B.tsx" -> ["__star__"]}}
-#[derive(Clone)]
+#[derive(Clone, Default)]
 pub struct DependencyTracker {
     /// Maps: source_filepath -> (variable_name -> [list of importer filepaths])
     /// Tracks WHO imports WHAT from WHERE
@@ -43,15 +43,6 @@ pub struct DependencyTracker {
 }
 
 impl DependencyTracker {
-    /// Create a new empty dependency tracker
-    pub fn new() -> Self {
-        Self {
-            variable_importers: Rc::new(RefCell::new(HashMap::new())),
-            file_imports: Rc::new(RefCell::new(HashMap::new())),
-            resolved_imports: Rc::new(RefCell::new(HashMap::new())),
-        }
-    }
-
     /// Register that `importer_file` imports `variable_name` from `source_file`
     ///
     /// Handles:
@@ -250,16 +241,6 @@ impl DependencyTracker {
 
         result
     }
-
-    /// Get what variables `importer_file` imports from `source_file`
-    pub fn get_imports_from_file(&self, importer_file: &str, source_file: &str) -> HashSet<String> {
-        let imports = self.file_imports.borrow();
-        imports
-            .get(importer_file)
-            .and_then(|sources| sources.get(source_file))
-            .cloned()
-            .unwrap_or_default()
-    }
 }
 
 #[cfg(test)]
@@ -268,7 +249,7 @@ mod tests {
 
     #[test]
     fn test_register_and_get_importers() {
-        let tracker = DependencyTracker::new();
+        let tracker = DependencyTracker::default();
 
         tracker.register_import("b.tsx", "color", "a.tsx");
         tracker.register_import("b.tsx", "size", "c.tsx");
@@ -283,7 +264,7 @@ mod tests {
 
     #[test]
     fn test_star_import_always_invalidated() {
-        let tracker = DependencyTracker::new();
+        let tracker = DependencyTracker::default();
 
         tracker.register_import("b.tsx", "color", "a.tsx");
         tracker.register_import("b.tsx", "__star__", "d.tsx");
@@ -299,7 +280,7 @@ mod tests {
 
     #[test]
     fn test_transitive_dependencies() {
-        let tracker = DependencyTracker::new();
+        let tracker = DependencyTracker::default();
 
         tracker.register_import("b.tsx", "color", "a.tsx");
         tracker.register_import("c.ts", "size", "b.tsx");
@@ -312,7 +293,7 @@ mod tests {
 
     #[test]
     fn test_retain_file_imports() {
-        let tracker = DependencyTracker::new();
+        let tracker = DependencyTracker::default();
 
         tracker.register_resolution("a.tsx", "./b", "b.tsx");
         tracker.register_import("b.tsx", "color", "a.tsx");

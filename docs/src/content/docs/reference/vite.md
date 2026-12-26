@@ -72,13 +72,6 @@ inspection.
 Makes the generated evaluation programs load dependencies with `require` instead of dynamic
 `import`. Leave unset unless you hit module loading issues with CommonJS-only dependencies.
 
-### `cacheRegistry`
-
-- Type: `CacheRegistry`
-
-Advanced. Supplies the cache instance holding evaluated CSS, to share it between several plugin
-instances.
-
 ## Config changes
 
 The plugin adjusts your Vite config:

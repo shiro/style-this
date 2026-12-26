@@ -3,25 +3,17 @@ use futures::lock::Mutex as FutureMutex;
 use std::cell::RefCell;
 use std::collections::{BTreeSet, HashMap, HashSet};
 use std::rc::Rc;
-use wasm_bindgen::prelude::*;
 
 /// Evaluated identifiers of a file, locked while the file is being evaluated
 type FileValueCache = Rc<FutureMutex<HashSet<String>>>;
 
-/// Registry for all caches used during CSS transformation.
-/// Holds the Rust-side value and atomic CSS caches, and references the JS-side caches.
-#[wasm_bindgen]
-#[derive(Clone)]
+/// The Rust-side caches used during CSS transformation, the evaluated CSS is stored in the caches of
+/// the `cacheRegistry` option.
+#[derive(Clone, Default)]
 pub struct CacheRegistry {
-    /// Reference to JS CSS cache (for .css files)
-    css_cache_ref: String,
-    /// Reference to JS atomic CSS cache (for .style-this.js files)
-    atomic_cache_ref: String,
-    /// Reference to JS value cache
-    value_cache_ref: String,
-    /// Rust-side value cache - stores evaluated identifiers per file
+    /// Value cache - stores evaluated identifiers per file
     pub(crate) value_cache: Rc<RefCell<HashMap<String, FileValueCache>>>,
-    /// Rust-side atomic CSS class cache - Maps CSS declaration to atomic class name
+    /// Atomic CSS class cache - Maps CSS declaration to atomic class name
     /// e.g., "margin-top:10px" -> "a1b2c"
     atomic_css_cache: Rc<RefCell<HashMap<String, String>>>,
     /// Atomized declarations of each file's latest evaluation
@@ -32,112 +24,7 @@ pub struct CacheRegistry {
     module_code: Rc<RefCell<HashMap<String, String>>>,
 }
 
-#[wasm_bindgen]
 impl CacheRegistry {
-    /// Create a new CacheRegistry with default JS caches
-    #[wasm_bindgen(constructor)]
-    pub fn new() -> Self {
-        // Generate unique refs for this registry instance
-        let random_id = || crate::utils::generate_random_id(8);
-        let css_cache_ref = format!("__style_this_css_cache_{}", random_id());
-        let atomic_cache_ref = format!("__style_this_atomic_cache_{}", random_id());
-        let value_cache_ref = format!("__style_this_value_cache_{}", random_id());
-
-        // Initialize the JS-side caches in global scope
-        Self::init_caches(&css_cache_ref, &atomic_cache_ref, &value_cache_ref);
-
-        Self {
-            css_cache_ref,
-            atomic_cache_ref,
-            value_cache_ref,
-            value_cache: Rc::new(RefCell::new(HashMap::new())),
-            atomic_css_cache: Rc::new(RefCell::new(HashMap::new())),
-            file_atomic_declarations: Rc::new(RefCell::new(HashMap::new())),
-            dependency_tracker: Rc::new(RefCell::new(DependencyTracker::new())),
-            module_code: Rc::new(RefCell::new(HashMap::new())),
-        }
-    }
-
-    /// Create a new CacheRegistry for an existing JS CacheRegistry, referencing the cache objects
-    /// it stored in global scope under the provided ref names (via its `initializeRefs`)
-    pub fn from_js_cache_registry(
-        css_cache_ref: String,
-        atomic_cache_ref: String,
-        value_cache_ref: String,
-    ) -> Self {
-        Self {
-            css_cache_ref,
-            atomic_cache_ref,
-            value_cache_ref,
-            value_cache: Rc::new(RefCell::new(HashMap::new())),
-            atomic_css_cache: Rc::new(RefCell::new(HashMap::new())),
-            file_atomic_declarations: Rc::new(RefCell::new(HashMap::new())),
-            dependency_tracker: Rc::new(RefCell::new(DependencyTracker::new())),
-            module_code: Rc::new(RefCell::new(HashMap::new())),
-        }
-    }
-
-    /// Get the CSS cache reference (for internal Rust use with JS eval)
-    pub fn css_cache_ref(&self) -> String {
-        self.css_cache_ref.clone()
-    }
-
-    /// Get the atomic cache reference (for internal Rust use with JS eval)
-    pub fn atomic_cache_ref(&self) -> String {
-        self.atomic_cache_ref.clone()
-    }
-
-    /// Get the value cache reference (for internal Rust use with JS eval)
-    pub fn value_cache_ref(&self) -> String {
-        self.value_cache_ref.clone()
-    }
-
-    /// Invalidate a module by removing it from both CSS and atomic caches
-    pub fn invalidate_module(&self, filepath: &str) {
-        let css_key = format!("{}.css", filepath);
-        let atomic_key = format!("{}.style-this.js", filepath);
-
-        Self::delete_from_cache(&self.css_cache_ref, &css_key);
-        Self::delete_from_cache(&self.atomic_cache_ref, &atomic_key);
-    }
-}
-
-impl CacheRegistry {
-    /// Initialize JS-side caches in global scope
-    fn init_caches(css_cache_ref: &str, atomic_cache_ref: &str, value_cache_ref: &str) {
-        let global = js_sys::global();
-
-        // Create Map constructors and set them in global scope
-        let css_map = js_sys::Map::new();
-        let atomic_map = js_sys::Map::new();
-        let value_map = js_sys::Map::new();
-
-        let _ = js_sys::Reflect::set(&global, &JsValue::from_str(css_cache_ref), &css_map);
-        let _ = js_sys::Reflect::set(&global, &JsValue::from_str(atomic_cache_ref), &atomic_map);
-        let _ = js_sys::Reflect::set(&global, &JsValue::from_str(value_cache_ref), &value_map);
-    }
-
-    /// Delete a value from a cache by key
-    fn delete_from_cache(cache_ref: &str, key: &str) {
-        let global = js_sys::global();
-
-        // Get the cache Map from global
-        if let Ok(cache) = js_sys::Reflect::get(&global, &JsValue::from_str(cache_ref))
-            && !cache.is_undefined()
-            && !cache.is_null()
-        {
-            // Call cache.delete(key) using Reflect
-            let key_value = JsValue::from_str(key);
-            let _ = js_sys::Reflect::apply(
-                js_sys::Reflect::get(&cache, &JsValue::from_str("delete"))
-                    .unwrap_or(JsValue::null())
-                    .unchecked_ref::<js_sys::Function>(),
-                &cache,
-                &js_sys::Array::of1(&key_value),
-            );
-        }
-    }
-
     /// Get or create the value cache for a specific file
     pub fn get_or_create_value_cache(&self, filepath: String) -> FileValueCache {
         let mut cache = self.value_cache.borrow_mut();
@@ -152,11 +39,6 @@ impl CacheRegistry {
         self.atomic_css_cache
             .borrow_mut()
             .insert(declaration, class_name);
-    }
-
-    /// Get an atomic CSS class from the cache
-    pub fn get_atomic_class(&self, declaration: &str) -> Option<String> {
-        self.atomic_css_cache.borrow().get(declaration).cloned()
     }
 
     /// Get all atomic CSS rules as a string

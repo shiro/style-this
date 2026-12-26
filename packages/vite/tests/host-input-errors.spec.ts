@@ -71,6 +71,9 @@ describe("host input errors", () => {
     ["cwd", { cwd: undefined }, "a string"],
     ["loadFile", { loadFile: "loadFile" }, "a function"],
     ["cssExtension", { cssExtension: 1 }, "a string"],
+    ["cacheRegistry", { cacheRegistry: undefined }, "an object with `initializeRefs`"],
+    ["cacheRegistry", { cacheRegistry: {} }, "an object with `initializeRefs`"],
+    ["cacheRegistry", { cacheRegistry: { initializeRefs: 1 } }, "an object with `initializeRefs`"],
   ])("an invalid %s option throws", (option, opts, expected) => {
     expect(() => setup(opts as never)).toThrow(`invalid option '${option}', expected ${expected}`);
   });

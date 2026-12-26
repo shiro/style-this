@@ -64,6 +64,7 @@ export interface StyleThisViteOptions {
   debug?: boolean;
   atomic?: boolean;
   useRequire?: boolean;
+  /** @internal */
   cacheRegistry?: CacheRegistry;
 }
 

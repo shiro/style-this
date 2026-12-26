@@ -1,7 +1,7 @@
 import initWasm, { initialize } from "../native/pkg/style_this.js";
 import wasm from "../native/pkg/style_this_bg.wasm";
 
-import { Transformer as _Transformer, CacheRegistry as _CacheRegistry } from "../native/pkg/style_this.js";
+import { Transformer as _Transformer } from "../native/pkg/style_this.js";
 
 /**
  * JS side cache the compiler resolves CSS and atomic modules into, `initializeRefs` must store the
@@ -9,13 +9,6 @@ import { Transformer as _Transformer, CacheRegistry as _CacheRegistry } from "..
  */
 export interface JsCacheRegistry {
   initializeRefs(cssRef: string, atomicRef: string): void;
-}
-
-export interface CacheRegistry {
-  css_cache_ref(): string;
-  atomic_cache_ref(): string;
-  value_cache_ref(): string;
-  invalidateModule(filepath: string): void;
 }
 
 export interface Transformer extends Omit<_Transformer, "transform"> {
@@ -66,7 +59,7 @@ export const Transformer = _Transformer as unknown as new (opts: {
   loadFile: (filepath: string, importer: string) => Promise<[string, string]>;
   createRequire?: (filename: string) => NodeRequire;
 
-  cacheRegistry?: JsCacheRegistry;
+  cacheRegistry: JsCacheRegistry;
 
   cssExtension: string;
   useRequire?: boolean;
@@ -81,8 +74,6 @@ export const Transformer = _Transformer as unknown as new (opts: {
 }) => Transformer;
 
 export type VirtualImportKind = "css" | "atomicProgram";
-
-export const CacheRegistry = _CacheRegistry as unknown as new () => CacheRegistry;
 
 export const initializeStyleThis = async () => {
   const instance = await (wasm as unknown as () => Promise<WebAssembly.Instance>)();

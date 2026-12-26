@@ -74,73 +74,33 @@ impl Transformer {
 
         let css_extension = get_string("cssExtension")?;
 
-        // Get CacheRegistry from options (passed from Vite)
-        let cache_registry_value = get("cacheRegistry");
+        // the evaluated CSS could never be read without it
+        let js_cache_registry = get("cacheRegistry");
+        let initialize_refs =
+            js_sys::Reflect::get(&js_cache_registry, &JsValue::from_str("initializeRefs"))
+                .ok()
+                .and_then(|value| value.dyn_into::<js_sys::Function>().ok())
+                .ok_or_else(|| invalid("cacheRegistry", "an object with `initializeRefs`"))?;
 
-        let (
-            cache_registry,
-            css_file_store_ref_str,
-            atomic_file_store_ref_str,
-            value_cache_ref_str,
-        ) = if !cache_registry_value.is_null() && !cache_registry_value.is_undefined() {
-            // Generate unique refs for this instance
-            let css_ref_suffix = crate::utils::generate_random_id(8);
-            let atomic_ref_suffix = crate::utils::generate_random_id(8);
-            let value_ref_suffix = crate::utils::generate_random_id(8);
+        let unique_ref =
+            |name: &str| format!("{PREFIX}_{name}_{}", crate::utils::generate_random_id(8));
+        let css_file_store_ref = unique_ref("css_cache");
+        let atomic_file_store_ref = unique_ref("atomic_cache");
+        let value_cache_ref = unique_ref("value_cache");
 
-            let css_file_store_ref_str = format!("{PREFIX}_css_cache_{css_ref_suffix}");
-            let atomic_file_store_ref_str = format!("{PREFIX}_atomic_cache_{atomic_ref_suffix}");
-            let value_cache_ref_str = format!("{PREFIX}_value_cache_{value_ref_suffix}");
+        // makes the registry store its caches in global scope under the ref names
+        let _ = initialize_refs.call2(
+            &js_cache_registry,
+            &JsValue::from_str(&css_file_store_ref),
+            &JsValue::from_str(&atomic_file_store_ref),
+        );
 
-            // Call initializeRefs on the TS CacheRegistry to make it store its cache objects
-            // in global scope under the provided ref names
-            let init_refs_fn =
-                js_sys::Reflect::get(&cache_registry_value, &JsValue::from_str("initializeRefs"))
-                    .ok()
-                    .and_then(|v| v.dyn_into::<js_sys::Function>().ok());
-
-            if let Some(init_fn) = init_refs_fn {
-                let _ = init_fn.call2(
-                    &cache_registry_value,
-                    &JsValue::from_str(&css_file_store_ref_str),
-                    &JsValue::from_str(&atomic_file_store_ref_str),
-                );
-            }
-
-            // Create a new Map for value_cache in global scope (not exposed in TS version)
-            let value_cache = js_sys::Map::new();
-            let _ = js_sys::Reflect::set(
-                &global,
-                &JsValue::from_str(&value_cache_ref_str),
-                &value_cache,
-            );
-
-            // Create a Rust-side CacheRegistry that references the TS cache objects via global refs
-            let rust_cache_registry = CacheRegistry::from_js_cache_registry(
-                css_file_store_ref_str.clone(),
-                atomic_file_store_ref_str.clone(),
-                value_cache_ref_str.clone(),
-            );
-
-            (
-                rust_cache_registry,
-                css_file_store_ref_str,
-                atomic_file_store_ref_str,
-                value_cache_ref_str,
-            )
-        } else {
-            // No TS CacheRegistry passed, create both TS and Rust caches
-            let cache_registry = CacheRegistry::new();
-            let css_file_store_ref_str = cache_registry.css_cache_ref();
-            let atomic_file_store_ref_str = cache_registry.atomic_cache_ref();
-            let value_cache_ref_str = cache_registry.value_cache_ref();
-            (
-                cache_registry,
-                css_file_store_ref_str,
-                atomic_file_store_ref_str,
-                value_cache_ref_str,
-            )
-        };
+        // not part of the registry, only the evaluated programs use it
+        let _ = js_sys::Reflect::set(
+            &global,
+            &JsValue::from_str(&value_cache_ref),
+            &js_sys::Map::new(),
+        );
 
         let use_require = get_bool("useRequire");
         let debug = get_bool("debug");
@@ -166,10 +126,10 @@ impl Transformer {
             ignored_imports,
 
             load_file,
-            css_file_store_ref: css_file_store_ref_str,
-            atomic_file_store_ref: atomic_file_store_ref_str,
-            value_cache_ref: value_cache_ref_str,
-            cache_registry,
+            css_file_store_ref,
+            atomic_file_store_ref,
+            value_cache_ref,
+            cache_registry: CacheRegistry::default(),
             require_ref,
             css_extension,
 
