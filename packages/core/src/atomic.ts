@@ -1,7 +1,7 @@
 // This code runs as a side effect during module load, preventing tree-shaking
 (function () {
   if (typeof __style_this_atomic_init === 'undefined') {
-    (globalThis as any).__style_this_atomic_init = true;
+    globalThis.__style_this_atomic_init = true;
   }
 })();
 

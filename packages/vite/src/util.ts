@@ -90,7 +90,7 @@ export const handleTransformError = (
     name: error.name,
     id: file,
     message: error.message,
-    code: (error as any).code,
+    code: (error as Error & { code?: unknown }).code,
     stack: error.stack,
     loc,
     frame,

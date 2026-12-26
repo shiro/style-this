@@ -351,7 +351,7 @@ var atomicShorthands_default = {
 
 //#endregion
 //#region src/index.ts
-const css = ((..._raw) => {
+const css = ((_strings, ..._expressions) => {
 	throw new Error("@style-this: called 'css' at runtime. This indicates an error in the transform.");
 });
 const style = (s, ...expr) => {

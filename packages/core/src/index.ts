@@ -15,7 +15,7 @@ type CssTag = {
   global: CSS;
 };
 
-export const css = ((..._raw: any): CSS => {
+export const css = ((_strings: TemplateStringsArray, ..._expressions: unknown[]): CSS => {
   throw new Error(
     "@style-this: called 'css' at runtime. This indicates an error in the transform.",
   );

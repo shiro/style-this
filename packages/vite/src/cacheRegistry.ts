@@ -22,7 +22,7 @@ export class CacheRegistry {
    * Stores our existing cache Maps in global scope so Rust can access them
    */
   initializeRefs(cssRef: string, atomicRef: string): void {
-    const global = globalThis as any;
+    const global = globalThis as unknown as Record<string, Map<string, CssCacheEntry>>;
     global[cssRef] = this.cssCache;
     global[atomicRef] = this.atomicCache;
   }

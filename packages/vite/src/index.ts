@@ -67,7 +67,7 @@ export interface StyleThisViteOptions {
   cacheRegistry?: CacheRegistry;
 }
 
-interface ViteConfig extends Pick<UserConfig, "optimizeDeps" | "ssr"> { }
+type ViteConfig = Pick<UserConfig, "optimizeDeps" | "ssr">;
 
 export interface ExtraFields {
   cssExtension: string;
@@ -431,7 +431,7 @@ const vitePlugin = (options: StyleThisViteOptions = {}): Plugin & ExtraFields =>
         const transform = this.environment.plugins.find((plugin) => plugin.name === pluginName)?.transform;
         const handler = typeof transform === "function" ? transform : transform?.handler;
         if (!handler) this.error(`vite's '${pluginName}' plugin wasn't found, the atomic CSS can't be emitted`);
-        const result = await handler.call(this as any, css, atomicEntrypointId);
+        const result = await handler.call(this as ThisParameterType<typeof handler>, css, atomicEntrypointId);
         return (typeof result === "string" ? result : result?.code) ?? css;
       };
 
