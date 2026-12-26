@@ -5,11 +5,11 @@ innerStyle.css = `background: red;
   padding: 10px;`;
 let outerStyle = new String("outerStyle-mvwhqz");
 outerStyle.css = `width: 100%;
-  .${innerStyle} {
+  .${__styleThis_interpolation(innerStyle)} {
     background: coral;
   }
   @media (max-width: 500px) {
-    .${innerStyle} {
+    .${__styleThis_interpolation(innerStyle)} {
       background: blue;
     }
   }`;

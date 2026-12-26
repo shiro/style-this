@@ -15,12 +15,12 @@ let __styleThis_var_LowercaseBase_14 = new String("LowercaseBase-azcdyb");
 __styleThis_var_LowercaseBase_14.css = `color: red;`;
 let LowercaseBase = __styleThis_var_LowercaseBase_14;
 let composed = new String("composed-2r0luv");
-composed.css = `${FancyButton.css}
-  ${LowercaseBase.css}`;
+composed.css = `${__styleThis_interpolation(FancyButton.css)}
+  ${__styleThis_interpolation(LowercaseBase.css)}`;
 let __styleThis_var_inlineWrapper_2 = new String("inlineWrapper-hqnklm");
 __styleThis_var_inlineWrapper_2.css = `color: ${"var(--var1-30tujg)"};`;
 let inlineWrapper = new String("inlineWrapper-b05mnk");
-inlineWrapper.css = `${__styleThis_var_inlineWrapper_2.css}`;
+inlineWrapper.css = `${__styleThis_interpolation(__styleThis_var_inlineWrapper_2.css)}`;
 let __styleThis_var_StyleFunctions_5 = new String("StyleFunctions-6j4xij");
 __styleThis_var_StyleFunctions_5.css = `width: ${"var(--var1-092f0p)"}px;
   height: ${"var(--var2-f8pmv0)"}px;

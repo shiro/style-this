@@ -14,7 +14,7 @@ let icon = {
 	size: 16
 };
 let iconSized = new String("iconSized-m74lmb");
-iconSized.css = `width: ${icon.size}px;`;
+iconSized.css = `width: ${__styleThis_interpolation(icon.size)}px;`;
 let __styleThis_var_FancyButton_26 = new String("FancyButton-3k1an4");
 __styleThis_var_FancyButton_26.css = `background: none;
   border: 1px solid blue;
@@ -36,14 +36,14 @@ let __styleThis_var_makeChip_2 = new String("makeChip-3slijs");
 __styleThis_var_makeChip_2.css = `color: purple;`;
 let makeChip = () => __styleThis_var_makeChip_2;
 let composed = new String("composed-96jgdy");
-composed.css = `.${Button}, .${TemplateTag} {
+composed.css = `.${__styleThis_interpolation(Button)}, .${__styleThis_interpolation(TemplateTag)} {
     margin: 0;
   }
-  ${Button.css}
-  ${TemplateTag.css}
-  ${LowercaseBase.css}
-  ${makeChip().css}
-  ${FancyButton.css}`;
+  ${__styleThis_interpolation(Button.css)}
+  ${__styleThis_interpolation(TemplateTag.css)}
+  ${__styleThis_interpolation(LowercaseBase.css)}
+  ${__styleThis_interpolation(makeChip().css)}
+  ${__styleThis_interpolation(FancyButton.css)}`;
 let __styleThis_var_StyleFunctions_4 = new String("StyleFunctions-052fkl");
 __styleThis_var_StyleFunctions_4.css = `width: ${"var(--var1-7g9y7o)"}px;
   height: ${"var(--var2-tabwt2)"}px;

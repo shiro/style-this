@@ -17,8 +17,8 @@ use crate::utils::{
 use crate::{LIBRARY_CORE_IMPORT_NAME, PREFIX};
 use oxc_allocator::{Allocator, ArenaBox, ArenaVec, CloneIn, TakeIn};
 use oxc_ast::ast::{
-    AssignmentOperator, AssignmentTargetPropertyIdentifier, BindingIdentifier, BindingPattern,
-    ChainElement, Declaration, ExportDeclaration, ExportDefaultDeclaration,
+    Argument, AssignmentOperator, AssignmentTargetPropertyIdentifier, BindingIdentifier,
+    BindingPattern, ChainElement, Declaration, ExportDeclaration, ExportDefaultDeclaration,
     ExportDefaultDeclarationKind, ExportFromDeclaration, ExportNamedDeclaration, Expression,
     ForStatementInit, ForStatementLeft, Ident, IdentifierName, ImportDeclarationSpecifier,
     LogicalOperator, MemberExpression, ObjectPropertyKind, Program, SimpleAssignmentTarget,
@@ -1064,10 +1064,23 @@ impl<'a, 'alloc> VisitorTransformer<'a, 'alloc> {
         utils::escape_raw_quasis(self.ast_builder, &mut quasis);
 
         for expression in expressions.iter_mut() {
+            let span = expression.span();
             replace_in_expression_using_spans(self.ast_builder, expression, &self.replacements);
             replace_in_expression_using_identifiers(self.ast_builder, expression, &|name| {
                 self.get_alias(name).map(|v| v.to_string())
             });
+            if expression.is_literal() || matches!(expression, Expression::TemplateLiteral(_)) {
+                continue;
+            }
+            // located at the interpolation, so its error is too
+            *expression = Expression::new_call_expression(
+                span,
+                ast::build_identifier(self.ast_builder, span, &utils::eval_interpolation_ref()),
+                None,
+                [Argument::from(expression.take_in(self.ast_builder))],
+                false,
+                self.ast_builder,
+            );
         }
 
         Expression::new_template_literal(span, quasis, expressions, self.ast_builder)

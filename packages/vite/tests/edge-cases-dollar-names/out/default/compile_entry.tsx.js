@@ -5,7 +5,7 @@ $btn.css = `color: red;`;
 let $Global = new String("__Global-8tarcl");
 $Global.css = `color: green;`;
 let wrapper = new String("wrapper-ol6bkd");
-wrapper.css = `.${$btn} {
+wrapper.css = `.${__styleThis_interpolation($btn)} {
     color: blue;
   }`;
 

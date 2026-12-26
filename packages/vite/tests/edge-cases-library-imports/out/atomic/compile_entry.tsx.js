@@ -5,12 +5,12 @@ let { getNumber } = await import("file:///packages/vite/tests/edge-cases-library
 let { default: cjs } = await import("file:///packages/vite/tests/edge-cases-library-imports/node_modules/cjs_lib/index.js");
 let { getSize } = await import("file:///packages/vite/tests/edge-cases-library-imports/node_modules/cjs_lib/index.js");
 let a = new String("a-6rw5yr");
-a.css = `margin: ${getNumber()};`;
+a.css = `margin: ${__styleThis_interpolation(getNumber())};`;
 let b = new String("b-4t638l");
-b.css = `content: "${joinStyles("x", "y")}";`;
+b.css = `content: "${__styleThis_interpolation(joinStyles("x", "y"))}";`;
 let c = new String("c-tej8d6");
-c.css = `content: "${cjs.name}";
-  width: ${getSize()}px;`;
+c.css = `content: "${__styleThis_interpolation(cjs.name)}";
+  width: ${__styleThis_interpolation(getSize())}px;`;
 return {
 "a": a.css,
 "b": b.css,

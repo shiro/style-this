@@ -6,7 +6,7 @@ mainStyle.css = `background: red;
   padding: 20px;`;
 let __styleThis_global_2 = new String("__styleThis_global_2");
 __styleThis_global_2.css = `.Global__Main {
-    background: ${accent};
+    background: ${__styleThis_interpolation(accent)};
     margin: 10px;
   }
 

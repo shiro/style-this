@@ -12,8 +12,6 @@ test.each<[string, Record<string, unknown>?]>([
   ["atomic-prefixes-1"],
   ["styled-merge-solid-1"],
   ["styled-merge-react-1"],
-  ["expressions-1"],
-  ["expressions-2"],
   ["expressions-3"],
   ["expressions-4"],
   ["extra-class-1"],

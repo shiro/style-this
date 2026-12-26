@@ -10,9 +10,9 @@ __styleThis_3.css = `outline: none;`;
 function focus() {
 	return __styleThis_3;
 }
-__styleThis_4.css = `text-decoration: ${underline(false)};
-    border-bottom: ${border};
-    ${focus().css}`;
+__styleThis_4.css = `text-decoration: ${__styleThis_interpolation(underline(false))};
+    border-bottom: ${__styleThis_interpolation(border)};
+    ${__styleThis_interpolation(focus().css)}`;
 function getLink() {
 	return __styleThis_4;
 }
@@ -21,9 +21,9 @@ function underline(enabled) {
 }
 let outline = accent;
 let __styleThis_2 = new String("__styleThis_2-fkp63g");
-__styleThis_2.css = `color: ${accent};
-    outline-color: ${outline};
-    text-decoration: ${underline(true)};`;
+__styleThis_2.css = `color: ${__styleThis_interpolation(accent)};
+    outline-color: ${__styleThis_interpolation(outline)};
+    text-decoration: ${__styleThis_interpolation(underline(true))};`;
 class Theme {
 	static accent = __styleThis_2;
 }
@@ -40,9 +40,9 @@ class __styleThis_var_Unit_5 {
 let __styleThis_var_Nested_4 = __styleThis_var_Inner_6;
 let __styleThis_var_members_3 = [__styleThis_var_Nested_4, __styleThis_var_Unit_5];
 let __styleThis_var_card_2 = new String("card-7styr4");
-__styleThis_var_card_2.css = `gap: ${__styleThis_var_gap_7};
-    padding: ${__styleThis_var_Nested_4.gap};
-    margin: ${__styleThis_var_members_3[1].gap};`;
+__styleThis_var_card_2.css = `gap: ${__styleThis_interpolation(__styleThis_var_gap_7)};
+    padding: ${__styleThis_interpolation(__styleThis_var_Nested_4.gap)};
+    margin: ${__styleThis_interpolation(__styleThis_var_members_3[1].gap)};`;
 let Sizes;
 (function(_Sizes) {
 	const gap = _Sizes.gap = __styleThis_var_gap_7;
@@ -65,18 +65,18 @@ function Badge() {
 let Inner = Sizes.Inner;
 let InnerSizes = Sizes.Inner;
 let grid = new String("grid-9erkd2");
-grid.css = `gap: ${Sizes.gap};
-  padding: ${Inner.gap};
-  font-weight: ${Weight.Bold};
-  --weights: ${Object.keys(Weight).join(" ")};
-  color: ${Badge.color};
-  --same-members: ${Sizes.members[0] === Sizes.Inner && Sizes.members[1] === Sizes.Unit};`;
+grid.css = `gap: ${__styleThis_interpolation(Sizes.gap)};
+  padding: ${__styleThis_interpolation(Inner.gap)};
+  font-weight: ${__styleThis_interpolation(Weight.Bold)};
+  --weights: ${__styleThis_interpolation(Object.keys(Weight).join(" "))};
+  color: ${__styleThis_interpolation(Badge.color)};
+  --same-members: ${__styleThis_interpolation(Sizes.members[0] === Sizes.Inner && Sizes.members[1] === Sizes.Unit)};`;
 let __styleThis_1 = new String("__styleThis_1-hi3g5a");
 class Palette {
 	static primary = "teal";
 	static accent = __styleThis_1;
 }
-__styleThis_1.css = `color: ${Palette.primary};`;
+__styleThis_1.css = `color: ${__styleThis_interpolation(Palette.primary)};`;
 let __global__export__ = Palette;
 
 global.__styleThis_value_cache_ggghhhii["/packages/vite/tests/exported-declarations-1/b.tsx"] = {...(global.__styleThis_value_cache_ggghhhii["/packages/vite/tests/exported-declarations-1/b.tsx"] ?? {}), Badge,InnerSizes,Sizes,Theme,Weight,__global__export__,getLink,weight};
@@ -99,32 +99,32 @@ class __styleThis_var_Unit_5 {
 let __styleThis_var_Nested_4 = __styleThis_var_Inner_6;
 let __styleThis_var_members_3 = [__styleThis_var_Nested_4, __styleThis_var_Unit_5];
 let __styleThis_var_card_2 = new String("card-7styr4");
-__styleThis_var_card_2.css = `gap: ${__styleThis_var_gap_7};
-    padding: ${__styleThis_var_Nested_4.gap};
-    margin: ${__styleThis_var_members_3[1].gap};`;
+__styleThis_var_card_2.css = `gap: ${__styleThis_interpolation(__styleThis_var_gap_7)};
+    padding: ${__styleThis_interpolation(__styleThis_var_Nested_4.gap)};
+    margin: ${__styleThis_interpolation(__styleThis_var_members_3[1].gap)};`;
 let Sizes = global.__styleThis_value_cache_ggghhhii["/packages/vite/tests/exported-declarations-1/b.tsx"]["Sizes"];
 let Weight = global.__styleThis_value_cache_ggghhhii["/packages/vite/tests/exported-declarations-1/b.tsx"]["Weight"];
 var Badge = global.__styleThis_value_cache_ggghhhii["/packages/vite/tests/exported-declarations-1/b.tsx"]["Badge"];
 var Badge = global.__styleThis_value_cache_ggghhhii["/packages/vite/tests/exported-declarations-1/b.tsx"]["Badge"];
 let Inner = Sizes.Inner;
 let grid = new String("grid-9erkd2");
-grid.css = `gap: ${Sizes.gap};
-  padding: ${Inner.gap};
-  font-weight: ${Weight.Bold};
-  --weights: ${Object.keys(Weight).join(" ")};
-  color: ${Badge.color};
-  --same-members: ${Sizes.members[0] === Sizes.Inner && Sizes.members[1] === Sizes.Unit};`;
+grid.css = `gap: ${__styleThis_interpolation(Sizes.gap)};
+  padding: ${__styleThis_interpolation(Inner.gap)};
+  font-weight: ${__styleThis_interpolation(Weight.Bold)};
+  --weights: ${__styleThis_interpolation(Object.keys(Weight).join(" "))};
+  color: ${__styleThis_interpolation(Badge.color)};
+  --same-members: ${__styleThis_interpolation(Sizes.members[0] === Sizes.Inner && Sizes.members[1] === Sizes.Unit)};`;
 let __styleThis_1 = new String("__styleThis_1-hi3g5a");
 class Palette {
 	static primary = "teal";
 	static accent = __styleThis_1;
 }
-__styleThis_1.css = `color: ${Palette.primary};`;
+__styleThis_1.css = `color: ${__styleThis_interpolation(Palette.primary)};`;
 let __styleThis_2 = new String("__styleThis_2-fkp63g");
 let decoration = "none";
-__styleThis_2.css = `color: ${accent};
-    outline-color: ${outline};
-    text-decoration: ${underline(true)};`;
+__styleThis_2.css = `color: ${__styleThis_interpolation(accent)};
+    outline-color: ${__styleThis_interpolation(outline)};
+    text-decoration: ${__styleThis_interpolation(underline(true))};`;
 let __styleThis_4 = new String("__styleThis_4-in0x67");
 let borderStyle = "solid";
 let border = `1px ${borderStyle} ${accent}`;
@@ -133,9 +133,9 @@ __styleThis_3.css = `outline: none;`;
 function focus() {
 	return __styleThis_3;
 }
-__styleThis_4.css = `text-decoration: ${underline(false)};
-    border-bottom: ${border};
-    ${focus().css}`;
+__styleThis_4.css = `text-decoration: ${__styleThis_interpolation(underline(false))};
+    border-bottom: ${__styleThis_interpolation(border)};
+    ${__styleThis_interpolation(focus().css)}`;
 
 global.__styleThis_value_cache_ggghhhii["/packages/vite/tests/exported-declarations-1/b.tsx"] = {...(global.__styleThis_value_cache_ggghhhii["/packages/vite/tests/exported-declarations-1/b.tsx"] ?? {}), Badge,Sizes,Weight};return [
 `.__styleThis_4-in0x67 {
@@ -182,8 +182,8 @@ const rounded = __styleThis_value_cache_ggghhhii["/packages/vite/tests/exported-
 let InnerSizes = b.InnerSizes;
 let color = "red";
 let nav = new String("nav-4h6fk9");
-nav.css = `.${getLink()}, .${Theme.accent} {
-    font-weight: ${weight};
+nav.css = `.${__styleThis_interpolation(getLink())}, .${__styleThis_interpolation(Theme.accent)} {
+    font-weight: ${__styleThis_interpolation(weight)};
   }`;
 let page = new String("page-4xyb4t");
 let __styleThis_1 = new String("__styleThis_1-t6jshu");
@@ -191,14 +191,14 @@ __styleThis_1.css = `display: flex;`;
 function Page() {
 	return __styleThis_1;
 }
-page.css = `.${Page()} > .${Palette.accent}, .${rounded()}, .${Sizes.card} {
-    gap: ${Sizes.gap};
-    font-weight: ${Weight.Bold};
-    color: ${Badge.color};
-    padding: ${InnerSizes.gap};
+page.css = `.${__styleThis_interpolation(Page())} > .${__styleThis_interpolation(Palette.accent)}, .${__styleThis_interpolation(rounded())}, .${__styleThis_interpolation(Sizes.card)} {
+    gap: ${__styleThis_interpolation(Sizes.gap)};
+    font-weight: ${__styleThis_interpolation(Weight.Bold)};
+    color: ${__styleThis_interpolation(Badge.color)};
+    padding: ${__styleThis_interpolation(InnerSizes.gap)};
   }`;
 let __styleThis_var_button_1 = new String("button-lajgtq");
-__styleThis_var_button_1.css = `color: ${color};`;
+__styleThis_var_button_1.css = `color: ${__styleThis_interpolation(color)};`;
 let __styleThis_3 = new String("__styleThis_3-avo1ib");
 __styleThis_3.css = `margin: 8px;`;
 let __styleThis_2 = new String("__styleThis_2-nwt6zk");

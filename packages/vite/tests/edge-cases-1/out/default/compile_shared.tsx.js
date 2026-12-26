@@ -3,8 +3,8 @@
 const num = __styleThis_value_cache_ggghhhii["/packages/vite/tests/edge-cases-1/shared.tsx"]["num"];
 const top = __styleThis_value_cache_ggghhhii["/packages/vite/tests/edge-cases-1/shared.tsx"]["top"];
 let a = new String("a-gxu385");
-a.css = `margin: ${num}px;
-  top: ${top}px;`;
+a.css = `margin: ${__styleThis_interpolation(num)}px;
+  top: ${__styleThis_interpolation(top)}px;`;
 return [
 `.a-gxu385 {
 ${a.css}
@@ -21,7 +21,7 @@ let __styleThis_expression_1 = {
 };
 let { top, bottom } = __styleThis_expression_1;
 let shared = new String("shared-ar0tez");
-shared.css = `margin: ${num}px;`;
+shared.css = `margin: ${__styleThis_interpolation(num)}px;`;
 
 global.__styleThis_value_cache_ggghhhii["/packages/vite/tests/edge-cases-1/shared.tsx"] = {...(global.__styleThis_value_cache_ggghhhii["/packages/vite/tests/edge-cases-1/shared.tsx"] ?? {}), num,top};
 
@@ -29,7 +29,7 @@ global.__styleThis_value_cache_ggghhhii["/packages/vite/tests/edge-cases-1/share
 "use strict";
 let num = global.__styleThis_value_cache_ggghhhii["/packages/vite/tests/edge-cases-1/shared.tsx"]["num"];
 let shared = new String("shared-ar0tez");
-shared.css = `margin: ${num}px;`;
+shared.css = `margin: ${__styleThis_interpolation(num)}px;`;
 
 global.__styleThis_value_cache_ggghhhii["/packages/vite/tests/edge-cases-1/shared.tsx"] = {...(global.__styleThis_value_cache_ggghhhii["/packages/vite/tests/edge-cases-1/shared.tsx"] ?? {}), num};return [
 `.shared-ar0tez {

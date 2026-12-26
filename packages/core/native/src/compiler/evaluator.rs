@@ -59,9 +59,25 @@ fn wrap_eval_program(
                     }};"
     );
 
+    // values with their own string conversion are fine, e.g. styled components. Outside of the async
+    // function, the program can redeclare the globals it uses
+    let interpolation_ref = utils::eval_interpolation_ref();
+    let interpolation = formatdoc!(
+        "
+        const {interpolation_ref} = (value) => {{
+            const isDefault = (type) => value.toString === type.prototype.toString && !(Symbol.toPrimitive in value);
+            if (value instanceof Promise && isDefault(Object))
+                throw new TypeError(\"can't interpolate a promise, interpolations aren't awaited\");
+            if (typeof value === 'function' && isDefault(Function))
+                throw new TypeError(\"can't interpolate a function, interpolate its result instead\");
+            return value;
+        }};"
+    );
+
     if let Some(require_ref) = require_ref {
         formatdoc!(
             "
+            {interpolation}
             const _global = {{
                 {css_file_store_ref}: globalThis.{css_file_store_ref},
                 {value_cache_ref}: globalThis.{value_cache_ref},
@@ -82,6 +98,7 @@ fn wrap_eval_program(
     } else {
         formatdoc!(
             "
+            {interpolation}
             const _global = {{
                 {css_file_store_ref},
                 {value_cache_ref},

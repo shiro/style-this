@@ -2,7 +2,7 @@
 "use strict";
 let color = "red";
 let exported = new String("exported-w5y7wh");
-exported.css = `background: ${color};`;
+exported.css = `background: ${__styleThis_interpolation(color)};`;
 
 global.__styleThis_value_cache_ggghhhii["/packages/vite/tests/multi-1/b.tsx"] = {...(global.__styleThis_value_cache_ggghhhii["/packages/vite/tests/multi-1/b.tsx"] ?? {}), color};
 
@@ -10,7 +10,7 @@ global.__styleThis_value_cache_ggghhhii["/packages/vite/tests/multi-1/b.tsx"] = 
 "use strict";
 const color = __styleThis_value_cache_ggghhhii["/packages/vite/tests/multi-1/b.tsx"]["color"];
 let a = new String("a-8pm3ch");
-a.css = `background: ${color};`;
+a.css = `background: ${__styleThis_interpolation(color)};`;
 return {
 "a": a.css
 };

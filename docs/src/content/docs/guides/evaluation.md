@@ -48,7 +48,10 @@ Anything that isn't known at build time:
   [styled components](/guides/styled-components/) for per-instance values. Interpolating a parameter
   fails with `tried to access dynamic variable '<name>'`.
 - **Browser globals** such as `window` or `document`.
-- **Asynchronous values.** Interpolations aren't awaited, a promise ends up as `[object Promise]`.
+- **Promises and functions.** Interpolations aren't awaited or called. A promise or a function
+  fails with `can't interpolate a promise` / `can't interpolate a function`, unless it has its own
+  `toString` or `Symbol.toPrimitive` method. Function expressions in styled components are
+  [dynamic styles](/guides/styled-components/#dynamic-styles-with-styleprops) instead.
 - **Imports of other file types** (e.g. `import logo from "./logo.svg"`) can't be evaluated. Use
   `?raw` or keep them out of styles.
 - **Code with side effects** you don't want to run during the build.

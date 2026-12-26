@@ -46,14 +46,14 @@ const sizes = __styleThis_value_cache_ggghhhii["/packages/vite/tests/reexports-2
 let scale = 2;
 let total = (values) => Object.values(values).reduce((a, b) => a + b);
 let box = new String("box-wt6b8t");
-box.css = `color: ${primary};
-  background: ${secondary};
-  border-color: ${own};
-  outline-color: ${palette.accent};
-  caret-color: ${palette.secondary};
-  text-decoration-color: ${tokens.base};
-  width: ${scale * 10}px;
-  padding: ${total(sizes)}px;`;
+box.css = `color: ${__styleThis_interpolation(primary)};
+  background: ${__styleThis_interpolation(secondary)};
+  border-color: ${__styleThis_interpolation(own)};
+  outline-color: ${__styleThis_interpolation(palette.accent)};
+  caret-color: ${__styleThis_interpolation(palette.secondary)};
+  text-decoration-color: ${__styleThis_interpolation(tokens.base)};
+  width: ${__styleThis_interpolation(scale * 10)}px;
+  padding: ${__styleThis_interpolation(total(sizes))}px;`;
 return {
 "box": box.css
 };

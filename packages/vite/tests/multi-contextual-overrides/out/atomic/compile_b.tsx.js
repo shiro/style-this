@@ -2,7 +2,7 @@
 "use strict";
 let color = "blue";
 let inner = new String("inner-wxav4x");
-inner.css = `background: ${color};`;
+inner.css = `background: ${__styleThis_interpolation(color)};`;
 
 global.__styleThis_value_cache_ggghhhii["/packages/vite/tests/multi-contextual-overrides/b.tsx"] = {...(global.__styleThis_value_cache_ggghhhii["/packages/vite/tests/multi-contextual-overrides/b.tsx"] ?? {}), color,inner};
 
@@ -10,7 +10,7 @@ global.__styleThis_value_cache_ggghhhii["/packages/vite/tests/multi-contextual-o
 "use strict";
 let color = global.__styleThis_value_cache_ggghhhii["/packages/vite/tests/multi-contextual-overrides/b.tsx"]["color"];
 let inner = global.__styleThis_value_cache_ggghhhii["/packages/vite/tests/multi-contextual-overrides/b.tsx"]["inner"];
-inner.css = `background: ${color};`;
+inner.css = `background: ${__styleThis_interpolation(color)};`;
 
 global.__styleThis_value_cache_ggghhhii["/packages/vite/tests/multi-contextual-overrides/b.tsx"] = {...(global.__styleThis_value_cache_ggghhhii["/packages/vite/tests/multi-contextual-overrides/b.tsx"] ?? {}), color};return {
 "inner": inner.css
@@ -21,7 +21,7 @@ global.__styleThis_value_cache_ggghhhii["/packages/vite/tests/multi-contextual-o
 "use strict";
 const inner = __styleThis_value_cache_ggghhhii["/packages/vite/tests/multi-contextual-overrides/b.tsx"]["inner"];
 let outer = new String("outer-folqvg");
-outer.css = `.${inner} {
+outer.css = `.${__styleThis_interpolation(inner)} {
     background: "red";
   }`;
 return {

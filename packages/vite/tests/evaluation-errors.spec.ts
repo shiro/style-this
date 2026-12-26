@@ -54,6 +54,25 @@ describe("evaluation errors", () => {
       });
     });
 
+    test(`interpolated promises and functions are reported (${atomic ? "atomic" : "default"})`, async () => {
+      const testDir = `${__dirname}/evaluation-error-in-import`;
+      const resolver = await getResolver();
+      const plugin = await setupPlugin(resolver, { atomic, debug: false });
+
+      await expect(loadCss(plugin, `${testDir}/interpolated-promise.tsx`)).rejects.toMatchObject({
+        message: "can't interpolate a promise, interpolations aren't awaited",
+        loc: { file: `${testDir}/interpolated-promise.tsx`, line: 9, column: 17 },
+      });
+      await expect(loadCss(plugin, `${testDir}/interpolated-function.tsx`)).rejects.toMatchObject({
+        message: "can't interpolate a function, interpolate its result instead",
+        loc: { file: `${testDir}/interpolated-function.tsx`, line: 4, column: 13 },
+      });
+
+      // values with their own string conversion aren't
+      const css = await loadCss(plugin, `${testDir}/custom-to-string.tsx`);
+      expect(typeof css === "object" && css?.code).toContain(".button-");
+    });
+
     test(`module dropped by a failing sibling is reported (${atomic ? "atomic" : "default"})`, async () => {
       const testDir = `${__dirname}/evaluation-error-in-import`;
       const resolver = await getResolver();

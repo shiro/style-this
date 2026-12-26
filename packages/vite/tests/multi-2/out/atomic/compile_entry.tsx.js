@@ -3,7 +3,7 @@
 const originalColor = __styleThis_value_cache_ggghhhii["/packages/vite/tests/multi-2/c.tsx"]["color"];
 let color = "hot" + originalColor;
 let exported = new String("exported-ev01qj");
-exported.css = `background: ${color};`;
+exported.css = `background: ${__styleThis_interpolation(color)};`;
 
 global.__styleThis_value_cache_ggghhhii["/packages/vite/tests/multi-2/b.tsx"] = {...(global.__styleThis_value_cache_ggghhhii["/packages/vite/tests/multi-2/b.tsx"] ?? {}), color};
 
@@ -11,7 +11,7 @@ global.__styleThis_value_cache_ggghhhii["/packages/vite/tests/multi-2/b.tsx"] = 
 "use strict";
 let color = "pink";
 let exported = new String("exported-4lyf89");
-exported.css = `background: ${color};`;
+exported.css = `background: ${__styleThis_interpolation(color)};`;
 
 global.__styleThis_value_cache_ggghhhii["/packages/vite/tests/multi-2/c.tsx"] = {...(global.__styleThis_value_cache_ggghhhii["/packages/vite/tests/multi-2/c.tsx"] ?? {}), color};
 
@@ -19,7 +19,7 @@ global.__styleThis_value_cache_ggghhhii["/packages/vite/tests/multi-2/c.tsx"] = 
 "use strict";
 const color = __styleThis_value_cache_ggghhhii["/packages/vite/tests/multi-2/b.tsx"]["color"];
 let a = new String("a-k1mv0l");
-a.css = `background: ${color};`;
+a.css = `background: ${__styleThis_interpolation(color)};`;
 return {
 "a": a.css
 };

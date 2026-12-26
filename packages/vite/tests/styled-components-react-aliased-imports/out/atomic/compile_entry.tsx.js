@@ -7,7 +7,7 @@ __styleThis_var_FancyButton_2.css = `background: none;`;
 let __styleThis_var_NsLink_4 = new String("NsLink-2zwtuz");
 __styleThis_var_NsLink_4.css = `color: blue;`;
 let __styleThis_var_NsAccent_6 = new String("NsAccent-0xijwt");
-__styleThis_var_NsAccent_6.css = `--accent: "${accent}";`;
+__styleThis_var_NsAccent_6.css = `--accent: "${__styleThis_interpolation(accent)}";`;
 return {
 "__styleThis_var_NsAccent_6": __styleThis_var_NsAccent_6.css,
 "__styleThis_var_NsLink_4": __styleThis_var_NsLink_4.css,

@@ -5,7 +5,7 @@ a.css = `background: red;`;
 let b = new String("b-4tu7c1");
 b.css = `color: blue;`;
 let c = new String("c-9mz4di");
-c.css = `.${a} {
+c.css = `.${__styleThis_interpolation(a)} {
     color: green;
   }`;
 return {

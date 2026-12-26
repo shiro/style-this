@@ -3,7 +3,7 @@
 const accent = __styleThis_value_cache_ggghhhii["/packages/vite/tests/ignored-imports-1/lib.ts"]["color"];
 let getColor = (onClick) => onClick ? (trackEvent(store), open()) : accent;
 let button = new String("button-glmn01");
-button.css = `color: ${getColor()};`;
+button.css = `color: ${__styleThis_interpolation(getColor())};`;
 return {
 "button": button.css
 };

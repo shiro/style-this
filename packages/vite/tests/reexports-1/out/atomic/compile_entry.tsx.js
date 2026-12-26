@@ -10,7 +10,7 @@ function getGap() {
 	return `${size}px`;
 }
 let late = new String("late-j81urw");
-late.css = `color: ${color};`;
+late.css = `color: ${__styleThis_interpolation(color)};`;
 
 global.__styleThis_value_cache_ggghhhii["/packages/vite/tests/reexports-1/b.tsx"] = {...(global.__styleThis_value_cache_ggghhhii["/packages/vite/tests/reexports-1/b.tsx"] ?? {}), "__global__export__": getGap,"border": __styleThis_reexport_border,"fromC": __styleThis_reexport_fromC,"renamed": internal,color,late,secondary};
 
@@ -38,15 +38,15 @@ const fromC = __styleThis_value_cache_ggghhhii["/packages/vite/tests/reexports-1
 const border = __styleThis_value_cache_ggghhhii["/packages/vite/tests/reexports-1/b.tsx"]["border"];
 let pad = (props) => props.gap;
 let box = new String("box-qnol2j");
-box.css = `color: ${color};
-  background: ${renamed};
-  outline-color: ${secondary};
-  border: ${border};
-  border-color: ${fromC};
-  gap: ${getGap()};
-  padding: ${pad({ gap: 2 })}px;
+box.css = `color: ${__styleThis_interpolation(color)};
+  background: ${__styleThis_interpolation(renamed)};
+  outline-color: ${__styleThis_interpolation(secondary)};
+  border: ${__styleThis_interpolation(border)};
+  border-color: ${__styleThis_interpolation(fromC)};
+  gap: ${__styleThis_interpolation(getGap())};
+  padding: ${__styleThis_interpolation(pad({ gap: 2 }))}px;
 
-  .${late} {
+  .${__styleThis_interpolation(late)} {
     margin: 0;
   }`;
 return {

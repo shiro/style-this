@@ -61,9 +61,16 @@ A style uses a value imported from a file that isn't JS/TS or JSON, e.g. an imag
 
 Imports with queries like `?url` can't be evaluated at build time.
 
-### A value shows up as `[object Promise]`
+### `can't interpolate a promise, interpolations aren't awaited`
 
-Interpolations aren't awaited. Compute the value synchronously.
+A style interpolates a promise, e.g. the result of an `async` function. Compute the value
+synchronously.
+
+### `can't interpolate a function, interpolate its result instead`
+
+A style interpolates a function that isn't called, e.g. `${size}` instead of `${size()}`. In
+[styled components](/guides/styled-components/#dynamic-styles-with-styleprops), dynamic styles have
+to be function expressions (`${({ size }) => size}`), not references to a function.
 
 ## Styling
 

@@ -584,6 +584,12 @@ pub fn eval_jsx_ref() -> String {
     format!("{PREFIX}_jsx")
 }
 
+/// Function the interpolations of eval programs are passed through, throws for values that would end
+/// up as garbage in the CSS. Defined by the eval program wrapper.
+pub fn eval_interpolation_ref() -> String {
+    format!("{PREFIX}_interpolation")
+}
+
 pub fn transpile_ts_to_js<'a>(allocator: &'a Allocator, program: &mut Program<'a>) {
     use oxc_semantic::SemanticBuilder;
     use oxc_transformer::{JsxOptions, JsxRuntime, TransformOptions, Transformer};
