@@ -21,6 +21,8 @@ Setup guide: [webpack](/frameworks/webpack/). The plugin:
 - adds the loaders serving the generated CSS and atomic class modules. The CSS is imported as
   `.css` files and goes through your CSS rule.
 - aliases `@style-this/core/atomic`
+- adds the `atomic` option to the `version` of webpack's `filesystem` cache, so it isn't reused in the other
+  mode
 
 | Option | Default | Description |
 | --- | --- | --- |

@@ -1,6 +1,7 @@
 import path from "path";
 import { fileURLToPath } from "url";
 import type { Compiler } from "webpack";
+import { addCacheVersion } from "./cache";
 import { noopAtomicCssFile, regexNoopCss, webpackLoaderConfig, type LoaderOptions } from "./loaders/consts";
 import { addStyleThisRules } from "./loaders/rules";
 import { dropRemovedFiles } from "./loaders/transform";
@@ -17,8 +18,10 @@ export class StyleThisPlugin {
   constructor(private options: StyleThisPluginOptions = {}) {}
 
   apply(compiler: Compiler) {
-    const { module, resolve } = compiler.options;
+    const { module, resolve, cache } = compiler.options;
     const options = this.options;
+
+    addCacheVersion(cache, options.atomic ?? false);
 
     addStyleThisRules(resolve, module.rules, {
       loaderDir: path.resolve(__dirname, "loaders"),
