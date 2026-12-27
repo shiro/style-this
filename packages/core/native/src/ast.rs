@@ -76,7 +76,7 @@ pub fn build_identifier<'alloc>(
 }
 
 /// `{ name: value }.name`, an anonymous function or class gets the name of the property.
-pub fn build_named_function<'alloc>(
+pub fn build_named_expression<'alloc>(
     ast_builder: &AstBuilder<'alloc>,
     name: &str,
     value: Expression<'alloc>,

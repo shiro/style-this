@@ -1121,7 +1121,7 @@ where
             && self.replacement(&id.name).is_some()
         {
             let function = value.take_in(self.ast_builder).into_inner_expression();
-            *value = ast::build_named_function(self.ast_builder, &id.name, function);
+            *value = ast::build_named_expression(self.ast_builder, &id.name, function);
         }
     }
 }
