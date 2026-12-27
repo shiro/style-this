@@ -1,4 +1,5 @@
 // building blocks of the loaders, for integrations like `@style-this/next`
+export { addCacheVersion } from "./cache";
 export {
   createAtomicProgramLoader,
   createCssLoader,

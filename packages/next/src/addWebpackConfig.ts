@@ -4,7 +4,7 @@ import { fileURLToPath } from "url";
 import type * as NextServer from "next/dist/server/config-shared";
 import type * as Webpack from "webpack";
 
-import { addStyleThisRules, dropRemovedFiles, transformRuleConditions } from "@style-this/webpack/core";
+import { addCacheVersion, addStyleThisRules, dropRemovedFiles, transformRuleConditions } from "@style-this/webpack/core";
 import { loaderConfig, noopAtomicCssFile, noopCssFiles, regexNoopCss, type LoaderOptions } from "./loaders/consts";
 import { isCssLoader, isCssModule, isLightningCssClientModule } from "./utils/webpack-utils";
 
@@ -73,11 +73,7 @@ export function addWebpackConfig(
     if (config.module?.rules && config.plugins) {
       modifyCssLoaderConfig(config.module.rules as Webpack.RuleSetRule[]);
 
-      // Next's persistent cache is only invalidated by the next.config file and Next's own options, not by options
-      // that change without editing the file (e.g. set from env vars)
-      if (typeof config.cache === "object" && config.cache.type === "filesystem") {
-        config.cache.version = `${config.cache.version}|style-this-atomic:${atomic}`;
-      }
+      addCacheVersion(config.cache, atomic);
 
       config.resolve ??= {};
       addStyleThisRules(config.resolve, config.module.rules, {
