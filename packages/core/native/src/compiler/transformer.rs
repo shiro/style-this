@@ -38,7 +38,6 @@ pub(crate) enum VirtualImport {
 #[wasm_bindgen]
 impl Transformer {
     #[wasm_bindgen(constructor)]
-    #[allow(clippy::new_without_default)]
     pub fn new(opts: JsValue) -> Result<Self, TransformError> {
         let global = js_sys::global();
 
