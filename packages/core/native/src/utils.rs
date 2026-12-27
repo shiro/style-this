@@ -1115,14 +1115,25 @@ where
         // `{ __proto__: value }` sets the prototype
         if let BindingPattern::BindingIdentifier(id) = pattern
             && id.name != "__proto__"
-            && value
-                .get_inner_expression()
-                .is_anonymous_function_definition()
             && self.replacement(&id.name).is_some()
         {
-            let function = value.take_in(self.ast_builder).into_inner_expression();
-            *value = ast::build_named_expression(self.ast_builder, &id.name, function);
+            name_anonymous_expression(self.ast_builder, &id.name, value);
         }
+    }
+}
+
+/// Names anonymous functions and classes, other expressions are left as they are.
+pub fn name_anonymous_expression<'alloc>(
+    ast_builder: &AstBuilder<'alloc>,
+    name: &str,
+    value: &mut Expression<'alloc>,
+) {
+    if value
+        .get_inner_expression()
+        .is_anonymous_function_definition()
+    {
+        let function = value.take_in(ast_builder).into_inner_expression();
+        *value = ast::build_named_expression(ast_builder, name, function);
     }
 }
 

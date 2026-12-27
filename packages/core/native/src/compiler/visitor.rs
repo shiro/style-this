@@ -532,10 +532,19 @@ impl<'a, 'alloc> VisitorTransformer<'a, 'alloc> {
 
                 if let Some(id) = &function.id
                     && function.body.is_some()
-                    && let Some(alias) = self.get_alias(&id.name).map(str::to_string)
                 {
-                    self.function_names
-                        .insert(alias, (function.span, id.name.to_string()));
+                    if let Some(alias) = self.get_alias(&id.name).map(str::to_string) {
+                        self.function_names
+                            .insert(alias, (function.span, id.name.to_string()));
+                    // a cached one is a variable, it's named already
+                    } else if id.name == DEFAULT_EXPORT
+                        && !self.cached_locals.contains_key(DEFAULT_EXPORT)
+                    {
+                        self.function_names.insert(
+                            DEFAULT_EXPORT.to_string(),
+                            (function.span, "default".to_string()),
+                        );
+                    }
                 }
 
                 replace_in_function_using_spans(
@@ -579,6 +588,27 @@ impl<'a, 'alloc> VisitorTransformer<'a, 'alloc> {
                 });
 
                 match alias {
+                    // anonymous default export
+                    None if pointed_to_name.as_deref() == Some(DEFAULT_EXPORT) => {
+                        class.id = None;
+                        class.r#type = ClassType::ClassExpression;
+                        VirtualProgramInsert::VariableDeclarator(
+                            ast::build_variable_declarator(
+                                self.ast_builder,
+                                span,
+                                DEFAULT_EXPORT,
+                                ast::build_named_expression(
+                                    self.ast_builder,
+                                    "default",
+                                    Expression::ClassExpression(ArenaBox::new_in(
+                                        class,
+                                        self.ast_builder,
+                                    )),
+                                ),
+                            ),
+                            VariableDeclarationKind::Let,
+                        )
+                    }
                     Some(alias) => VirtualProgramInsert::VariableDeclarator(
                         ast::build_variable_declarator(
                             self.ast_builder,
@@ -658,6 +688,14 @@ impl<'a, 'alloc> VisitorTransformer<'a, 'alloc> {
                     &mut declarator,
                     &|name| self.get_alias(name).map(|v| v.to_string()),
                 );
+
+                // e.g. `export default () => {}`
+                if let BindingPattern::BindingIdentifier(id) = &declarator.id
+                    && id.name == DEFAULT_EXPORT
+                    && let Some(init) = &mut declarator.init
+                {
+                    utils::name_anonymous_expression(self.ast_builder, "default", init);
+                }
 
                 let ret = self.insert_into_virtual_program(
                     VirtualProgramInsert::VariableDeclarator(declarator, kind),
