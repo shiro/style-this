@@ -48,8 +48,10 @@ const LONGHAND_PREFIXES = new Map<string, string[]>(
     longhands.split(" ").map(prefixOf),
   ]),
 );
-// `<prefix>-<hash>`, matching the compiler's `generate_atomic_hash`. The uppercase start rules out
-// hand-written classes like `bg-light`.
+// `<prefix>-<hash>`, matching the compiler's `generate_atomic_hash`: an uppercase letter and 4 word
+// characters or dashes. Lowercase hand-written classes like `bg-light` don't match, but ones of the same
+// shape do if they start with an atomic prefix, e.g. `bg-Light` or `c-Title`. They're de-duped like
+// atomic classes, so they can be dropped, or drop the atomic classes before them.
 const ATOMIC_CLASS = /^(.+)-[A-Z][\w-]{4}$/;
 
 const getAtomicPrefix = (className: string): string | undefined => {
