@@ -50,5 +50,8 @@
     "@jridgewell/trace-mapping": "^0.3.31",
     "@types/node": "^24.10.1",
     "webpack": "^5.0.0"
+  },
+  "engines": {
+    "node": "^20.19.0 || >=22.12.0"
   }
 }
