@@ -69,6 +69,8 @@ pub enum TransformError {
         option: &'static str,
         expected: &'static str,
     },
+    #[error("invalid option 'cacheRegistry', `initializeRefs` failed: {message}")]
+    InitializeRefsFailed { message: String, cause: JsValue },
 }
 
 /// Reported through the transform's `onWarning`, it doesn't fail the transform.
@@ -111,6 +113,16 @@ fn located_error(message: &str, filepath: &str, row: usize, column: usize) -> js
 }
 
 impl TransformError {
+    /// `cause` is what `initializeRefs` threw, not necessarily an `Error`.
+    pub fn initialize_refs_failed(cause: JsValue) -> Self {
+        let message = js_sys::Reflect::get(&cause, &JsValue::from_str("message"))
+            .ok()
+            .and_then(|message| message.as_string())
+            .or_else(|| cause.as_string())
+            .unwrap_or_else(|| format!("{cause:?}"));
+        Self::InitializeRefsFailed { message, cause }
+    }
+
     /// Located at the first error of the failed parse of `code`.
     pub fn parse_failed(filepath: String, code: &str, ast: &ParserReturn) -> Self {
         let error = ast.diagnostics.first();
@@ -158,7 +170,8 @@ impl From<&TransformError> for JsValue {
                 .unwrap();
             }
             TransformError::ReadFileError { cause, .. }
-            | TransformError::ResolveVirtualImportFailed { cause, .. } => {
+            | TransformError::ResolveVirtualImportFailed { cause, .. }
+            | TransformError::InitializeRefsFailed { cause, .. } => {
                 js_sys::Reflect::set(&err, &JsValue::from_str("cause"), cause).unwrap();
             }
             TransformError::RawParseFailed {

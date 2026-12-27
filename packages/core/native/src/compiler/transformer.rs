@@ -88,11 +88,13 @@ impl Transformer {
         let value_cache_ref = unique_ref("value_cache");
 
         // makes the registry store its caches in global scope under the ref names
-        let _ = initialize_refs.call2(
-            &js_cache_registry,
-            &JsValue::from_str(&css_file_store_ref),
-            &JsValue::from_str(&atomic_file_store_ref),
-        );
+        initialize_refs
+            .call2(
+                &js_cache_registry,
+                &JsValue::from_str(&css_file_store_ref),
+                &JsValue::from_str(&atomic_file_store_ref),
+            )
+            .map_err(TransformError::initialize_refs_failed)?;
 
         // not part of the registry, only the evaluated programs use it
         let _ = js_sys::Reflect::set(
