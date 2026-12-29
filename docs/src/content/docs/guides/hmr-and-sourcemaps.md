@@ -32,7 +32,8 @@ The Vite plugin invalidates precisely:
 - only importers whose **used exports** changed are invalidated
 - CSS updates are sent as CSS-only updates, component state is preserved
 - in [atomic mode](/guides/atomic-css/) the atomic stylesheet is updated in every environment that
-  served it, including query variants like `?inline` used by SSR frameworks
+  served it, including the `?inline` variant of the resolved module id used by SSR frameworks. Browser
+  modules importing it aren't reloaded, they get the current CSS with the next page load
 - Svelte components are tracked like any other module
 
 ### webpack and Next.js
