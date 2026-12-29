@@ -65,6 +65,22 @@ Anything that isn't known at build time:
   skipped and repeated `var` declarations aren't kept in order, so the CSS may use a different value
   than at runtime. The build warns with `'<name>' is assigned more than once` when a style uses
   one. Assignments in nested functions don't count, they usually run after the styles are evaluated.
+- **New objects per call.** A style inside a function is evaluated once, not with every call. The
+  variables, classes and enums it uses are evaluated once with it, and all calls share them:
+
+  ```ts
+  const createUnit = () => {
+    class Unit {
+      static size = "4px";
+    }
+    return { Unit, box: css`width: ${Unit.size};` };
+  };
+
+  createUnit().Unit === createUnit().Unit; // true while evaluating, false at runtime
+  ```
+
+  This only matters for code styles depend on that changes these objects or compares them.
+  Function declarations are the exception, a style uses its own copy of the ones in a function or namespace.
 
 For runtime values in plain `css`, use a CSS custom property:
 
