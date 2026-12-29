@@ -9,9 +9,9 @@ sidebar:
 ## `@style-this/webpack`
 
 ```ts
-import { StyleThisPlugin } from "@style-this/webpack";
+import { StyleThisPlugin, type StyleThisWebpackOptions } from "@style-this/webpack";
 
-new StyleThisPlugin(options?: StyleThisPluginOptions)
+new StyleThisPlugin(options?: StyleThisWebpackOptions)
 ```
 
 Setup guide: [webpack](/frameworks/webpack/). The plugin:

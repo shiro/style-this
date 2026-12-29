@@ -8,14 +8,14 @@ import { dropRemovedFiles } from "./loaders/transform";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
-export type StyleThisPluginOptions = LoaderOptions;
+export type StyleThisWebpackOptions = LoaderOptions;
 
 /**
  * Transforms the JS/TS modules outside `node_modules`. Their CSS is imported as `.css` files, so it
  * goes through the CSS rules of the config (e.g. `css-loader` with `mini-css-extract-plugin`).
  */
 export class StyleThisPlugin {
-  constructor(private options: StyleThisPluginOptions = {}) {}
+  constructor(private options: StyleThisWebpackOptions = {}) {}
 
   apply(compiler: Compiler) {
     const { module, resolve, cache } = compiler.options;
