@@ -67,7 +67,9 @@ Each function compiles to a CSS custom property that's set through the element's
 }
 ```
 
-`styleProps` is required whenever a type argument is given and is never forwarded to the DOM.
+`styleProps` is required whenever a type argument is given. HTML elements don't receive it. When you
+[extend](#extending-components) a component it's passed on, as the base may have dynamic styles of its own, so a
+component that spreads its props onto an element has to leave it out.
 
 :::caution[Return complete values]
 The function's result replaces the `var(...)`, so return the value with its unit:

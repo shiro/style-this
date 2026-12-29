@@ -48,18 +48,17 @@ regular HMR.
 | | Vite | webpack | Next.js |
 | --- | --- | --- | --- |
 | JS | yes | yes | yes |
-| CSS | yes | no | no |
+| CSS | dev server | no | no |
 
 **JS source maps** for transformed modules are always produced and chained with the source maps
 of the loaders and plugins running before, so they point to your original source.
 
-**CSS source maps** map generated rules back to the tagged template in your source, both in the
-dev server and in builds. Enable them through Vite:
+**CSS source maps** map generated rules back to the tagged template in your source in the dev server. Enable
+them through Vite, which doesn't emit CSS source maps in builds:
 
 ```ts title="vite.config.ts"
 export default defineConfig({
-  css: { devSourcemap: true }, // dev server
-  build: { sourcemap: true },  // production build
+  css: { devSourcemap: true },
 });
 ```
 
