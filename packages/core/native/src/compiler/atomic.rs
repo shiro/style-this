@@ -54,19 +54,60 @@ pub fn declaration_property(declaration: &str) -> &str {
         .unwrap_or("")
 }
 
+/// Longhands sharing their value with physical ones depending on the writing mode. Others can be named
+/// alike, e.g. `grid-row-start` or `animation-range-end`.
+fn is_logical_longhand(longhand: &str) -> bool {
+    matches!(
+        longhand,
+        "margin-inline-start"
+            | "margin-inline-end"
+            | "margin-block-start"
+            | "margin-block-end"
+            | "padding-inline-start"
+            | "padding-inline-end"
+            | "padding-block-start"
+            | "padding-block-end"
+            | "inset-inline-start"
+            | "inset-inline-end"
+            | "inset-block-start"
+            | "inset-block-end"
+            | "border-inline-start-width"
+            | "border-inline-end-width"
+            | "border-block-start-width"
+            | "border-block-end-width"
+            | "border-inline-start-style"
+            | "border-inline-end-style"
+            | "border-block-start-style"
+            | "border-block-end-style"
+            | "border-inline-start-color"
+            | "border-inline-end-color"
+            | "border-block-start-color"
+            | "border-block-end-color"
+            | "border-start-start-radius"
+            | "border-start-end-radius"
+            | "border-end-start-radius"
+            | "border-end-end-radius"
+            | "overflow-inline"
+            | "overflow-block"
+            | "inline-size"
+            | "block-size"
+            | "min-inline-size"
+            | "min-block-size"
+            | "max-inline-size"
+            | "max-block-size"
+    )
+}
+
 /// Group of physical and logical longhands sharing a value depending on the writing mode, e.g.
 /// `margin-*` for `margin-top` and `margin-inline-start`, `*-size` for `width` and `inline-size`,
 /// and whether the longhand is logical.
 fn writing_mode_group(longhand: &str) -> (String, bool) {
-    let mut logical = false;
+    let logical = is_logical_longhand(longhand);
     let mut group = Vec::new();
     // `top` is the physical `inset-block-start`
     for segment in longhand.trim_start_matches("inset-").split('-') {
         let (segment, suffix) = match segment {
-            "inline" | "block" | "start" | "end" => {
-                logical = true;
-                ("*", None)
-            }
+            "inline" | "block" | "start" | "end" if logical => ("*", None),
             "top" | "right" | "bottom" | "left" | "x" | "y" => ("*", None),
             "width" | "height" => ("*", Some("size")),
             segment => (segment, None),
@@ -726,6 +767,14 @@ mod tests {
                 .iter()
                 .any(|(_, logical)| logical.contains(&longhand))
         };
+
+        for property in ATOMIC_PREFIXES.keys() {
+            assert_eq!(
+                is_logical_longhand(property),
+                is_logical(property),
+                "'{property}'"
+            );
+        }
 
         // unatomized (unlayered) counterparts would always win
         for (physical, logical) in &groups {
