@@ -23,7 +23,7 @@ export const css = ((_strings: TemplateStringsArray, ..._expressions: unknown[])
 
 export const style = (
   s: TemplateStringsArray,
-  ...expr: Array<string | number | CSSProperties>
+  ...expr: Array<string | number | false | null | undefined | CSSProperties>
 ): string => {
   let res = "";
   for (let i = 0; i < Math.max(s.length, expr.length); ++i) {

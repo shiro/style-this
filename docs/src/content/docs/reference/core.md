@@ -34,7 +34,7 @@ Tagged template defining a style. Compiles to its class name. See [Writing style
 ```ts
 const style: (
   strings: TemplateStringsArray,
-  ...expr: Array<string | number | CSSProperties>
+  ...expr: Array<string | number | false | null | undefined | CSSProperties>
 ) => string;
 ```
 

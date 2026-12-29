@@ -59,12 +59,14 @@ fn wrap_eval_program(
                     }};"
     );
 
+    // conditions (`${cond && '...'}`) render nothing instead of `false`,
     // values with their own string conversion are fine, e.g. styled components. Outside of the async
     // function, the program can redeclare the globals it uses
     let interpolation_ref = utils::eval_interpolation_ref();
     let interpolation = formatdoc!(
         "
         const {interpolation_ref} = (value) => {{
+            if (value === undefined || value === null || value === false) return '';
             const isDefault = (type) => value.toString === type.prototype.toString && !(Symbol.toPrimitive in value);
             if (value instanceof Promise && isDefault(Object))
                 throw new TypeError(\"can't interpolate a promise, interpolations aren't awaited\");

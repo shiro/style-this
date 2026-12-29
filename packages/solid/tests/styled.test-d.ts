@@ -107,3 +107,16 @@ test("base style props of only some union members are kept", () => {
     }}px;
   `;
 });
+
+test("conditions can be interpolated", () => {
+  const isLarge = false as boolean;
+  const _Box = styled.div<{ color: string }>`
+    ${isLarge && "padding: 16px;"}
+    ${isLarge ? "margin: 16px;" : null}
+    color: ${({ color }) => color};
+  `;
+  expectTypeOf<ComponentProps<typeof _Box>["styleProps"]>().toEqualTypeOf<{ color: string }>();
+
+  // @ts-expect-error renders `true`
+  styled.div`${true}`;
+});

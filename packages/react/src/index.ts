@@ -7,6 +7,10 @@ type CssExtension = {
 type TemplateExpression<StyleProps> =
   | string
   | number
+  // render nothing, e.g. `${isLarge && "padding: 16px;"}`
+  | false
+  | null
+  | undefined
   | ((styleProps: StyleProps) => string | number);
 
 type PropsOf<BaseComponent> = BaseComponent extends ComponentType<infer P>

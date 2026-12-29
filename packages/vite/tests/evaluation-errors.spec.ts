@@ -68,6 +68,10 @@ describe("evaluation errors", () => {
         loc: { file: `${testDir}/interpolated-function.tsx`, line: 4, column: 13 },
       });
 
+      const conditional = await loadCss(plugin, `${testDir}/interpolated-conditions.tsx`);
+      expect(typeof conditional === "object" && conditional?.code).not.toMatch(/false|null|undefined/);
+      expect(typeof conditional === "object" && conditional?.code).toContain("--zero: 0;");
+
       // values with their own string conversion aren't
       const css = await loadCss(plugin, `${testDir}/custom-to-string.tsx`);
       expect(typeof css === "object" && css?.code).toContain(".button-");

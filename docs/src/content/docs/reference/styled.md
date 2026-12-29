@@ -59,10 +59,14 @@ When extending, the base component's `styleProps` are part of the resulting `sty
 type TemplateExpression<StyleProps> =
   | string
   | number
+  | false
+  | null
+  | undefined
   | ((arg: StyleProps & { props: ComponentProps }) => string | number);
 ```
 
 - `string` / `number`: evaluated at build time, like in `css`.
+- `false` / `null` / `undefined`: render nothing.
 - function: evaluated at render time, compiled to a CSS custom property that replaces the whole
   `var(...)`, return complete values including units.
   - receives every `styleProps` field

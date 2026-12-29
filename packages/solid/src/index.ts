@@ -8,6 +8,10 @@ type CssExtension = {
 type TemplateExpression<StyleProps> =
   | string
   | number
+  // render nothing, e.g. `${isLarge && "padding: 16px;"}`
+  | false
+  | null
+  | undefined
   | ((styleProps: StyleProps) => string | number);
 
 // keeps the members of union (e.g. discriminated) props apart

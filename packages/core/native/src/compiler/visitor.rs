@@ -1156,7 +1156,13 @@ impl<'a, 'alloc> VisitorTransformer<'a, 'alloc> {
             replace_in_expression_using_identifiers(self.ast_builder, expression, &|name| {
                 self.get_alias(name).map(|v| v.to_string())
             });
-            if expression.is_literal() || matches!(expression, Expression::TemplateLiteral(_)) {
+            let is_text = match expression {
+                // render nothing
+                Expression::BooleanLiteral(_) | Expression::NullLiteral(_) => false,
+                Expression::TemplateLiteral(_) => true,
+                _ => expression.is_literal(),
+            };
+            if is_text {
                 continue;
             }
             // located at the interpolation, so its error is too

@@ -35,6 +35,9 @@ const box = css`
   also available as named exports.
 - **`?raw` imports** evaluate to the file's contents. Other queries (e.g. `?url`) aren't supported.
 - **Other styles and styled components** resolve to their class name.
+- **`false`, `null` and `undefined`** render nothing, so parts of a style can be conditional:
+  `${isLarge && "padding: 16px;"}`. Use `String(value)` to print the word,
+  e.g. in `[aria-expanded="${String(open)}"]`.
 - **Functions and classes** can be called, wherever they're declared in the module. Like in plain
   JS, a value only has to be initialized by the time it's used.
 
