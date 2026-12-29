@@ -224,7 +224,9 @@ fn strip_comments(css: &str) -> String {
         match token.kind {
             Kind::Comment
                 if !output.ends_with(|ch: char| ch.is_ascii_whitespace())
-                    && starts_with_subclass_selector(&css[start + token.text.len()..]) => {}
+                    && starts_with_subclass_selector_after_comments(
+                        &css[start + token.text.len()..],
+                    ) => {}
             Kind::Comment => output.extend(
                 token
                     .text
@@ -235,6 +237,14 @@ fn strip_comments(css: &str) -> String {
         }
     }
     output
+}
+
+/// Like `starts_with_subclass_selector`, but skips the comments directly after `css` first, so
+/// `/* 1 *//* 2 */.b` counts.
+fn starts_with_subclass_selector_after_comments(css: &str) -> bool {
+    tokens(css)
+        .find(|(_, token)| token.kind != Kind::Comment)
+        .is_some_and(|(start, _)| starts_with_subclass_selector(&css[start..]))
 }
 
 /// Whether `css` starts with a class, id, attribute or pseudo selector. In values none of these can
@@ -1007,11 +1017,11 @@ mod tests {
     #[test]
     fn comments_in_selectors() {
         let result = parse_css(
-            ".a/* 1 */.b { x: y }\n&:hover/* 2 */::before, &/* 3 */[a] /* 4 */.c { x: y }\ncolor/* 5 */: red;\nline-height: 1/* 6 */.5",
+            ".a/* 1 */.b { x: y }\n&:hover/* 2 */::before, &/* 3 */[a] /* 4 */.c { x: y }\ncolor/* 5 */: red;\nline-height: 1/* 6 */.5;\n.a/* 1 *//* 2 */.b { x: y }\n.a/* 1 */ /* 2 */.b { x: y }\nline-height: 1/* a *//* b */.5",
         );
         assert_eq!(
             result.non_atomizable.unwrap(),
-            ".a.b { x: y }\n&:hover::before, &[a]        .c { x: y }"
+            ".a.b { x: y }\n&:hover::before, &[a]        .c { x: y }\n.a.b { x: y }\n.a               .b { x: y }"
         );
         assert_eq!(result.atomizable, ["color: red", "line-height: 1 .5"]);
     }
