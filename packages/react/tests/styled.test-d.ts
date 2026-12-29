@@ -39,6 +39,34 @@ test("without style props, reading an unknown key is an error", () => {
   expectTypeOf<{}>().toExtend<ComponentProps<typeof Button>>();
 });
 
+test("styled components can be used in selectors, other components can't", () => {
+  const Static = styled.button`
+    color: red;
+  `;
+  const Dynamic = styled(Static)<{ size: number }>`
+    width: ${({ size }) => `${size}px`};
+  `;
+
+  styled.div<{ gap: number }>`
+    ${Static.css}
+    gap: ${({ gap }) => `${gap}px`};
+    .${Static}:hover &,
+    .${Dynamic} {
+      color: blue;
+    }
+  `;
+
+  const Plain = () => null;
+  styled.div`
+    ${
+      // @ts-expect-error it isn't replaced with a class name
+      Plain
+    } {
+      color: blue;
+    }
+  `;
+});
+
 test("`props` keeps the members of union props apart", () => {
   const Base = (
     _props: { className?: string } & (

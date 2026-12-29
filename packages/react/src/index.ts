@@ -4,9 +4,18 @@ type CssExtension = {
   readonly css: string;
 };
 
+/**
+ * Styled components interpolate to their class name, e.g. `.${Button}:hover &`. Only in the types, to tell them from
+ * other components (not a `unique symbol`, declaration files of users couldn't name it).
+ */
+type StyledReference = {
+  readonly "~styled": true;
+};
+
 type TemplateExpression<StyleProps> =
   | string
   | number
+  | StyledReference
   // render nothing, e.g. `${isLarge && "padding: 16px;"}`
   | false
   | null
@@ -47,7 +56,7 @@ type StyledTemplateFn<
         }
     >
   >
-) => ComponentType<
+) => StyledReference & ComponentType<
   PropsOf<BaseComponent> &
     // eslint-disable-next-line @typescript-eslint/no-empty-object-type -- `Record<string, never>` would turn all props into `never`
     (StyleProps extends Record<string, never> ? {} : { styleProps: StyleProps })
