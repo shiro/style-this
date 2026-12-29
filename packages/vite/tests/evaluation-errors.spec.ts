@@ -54,6 +54,23 @@ describe("evaluation errors", () => {
       });
     });
 
+    test(`JSX that runs is reported (${atomic ? "atomic" : "default"})`, async () => {
+      const filepath = `${__dirname}/evaluation-error-in-import/jsx.tsx`;
+      const load = async (code: string) => {
+        const plugin = await setupPlugin(await getResolver(), { atomic, debug: false });
+        await plugin.transform(`import { css } from "@style-this/core";\n${code}`, filepath);
+        return plugin.load(plugin.resolveId(`virtual:style-this:${filepath}.css`, filepath)!);
+      };
+
+      await expect(load("const icon = { size: 4, el: <b /> };\nexport const x = css`width: ${icon.size}px;`;")).rejects.toMatchObject({
+        message: expect.stringContaining("JSX can't run while evaluating styles"),
+        loc: { file: filepath, line: 2 },
+      });
+      // it's only a function here
+      const css = await load("const icon = { size: 4, el: () => <b /> };\nexport const x = css`width: ${icon.size}px;`;");
+      expect(typeof css === "object" && css?.code).toContain(atomic ? ".x-" : "width: 4px;");
+    });
+
     test(`interpolated promises and functions are reported (${atomic ? "atomic" : "default"})`, async () => {
       const testDir = `${__dirname}/evaluation-error-in-import`;
       const resolver = await getResolver();

@@ -49,14 +49,14 @@ fn wrap_eval_program(
     value_cache_ref: &str,
     require_ref: Option<&str>,
 ) -> String {
-    // React is only loaded once JSX runs, see `utils::transpile_ts_to_js`
+    // JSX in code styles reference is fine as long as it doesn't run, see `utils::transpile_ts_to_js`
     let jsx_ref = utils::eval_jsx_ref();
     let jsx = formatdoc!(
         "
-        const {jsx_ref} = {{
-                        get createElement() {{ return require('react').createElement; }},
-                        get Fragment() {{ return require('react').Fragment; }},
-                    }};"
+        const {jsx_ref} = (() => {{
+                        const fail = () => {{ throw new Error(\"JSX can't run while evaluating styles, move the value the style needs out of it\"); }};
+                        return {{ get createElement() {{ return fail(); }}, get Fragment() {{ return fail(); }} }};
+                    }})();"
     );
 
     // conditions (`${cond && '...'}`) render nothing instead of `false`,

@@ -55,6 +55,9 @@ Anything that isn't known at build time:
   fails with `can't interpolate a promise` / `can't interpolate a function`, unless it has its own
   `toString` or `Symbol.toPrimitive` method. Function expressions in styled components are
   [dynamic styles](/guides/styled-components/#dynamic-styles-with-styleprops) instead.
+- **JSX.** Code that styles depend on can contain JSX, but it must not run: `{ size: 4, icon: () => <Icon /> }`
+  works, `{ size: 4, icon: <Icon /> }` fails with `JSX can't run while evaluating styles`. Keep the
+  values styles need apart from the elements.
 - **Imports of other file types** (e.g. `import logo from "./logo.svg"`) can't be evaluated. Use
   `?raw` or keep them out of styles.
 - **Code with side effects** you don't want to run during the build.
