@@ -4,8 +4,6 @@ import type { NextConfig } from "next";
 import type { StyleThisNextOptions } from "./types";
 import { defaultPageExtensions } from "./loaders/consts";
 
-/** @deprecated Use `NextConfig` from `next`. */
-export type LinariaConfig = NextConfig;
 export type { StyleThisNextOptions };
 
 export function withStyleThis(config: NextConfig, { atomic = false }: StyleThisNextOptions = {}) {
