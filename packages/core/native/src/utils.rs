@@ -602,6 +602,36 @@ pub fn eval_tag_value_ref() -> String {
     format!("{PREFIX}_tag_value")
 }
 
+/// Stands in for `import.meta`, which is a syntax error in the evaluated scripts. Defined by the eval
+/// program wrapper.
+pub fn eval_import_meta_ref() -> String {
+    format!("{PREFIX}_import_meta")
+}
+
+/// Replaces `import.meta` with `eval_import_meta_ref`, returns whether there was any.
+pub fn replace_import_meta<'a>(ast_builder: &AstBuilder<'a>, program: &mut Program<'a>) -> bool {
+    struct Replacer<'b, 'a> {
+        ast_builder: &'b AstBuilder<'a>,
+        replaced: bool,
+    }
+    impl<'a> VisitMut<'a> for Replacer<'_, 'a> {
+        fn visit_expression(&mut self, it: &mut Expression<'a>) {
+            if let Expression::ImportMeta(meta) = it {
+                *it = ast::build_identifier(self.ast_builder, meta.span, &eval_import_meta_ref());
+                self.replaced = true;
+                return;
+            }
+            oxc_ast_visit::walk_mut::walk_expression(self, it);
+        }
+    }
+    let mut replacer = Replacer {
+        ast_builder,
+        replaced: false,
+    };
+    replacer.visit_program(program);
+    replacer.replaced
+}
+
 /// Name for the classes of the styles in `property`: its key after `outer`, the name of the nearest
 /// property or variable around it. Computed keys and keys that aren't valid in class names keep `outer`.
 pub fn object_property_style_name(

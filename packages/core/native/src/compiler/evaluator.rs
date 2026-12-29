@@ -48,7 +48,9 @@ fn wrap_eval_program(
     css_file_store_ref: &str,
     value_cache_ref: &str,
     require_ref: Option<&str>,
+    import_meta: Option<&str>,
 ) -> String {
+    let import_meta = import_meta.unwrap_or_default();
     // JSX in code styles reference is fine as long as it doesn't run, see `utils::transpile_ts_to_js`
     let jsx_ref = utils::eval_jsx_ref();
     let jsx = formatdoc!(
@@ -98,6 +100,7 @@ fn wrap_eval_program(
             {interpolation}
             {default_export}
             {tag_value}
+            {import_meta}
             const _global = {{
                 {css_file_store_ref}: globalThis.{css_file_store_ref},
                 {value_cache_ref}: globalThis.{value_cache_ref},
@@ -121,6 +124,7 @@ fn wrap_eval_program(
             {interpolation}
             {default_export}
             {tag_value}
+            {import_meta}
             const _global = {{
                 {css_file_store_ref},
                 {value_cache_ref},
@@ -135,6 +139,24 @@ fn wrap_eval_program(
             "
         )
     }
+}
+
+/// Declaration of the `import.meta` of an evaluated file, see `utils::replace_import_meta`. `callback_ref`
+/// is the `importMeta` option.
+fn import_meta(filepath: &str, callback_ref: Option<&str>) -> String {
+    let import_meta_ref = utils::eval_import_meta_ref();
+    let filepath = JsString(filepath);
+    let custom = callback_ref.map_or_else(String::new, |callback| {
+        format!("\n    ...globalThis.{callback}({filepath}),")
+    });
+    formatdoc!(
+        "
+        const {import_meta_ref} = {{
+            get url() {{ return process.getBuiltinModule('node:url').pathToFileURL({filepath}).href; }},
+            get dirname() {{ return process.getBuiltinModule('node:path').dirname({filepath}); }},
+            filename: {filepath},{custom}
+        }};"
+    )
 }
 
 fn codegen_transform_result(program: &Program, program_filepath: &str) -> JsValue {
@@ -989,6 +1011,9 @@ pub async fn evaluate_program<'alloc>(
     }
     let value_cache = value_cache_guard.lock().await;
 
+    let import_meta = utils::replace_import_meta(ast_builder, &mut eval_program)
+        .then(|| import_meta(&program_filepath, transformer.import_meta_ref.as_deref()));
+
     transpile_ts_to_js(allocator, &mut eval_program);
 
     let mut eval_program_js = Codegen::new()
@@ -1136,6 +1161,7 @@ pub async fn evaluate_program<'alloc>(
             css_file_store_ref,
             value_cache_ref,
             transformer.require_ref.as_deref(),
+            import_meta.as_deref(),
         );
 
         let evaluated = match evaluate(
@@ -1279,6 +1305,7 @@ pub async fn evaluate_program<'alloc>(
         css_file_store_ref,
         value_cache_ref,
         transformer.require_ref.as_deref(),
+        import_meta.as_deref(),
     );
 
     let evaluated = match evaluate(

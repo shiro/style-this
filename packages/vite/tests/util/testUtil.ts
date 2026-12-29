@@ -397,7 +397,7 @@ export const setupPlugin = async (
   const logger = { warn: vi.fn() };
   try {
     await config({});
-    hookHandler(plugin.configResolved)?.call(ctx, { logger } as never);
+    hookHandler(plugin.configResolved)?.call(ctx, { logger, env: { DEV: true } } as never);
   } finally {
     cwdSpy.mockRestore();
   }

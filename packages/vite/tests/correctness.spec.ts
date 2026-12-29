@@ -1,7 +1,10 @@
 import { describe, expect, test } from "vitest";
-import { mkdtemp, rm, writeFile } from "fs/promises";
+import { mkdtemp, realpath, rm, writeFile } from "fs/promises";
 import { tmpdir } from "os";
 import { join } from "path";
+import { pathToFileURL } from "url";
+import { build, type Rollup } from "vite";
+import vitePlugin from "../src/index";
 import {
   ATOMIC_ENTRYPOINT_ID,
   createEnvironment,
@@ -18,6 +21,91 @@ describe("correctness", () => {
     const resolver = await getResolver();
 
     await evaluateProgramBothModes(testDir, "entry.tsx", resolver);
+  });
+
+  test("`import.meta` works in evaluated code", async () => {
+    const plugin = await setupPlugin(await getResolver());
+    const filepath = `${__dirname}/import-meta.tsx`;
+    await plugin.transform(
+      `import { css } from "@style-this/core";
+const color = import.meta.env.DEV ? "red" : "blue";
+export const a = css\`color: \${color}; content: "\${import.meta.url} \${import.meta.filename}"\`;`,
+      filepath,
+    );
+    const css = await loadCode(plugin, plugin.resolveId(`virtual:style-this:${filepath}.css`, filepath)!);
+    expect(css).toContain("color: red");
+    expect(css).toContain(`"${pathToFileURL(filepath)} ${filepath}"`);
+  });
+
+  test("`import.meta` of a dependency is its own", async () => {
+    const dir = await mkdtemp(join(tmpdir(), "style-this-import-meta-"));
+    try {
+      const dependency = join(dir, "dep.ts");
+      await writeFile(dependency, "export const file = import.meta.filename;\n");
+      const filepath = join(dir, "entry.tsx");
+      const plugin = await setupPlugin(await getResolver());
+      await plugin.transform(
+        `import { css } from "@style-this/core";\nimport { file } from "./dep";\nexport const a = css\`content: "\${file}";\`;`,
+        filepath,
+      );
+      const css = await loadCode(plugin, plugin.resolveId(`virtual:style-this:${filepath}.css`, filepath)!);
+      expect(css).toContain(`"${dependency}"`);
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+
+  test("reading `import.meta.env` in uncalled code builds", async () => {
+    const plugin = await setupPlugin(await getResolver());
+    const filepath = `${__dirname}/import-meta-uncalled.tsx`;
+    await plugin.transform(
+      `import { css } from "@style-this/core";
+export const mode = () => import.meta.env.MODE;
+export const a = css\`color: red;\`;`,
+      filepath,
+    );
+    const css = await loadCode(plugin, plugin.resolveId(`virtual:style-this:${filepath}.css`, filepath)!);
+    expect(css).toContain("color: red");
+  });
+
+  test("a reused plugin instance evaluates styles again when `env` changes", async () => {
+    const root = await realpath(await mkdtemp(join(tmpdir(), "style-this-env-change-")));
+    const write = (file: string, code: string) => writeFile(join(root, file), code);
+    const plugin = vitePlugin();
+    const buildCss = async (mode: string) => {
+      const { output } = (await build({
+        root,
+        mode,
+        configFile: false,
+        logLevel: "silent",
+        plugins: [plugin],
+        build: {
+          write: false,
+          minify: false,
+          rollupOptions: { input: join(root, "entry.ts"), external: ["@style-this/core"], preserveEntrySignatures: "strict" },
+        },
+      })) as Rollup.RollupOutput;
+      return output.map((file) => (file.type === "asset" ? file.source : "")).join("");
+    };
+    try {
+      await write("theme.ts", "export const mode = import.meta.env.MODE;\n");
+      await write(
+        "imported.ts",
+        `import { css } from "@style-this/core";\nimport { mode } from "./theme";\nexport const a = css\`--imported: \${mode};\`;`,
+      );
+      await write(
+        "entry.ts",
+        `import { css } from "@style-this/core";\nexport * from "./imported";\nexport const b = css\`--direct: \${import.meta.env.MODE};\`;`,
+      );
+
+      for (const mode of ["first", "second"]) {
+        const css = await buildCss(mode);
+        expect(css).toContain(`--direct: ${mode}`);
+        expect(css).toContain(`--imported: ${mode}`);
+      }
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
   });
 
   // they used to be undeclared in the evaluated program

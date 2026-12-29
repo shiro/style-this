@@ -25,9 +25,9 @@ const setup = (opts: Partial<Options> = {}) => {
     ...opts,
   });
 
-  const evaluate = async (loadFile: unknown) => {
+  const evaluate = async (loadFile: unknown, source = code) => {
     const css = new Promise((resolve) => cssStore.set("/app/entry.tsx.css", { resolve }));
-    await transformer.transform(code, "/app/entry.tsx", false, loadFile as never);
+    await transformer.transform(source, "/app/entry.tsx", false, loadFile as never);
     return css;
   };
   return evaluate;
@@ -64,6 +64,25 @@ describe("host input errors", () => {
 
     expect(await evaluate(loadFile)).toContain("color: red");
     expect(calls).toBeGreaterThan(0);
+  });
+
+  const importMetaCode = `import { css } from "@style-this/core";
+export const style = css\`content: "\${import.meta.custom} \${import.meta.filename} \${import.meta === import.meta}";\`;\n`;
+
+  test("the properties of `importMeta` are merged into `import.meta`", async () => {
+    const evaluate = setup({ importMeta: (filepath) => ({ custom: `custom:${filepath}` }) });
+
+    expect(await evaluate(loadFile, importMetaCode)).toContain('"custom:/app/entry.tsx /app/entry.tsx true"');
+  });
+
+  test("a throwing importMeta is reported", async () => {
+    const evaluate = setup({
+      importMeta: () => {
+        throw new Error("import meta");
+      },
+    });
+
+    expect(await evaluate(loadFile, importMetaCode)).toMatchObject({ cause: { message: "import meta" } });
   });
 
   // used to panic, which aborted wasm

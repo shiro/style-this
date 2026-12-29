@@ -38,6 +38,9 @@ const box = css`
 - **`false`, `null` and `undefined`** render nothing, so parts of a style can be conditional:
   `${isLarge && "padding: 16px;"}`. Use `String(value)` to print the word,
   e.g. in `[aria-expanded="${String(open)}"]`.
+- **`import.meta`** has `url`, `filename` and `dirname` everywhere, and `env` with Vite only, without `SSR` because
+  styles are evaluated once for all environments. Values set with Vite's `define` aren't included. The url is a `file://` one that a browser can't load, so don't use
+  it in `url(...)`.
 - **Functions and classes** can be called, wherever they're declared in the module. Like in plain
   JS, a value only has to be initialized by the time it's used.
 

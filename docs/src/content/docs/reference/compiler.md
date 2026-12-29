@@ -45,6 +45,7 @@ const result = await transformer.transform(code, filepath, false);
 | `atomic` | `boolean` | Atomic output. Not supported with the `cssExtension` of a preprocessor (`scss`, `less`, ...), the compiler atomizes and corrupts its syntax, plugins turn it off. |
 | `useRequire` | `boolean` | Use `require` in evaluation programs. |
 | `createRequire` | `(filename) => NodeRequire` | Custom `require` factory. |
+| `importMeta` | `(filepath) => object` | Properties of the `import.meta` of an evaluated file, in addition to `url`, `filename` and `dirname`. |
 | `resolveVirtualImport` | `(kind, filepath) => string` | Import specifier of the virtual modules inserted into `filepath`, see [below](#virtual-imports). |
 | `debug` | `boolean` | Verbose logging. |
 | `onDebugVirtualModule` | `(name, code) => void` | Receives every generated evaluation program. |

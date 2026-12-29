@@ -58,6 +58,8 @@ export const Transformer = _Transformer as unknown as new (opts: {
 
   loadFile: (filepath: string, importer: string) => Promise<[string, string]>;
   createRequire?: (filename: string) => NodeRequire;
+  /** Properties of the `import.meta` of an evaluated file, in addition to `url`, `filename` and `dirname`. */
+  importMeta?: (filepath: string) => object;
 
   cacheRegistry: JsCacheRegistry;
 

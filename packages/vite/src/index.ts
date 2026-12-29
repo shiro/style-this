@@ -134,6 +134,10 @@ const vitePlugin = (options: StyleThisViteOptions = {}): Plugin & ExtraFields =>
   let styleThis: Transformer;
   let cwd = process.cwd();
   const mocks = new Map<string, string>();
+  /** Vite's `import.meta.env` for evaluated code, only known once the config is resolved. */
+  let env: Record<string, unknown>;
+  /** Files evaluated with `import.meta`, their styles can depend on `env`. */
+  const envFiles = new Set<string>();
 
   const toVirtualId = (filepath: string) => resolvedVirtualModulePrefix + toVirtualPath(cwd, filepath);
   const fromVirtualId = (id: string) => fromVirtualPath(cwd, id.slice(resolvedVirtualModulePrefix.length));
@@ -193,6 +197,14 @@ const vitePlugin = (options: StyleThisViteOptions = {}): Plugin & ExtraFields =>
   const HMR_UPDATE_TTL = 60_000;
   const hmrUpdates = new Map<string, { timestamp: number; files: Promise<string[] | undefined> }>();
 
+  /** Drops the cached styles of `files`, they're evaluated again when transformed next. */
+  const dropStyles = (files: string[]) => {
+    for (const filepath of files) {
+      cacheRegistry.invalidateModule(filepath, cssExtension);
+      cssSourceMapMetadata.delete(`${filepath}.${cssExtension}`);
+    }
+  };
+
   /** Invalidates the changed file and the importers affected by the change, returns them. */
   const invalidateForHotUpdate = async (file: string, type: string, read: () => string | Promise<string>) => {
     if (!watchedFiles.has(file) && !styleThis.has_importers(file)) return;
@@ -204,10 +216,7 @@ const vitePlugin = (options: StyleThisViteOptions = {}): Plugin & ExtraFields =>
     const importers = styleThis.invalidate_file(file, code) as string[];
 
     const files = [file, ...importers];
-    for (const filepath of files) {
-      cacheRegistry.invalidateModule(filepath, cssExtension);
-      cssSourceMapMetadata.delete(`${filepath}.${cssExtension}`);
-    }
+    dropStyles(files);
     return files;
   };
 
@@ -239,6 +248,12 @@ const vitePlugin = (options: StyleThisViteOptions = {}): Plugin & ExtraFields =>
 
     // not `config`, vite 6 calls it without a plugin context
     configResolved(resolvedConfig) {
+      // a reused instance (`server.restart()` on `.env` changes, another `build()`) keeps the evaluated styles
+      if (env && JSON.stringify(env) !== JSON.stringify(resolvedConfig.env)) {
+        for (const file of envFiles) dropStyles([file, ...(styleThis.invalidate_file(file) as string[])]);
+        envFiles.clear();
+      }
+      env = resolvedConfig.env;
       if (!atomicUnsupported || atomicUnsupportedWarned) return;
       atomicUnsupportedWarned = true;
       resolvedConfig.logger.warn(
@@ -317,6 +332,11 @@ const vitePlugin = (options: StyleThisViteOptions = {}): Plugin & ExtraFields =>
         cacheRegistry,
         cssExtension,
         useRequire,
+        importMeta: (filepath) => {
+          envFiles.add(filepath);
+          // a copy, evaluated code mustn't change vite's config
+          return { env: { ...env } };
+        },
         debug,
         atomic,
         onDebugVirtualModule,

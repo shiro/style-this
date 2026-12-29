@@ -17,6 +17,8 @@ pub struct Transformer {
     pub(crate) value_cache_ref: String,
     pub(crate) cache_registry: CacheRegistry,
     pub(crate) require_ref: Option<String>,
+    /// global the `importMeta` option is stored in
+    pub(crate) import_meta_ref: Option<String>,
     pub(crate) css_extension: String,
 
     pub(crate) use_require: bool,
@@ -119,6 +121,17 @@ impl Transformer {
             require_ref
         });
 
+        let import_meta_ref = get_fn("importMeta").map(|import_meta_fn| {
+            // not `unique_ref`, random numbers drawn here would change what `Math.random` mocks give styles
+            let import_meta_ref = format!("{value_cache_ref}_import_meta");
+            let _ = js_sys::Reflect::set(
+                &global,
+                &JsValue::from_str(&import_meta_ref),
+                &import_meta_fn,
+            );
+            import_meta_ref
+        });
+
         let on_debug_virtual_module = get_fn("onDebugVirtualModule");
         let resolve_virtual_import = get_fn("resolveVirtualImport");
 
@@ -132,6 +145,7 @@ impl Transformer {
             value_cache_ref,
             cache_registry: CacheRegistry::default(),
             require_ref,
+            import_meta_ref,
             css_extension,
 
             use_require,
