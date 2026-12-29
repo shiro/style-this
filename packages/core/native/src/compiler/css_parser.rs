@@ -44,11 +44,17 @@ pub fn parse_css(css: &str) -> ParseCssResult {
     }
 
     let non_atomizable = (!non_atomizable.is_empty()).then(|| {
-        let mut output = non_atomizable
-            .into_iter()
-            .map(strip_leading_lines)
-            .collect::<Vec<_>>()
-            .join("\n");
+        let mut output = String::new();
+        for text in non_atomizable {
+            if !output.is_empty() {
+                // a declaration ended by a stray `}` has no `;`
+                if !output.ends_with([';', '}']) || ends_with_escape(&output[..output.len() - 1]) {
+                    output.push(';');
+                }
+                output.push('\n');
+            }
+            output.push_str(strip_leading_lines(text));
+        }
         close_at_eof(&mut output);
         if css.ends_with('\n') {
             output.push('\n');
@@ -464,11 +470,12 @@ fn eof_closers(css: &str) -> Vec<char> {
 }
 
 /// Split CSS into top-level segments (declarations and blocks), `;` and braces inside parentheses
-/// are part of the value, e.g. `url(data:image/png;base64,...)`.
+/// are part of the value, e.g. `url(data:image/png;base64,...)`. A stray `}` ends the declaration in
+/// front of it and is dropped, emitted it would close the generated rule.
 fn split_top_level_segments(css: &str) -> Vec<TopLevelSegment<'_>> {
     let mut segments = Vec::new();
     let mut segment_start = 0;
-    let mut brace_depth = 0;
+    let mut brace_depth = 0usize;
     let mut paren_depth = 0usize;
 
     for (idx, token) in tokens(css) {
@@ -476,6 +483,10 @@ fn split_top_level_segments(css: &str) -> Vec<TopLevelSegment<'_>> {
             Kind::Char('(') => paren_depth += 1,
             Kind::Char(')') => paren_depth = paren_depth.saturating_sub(1),
             Kind::Char('{') if paren_depth == 0 => brace_depth += 1,
+            Kind::Char('}') if brace_depth == 0 && paren_depth == 0 => {
+                segments.push(TopLevelSegment::Declaration(&css[segment_start..idx]));
+                segment_start = idx + 1;
+            }
             Kind::Char('}') if paren_depth == 0 => {
                 brace_depth -= 1;
                 if brace_depth == 0 {
@@ -977,6 +988,41 @@ mod tests {
             result.non_atomizable.as_deref(),
             Some("&:hover {}\n--x: a\\ ")
         );
+    }
+
+    #[test]
+    fn stray_closing_braces_are_dropped() {
+        for (input, atomizable, non_atomizable) in [
+            ("color: red; }", &["color: red"][..], None),
+            (
+                "color: red }\nmargin: 0",
+                &["color: red", "margin: 0"],
+                None,
+            ),
+            ("}} color: red;", &["color: red"], None),
+            (
+                "&:hover { color: blue; } }\ncolor: red;\n--x: 1;\n&:focus { color: green; }",
+                &["color: red"],
+                Some("&:hover { color: blue; }\n--x: 1;\n&:focus { color: green; }"),
+            ),
+            // ended with a `;`, the custom property would include the rule after it otherwise
+            (
+                "--x: 1 }\n&:hover { color: blue; }",
+                &[],
+                Some("--x: 1;\n&:hover { color: blue; }"),
+            ),
+            ("--x: a\\; }\n--y: 2 }", &[], Some("--x: a\\;;\n--y: 2")),
+            // part of the unclosed function
+            (
+                "width: calc(1px }; color: red;",
+                &[],
+                Some("width: calc(1px }; color: red;)"),
+            ),
+        ] {
+            let result = parse_css(input);
+            assert_eq!(result.atomizable, atomizable, "{input}");
+            assert_eq!(result.non_atomizable.as_deref(), non_atomizable, "{input}");
+        }
     }
 
     #[test]
