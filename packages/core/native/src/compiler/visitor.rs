@@ -168,6 +168,18 @@ impl<'a, 'alloc> VisitorTransformer<'a, 'alloc> {
         }
     }
 
+    /// The imports of `css`, `style` and `extraClass` aren't available in the evaluated program, their
+    /// templates and calls are compiled away. What's left of them is used as a value, e.g.
+    /// `const tag = css`, and throws once it's evaluated.
+    pub fn replace_tag_values(&mut self) {
+        TagValueReplacer {
+            ast_builder: self.ast_builder,
+            library_references: self.library_references,
+            program_code: self.program_code,
+        }
+        .visit_program(&mut self.tmp_program);
+    }
+
     #[allow(clippy::type_complexity)]
     pub fn finish(
         mut self,
@@ -2280,6 +2292,52 @@ impl<'a, 'alloc> VisitMut<'alloc> for VisitorTransformer<'a, 'alloc> {
             }
             _ => oxc_ast_visit::walk_mut::walk_for_statement_left(self, it),
         }
+    }
+}
+
+/// See `VisitorTransformer::replace_tag_values`.
+struct TagValueReplacer<'a, 'alloc> {
+    ast_builder: &'a AstBuilder<'alloc>,
+    library_references: &'a LibraryReferences,
+    program_code: &'a str,
+}
+
+impl TagValueReplacer<'_, '_> {
+    fn usage(&self, expression: &Expression) -> Option<&'static str> {
+        match self.library_references.get(expression)? {
+            LibraryExport::Css | LibraryExport::Style => Some("use it as a template tag"),
+            LibraryExport::ExtraClass => Some("call it inside a 'css' template"),
+            _ => None,
+        }
+    }
+}
+
+impl<'alloc> VisitMut<'alloc> for TagValueReplacer<'_, 'alloc> {
+    fn visit_expression(&mut self, it: &mut Expression<'alloc>) {
+        // `typeof css` doesn't throw
+        if let Expression::UnaryExpression(unary) = it
+            && unary.operator == oxc_ast::ast::UnaryOperator::Typeof
+            && self.usage(unary.argument.get_inner_expression()).is_some()
+        {
+            return;
+        }
+        let Some(usage) = self.usage(it) else {
+            return oxc_ast_visit::walk_mut::walk_expression(self, it);
+        };
+        // located at the tag, so its error is too
+        let span = it.span();
+        let tag = span.source_text(self.program_code);
+        *it = Expression::new_call_expression(
+            span,
+            ast::build_identifier(self.ast_builder, span, &utils::eval_tag_value_ref()),
+            None,
+            [
+                Argument::from(ast::build_string(self.ast_builder, span, tag)),
+                Argument::from(ast::build_string(self.ast_builder, span, usage)),
+            ],
+            false,
+            self.ast_builder,
+        );
     }
 }
 

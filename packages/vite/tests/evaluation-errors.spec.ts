@@ -71,6 +71,34 @@ describe("evaluation errors", () => {
       expect(typeof css === "object" && css?.code).toContain(atomic ? ".x-" : "width: 4px;");
     });
 
+    test(`tags used as values are reported when they're evaluated (${atomic ? "atomic" : "default"})`, async () => {
+      const filepath = `${__dirname}/evaluation-error-in-import/tag-as-value.tsx`;
+      const load = async (code: string) => {
+        const plugin = await setupPlugin(await getResolver(), { atomic, debug: false });
+        await plugin.transform(`import * as ns from "@style-this/core";\nimport { css, style, extraClass } from "@style-this/core";\n${code}`, filepath);
+        return plugin.load(plugin.resolveId(`virtual:style-this:${filepath}.css`, filepath)!);
+      };
+
+      for (const [tag, column, usage] of [
+        ["css", 20, "use it as a template tag"],
+        ["ns.css", 20, "use it as a template tag"],
+        ["style", 20, "use it as a template tag"],
+        ["extraClass('a')", 20, "call it inside a 'css' template"],
+      ] as const) {
+        await expect(load(`const tags = { tag: ${tag} };\nexport const x = css\`--x: \${String(tags.tag)};\`;`)).rejects.toMatchObject({
+          message: expect.stringContaining(`'${tag.replace("('a')", "")}' can't be used as a value by styles, it's compiled away: ${usage}`),
+          loc: { file: filepath, line: 3, column: column + 1 },
+        });
+      }
+
+      // code that isn't evaluated can mention them
+      const css = await load(`const pick = (tag = css) => ({ css, tag, type: ns.style });
+class Tags { static get tag() { return css; } }
+const theme = { size: 4, pick, Tags, isTag: (tag: unknown) => tag === css, type: typeof css, wrapped: typeof (css as unknown) };
+export const x = css\`--x: \${theme.size}px \${theme.type} \${theme.wrapped}\`;`);
+      expect(typeof css === "object" && css?.code).toContain("--x: 4px undefined undefined");
+    });
+
     test(`interpolated promises and functions are reported (${atomic ? "atomic" : "default"})`, async () => {
       const testDir = `${__dirname}/evaluation-error-in-import`;
       const resolver = await getResolver();

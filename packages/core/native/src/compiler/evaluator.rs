@@ -83,11 +83,21 @@ fn wrap_eval_program(
         "const {default_export_ref} = (module) => module && module.__esModule ? module.default : module;"
     );
 
+    // code styles reference may contain them as long as it doesn't run, like JSX
+    let tag_value_ref = utils::eval_tag_value_ref();
+    let tag_value = formatdoc!(
+        "
+        const {tag_value_ref} = (tag, usage) => {{
+            throw new Error(`'${{tag}}' can't be used as a value by styles, it's compiled away: ${{usage}}`);
+        }};"
+    );
+
     if let Some(require_ref) = require_ref {
         formatdoc!(
             "
             {interpolation}
             {default_export}
+            {tag_value}
             const _global = {{
                 {css_file_store_ref}: globalThis.{css_file_store_ref},
                 {value_cache_ref}: globalThis.{value_cache_ref},
@@ -110,6 +120,7 @@ fn wrap_eval_program(
             "
             {interpolation}
             {default_export}
+            {tag_value}
             const _global = {{
                 {css_file_store_ref},
                 {value_cache_ref},
@@ -766,6 +777,7 @@ pub(crate) fn slice_program<'alloc>(
         transformer.atomic,
     );
     css_transformer.visit_program(program);
+    css_transformer.replace_tag_values();
     if let Some(error) = css_transformer.error {
         return Err(error);
     }

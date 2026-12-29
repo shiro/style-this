@@ -596,6 +596,12 @@ pub fn eval_default_export_ref() -> String {
     format!("{PREFIX}_default_export")
 }
 
+/// Function replacing the compiled away tags (`css`, ...) in eval programs, throws when one is used as
+/// a value. Defined by the eval program wrapper.
+pub fn eval_tag_value_ref() -> String {
+    format!("{PREFIX}_tag_value")
+}
+
 /// Name for the classes of the styles in `property`: its key after `outer`, the name of the nearest
 /// property or variable around it. Computed keys and keys that aren't valid in class names keep `outer`.
 pub fn object_property_style_name(

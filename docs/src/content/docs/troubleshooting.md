@@ -47,6 +47,13 @@ A style interpolates a function parameter, which is only known at runtime. Use a
 [styled component](/guides/styled-components/#dynamic-styles-with-styleprops) or a CSS custom
 property instead.
 
+### `'css' can't be used as a value by styles, it's compiled away`
+
+Evaluating a style uses `css`, `style` or `extraClass` in another way than as a template tag
+(`extraClass`: than inside a template), e.g. `const tag = css` or `pick(css)`. The compiler replaces
+the templates, so the functions don't exist while evaluating. Write the template where the value is
+needed.
+
 ### `circular import of '…' from '…', its values can't be used before it's evaluated`
 
 Two modules import each other and one needs a value of the other before it's evaluated. Move the
