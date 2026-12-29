@@ -216,10 +216,15 @@ fn ends_with_url_function_name(css: &str) -> bool {
 
 /// Replaces comments with whitespace, so `;` and braces inside them don't split segments.
 /// Newlines are kept so line numbers stay the same, unterminated comments run to the end.
+/// Comments inside a compound selector are dropped, whitespace would make it a descendant selector
+/// (`.a/* b */.c`).
 fn strip_comments(css: &str) -> String {
     let mut output = String::with_capacity(css.len());
-    for (_, token) in tokens(css) {
+    for (start, token) in tokens(css) {
         match token.kind {
+            Kind::Comment
+                if !output.ends_with(|ch: char| ch.is_ascii_whitespace())
+                    && starts_with_subclass_selector(&css[start + token.text.len()..]) => {}
             Kind::Comment => output.extend(
                 token
                     .text
@@ -230,6 +235,15 @@ fn strip_comments(css: &str) -> String {
         }
     }
     output
+}
+
+/// Whether `css` starts with a class, id, attribute or pseudo selector. In values none of these can
+/// become part of the token before it, a number like `.5` could.
+fn starts_with_subclass_selector(css: &str) -> bool {
+    css.starts_with(['#', '[', ':'])
+        || css
+            .strip_prefix('.')
+            .is_some_and(|name| !name.starts_with(|ch: char| ch.is_ascii_digit()))
 }
 
 /// Normalizes a declaration so equivalent ones get the same atomic class: `property: value` with
@@ -988,6 +1002,18 @@ mod tests {
                 }
             "})
         );
+    }
+
+    #[test]
+    fn comments_in_selectors() {
+        let result = parse_css(
+            ".a/* 1 */.b { x: y }\n&:hover/* 2 */::before, &/* 3 */[a] /* 4 */.c { x: y }\ncolor/* 5 */: red;\nline-height: 1/* 6 */.5",
+        );
+        assert_eq!(
+            result.non_atomizable.unwrap(),
+            ".a.b { x: y }\n&:hover::before, &[a]        .c { x: y }"
+        );
+        assert_eq!(result.atomizable, ["color: red", "line-height: 1 .5"]);
     }
 
     #[test]
