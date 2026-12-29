@@ -1062,6 +1062,23 @@ pub async fn evaluate_program<'alloc>(
 
     let value_cache_ref = &transformer.value_cache_ref;
 
+    let warn_stray_brace = |css_var: &CssVariableIdentifier| {
+        let (row, column) =
+            error_mapping::get_pos_from_offset(program_code, css_var.span.start as usize);
+        transformer.warn(&TransformWarning::StrayBrace {
+            effect: if css_var.global {
+                "it can break the rule after it"
+            } else if transformer.atomic {
+                "it was ignored"
+            } else {
+                "the styles after it aren't part of the class and the next rule can break"
+            },
+            filepath: program_filepath.clone(),
+            row,
+            column,
+        });
+    };
+
     // Handle atomic vs non-atomic mode evaluation
     // In atomic mode, only process CSS for entrypoint files
     // Non-entrypoint files are just evaluated for their exports
@@ -1115,6 +1132,13 @@ pub async fn evaluate_program<'alloc>(
 
                 // Global styles don't need a wrapper selector
                 if css_var.global {
+                    if css_parser::has_stray_brace_in_rule(
+                        &css_string,
+                        true,
+                        &transformer.css_extension,
+                    ) {
+                        warn_stray_brace(css_var);
+                    }
                     rules.push((
                         css_var,
                         css_parser::close_rule(&css_string, true, &transformer.css_extension),
@@ -1122,6 +1146,9 @@ pub async fn evaluate_program<'alloc>(
                     continue;
                 }
 
+                if css_parser::has_stray_brace(&css_string) {
+                    warn_stray_brace(css_var);
+                }
                 let parse_result = css_parser::parse_css(&css_string);
 
                 let declarations = dedupe_atomic_declarations(parse_result.atomizable);
@@ -1226,6 +1253,13 @@ pub async fn evaluate_program<'alloc>(
                 .iter()
                 .zip(rules)
                 .map(|(css_var, rule)| {
+                    if css_parser::has_stray_brace_in_rule(
+                        &rule,
+                        css_var.global,
+                        &transformer.css_extension,
+                    ) {
+                        warn_stray_brace(css_var);
+                    }
                     let rule =
                         css_parser::close_rule(&rule, css_var.global, &transformer.css_extension);
                     (css_var, rule)

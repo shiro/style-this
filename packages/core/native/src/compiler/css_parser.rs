@@ -428,6 +428,40 @@ pub fn close_rule(rule: &str, global: bool, css_extension: &str) -> String {
     css
 }
 
+/// Whether the CSS of a block has a `}` that closes nothing. `parse_css` drops it, in default mode it
+/// closes the generated rule, so what follows it isn't part of the class.
+pub fn has_stray_brace(css: &str) -> bool {
+    let mut brace_depth = 0usize;
+    let mut paren_depth = 0usize;
+    for (_, token) in tokens(css) {
+        match token.kind {
+            Kind::Char('(') => paren_depth += 1,
+            Kind::Char(')') => paren_depth = paren_depth.saturating_sub(1),
+            Kind::Char('{') if paren_depth == 0 => brace_depth += 1,
+            Kind::Char('}') if paren_depth == 0 => {
+                let Some(depth) = brace_depth.checked_sub(1) else {
+                    return true;
+                };
+                brace_depth = depth;
+            }
+            _ => {}
+        }
+    }
+    false
+}
+
+/// `has_stray_brace` of a rule emitted in default mode, or of the CSS of `css.global`. Preprocessor rules and ones with `//`
+/// comments aren't checked, the brace may be in a comment, see `close_rule`.
+pub fn has_stray_brace_in_rule(rule: &str, global: bool, css_extension: &str) -> bool {
+    let css = if global {
+        Some(rule)
+    } else {
+        rule.split_once('{')
+            .map(|(_, css)| css.strip_suffix('}').unwrap_or(css))
+    };
+    is_plain_css(css_extension) && !has_line_comment(rule) && css.is_some_and(has_stray_brace)
+}
+
 /// `css` and `module.css`, but not `pcss` and the like, they may use the `postcss-scss` parser.
 fn is_plain_css(css_extension: &str) -> bool {
     let extension = css_extension.to_ascii_lowercase();
@@ -1019,10 +1053,30 @@ mod tests {
                 Some("width: calc(1px }; color: red;)"),
             ),
         ] {
+            assert_eq!(has_stray_brace(input), !input.contains("calc"), "{input}");
+            let rule = format!(".a {{\n{input}\n}}");
+            assert_eq!(
+                has_stray_brace_in_rule(&rule, false, "css"),
+                has_stray_brace(input)
+            );
             let result = parse_css(input);
             assert_eq!(result.atomizable, atomizable, "{input}");
             assert_eq!(result.non_atomizable.as_deref(), non_atomizable, "{input}");
         }
+
+        for input in [
+            "&:hover { a: b; }",
+            "content: \"}\"; /* } */ a: url(});",
+            "",
+        ] {
+            assert!(!has_stray_brace(input), "{input}");
+        }
+        let commented = ".a {\n// }\ncolor: red;\n}";
+        assert!(!has_stray_brace_in_rule(commented, false, "css"));
+        assert!(!has_stray_brace_in_rule(".a {\n}\n}", false, "scss"));
+        assert!(has_stray_brace_in_rule(".a {\n}\n}", false, "css"));
+        assert!(has_stray_brace_in_rule("body { a: b; } }", true, "css"));
+        assert!(!has_stray_brace_in_rule("body { a: b; }", true, "css"));
     }
 
     #[test]

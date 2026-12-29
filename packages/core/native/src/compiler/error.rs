@@ -85,16 +85,30 @@ pub enum TransformWarning {
         row: usize,
         column: usize,
     },
+    /// Located at the template, the CSS is only known after evaluating it.
+    #[error("this CSS has a '}}' without a '{{', {effect}")]
+    StrayBrace {
+        effect: &'static str,
+        filepath: String,
+        row: usize,
+        column: usize,
+    },
 }
 
 impl From<&TransformWarning> for JsValue {
     fn from(from: &TransformWarning) -> Self {
-        let TransformWarning::ReassignedVariable {
+        let (TransformWarning::ReassignedVariable {
             filepath,
             row,
             column,
             ..
-        } = from;
+        }
+        | TransformWarning::StrayBrace {
+            filepath,
+            row,
+            column,
+            ..
+        }) = from;
         located_error(&from.to_string(), filepath, *row, *column).into()
     }
 }

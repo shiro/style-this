@@ -81,6 +81,12 @@ to be function expressions (`${({ size }) => size}`), not references to a functi
 - **Atomic mode**: combine styles with [`mergeStyles`](/guides/merging-styles/) instead of string
   concatenation.
 
+### `this CSS has a '}' without a '{', …`
+
+A template has one closing brace too many. Atomic mode ignores it. In default mode it closes the
+class's rule, so the styles after it have no effect, and the next rule in the stylesheet can be
+dropped. The same goes for the rule after it in `css.global`, in both modes.
+
 ### A dynamic styled value has no effect
 
 The function result replaces the whole `var(...)`. Return complete values including units

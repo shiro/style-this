@@ -79,6 +79,27 @@ describe("correctness", () => {
     }
   });
 
+  test.each([
+    ["default", false, "export const x = css`color: red; } margin: 0;`", "the styles after it aren't part of the class and the next rule can break"],
+    ["atomic", true, "export const x = css`color: red; } margin: 0;`", "it was ignored"],
+    ["default", false, "    css.global = css`body { margin: 0; } }`", "it can break the rule after it"],
+    ["atomic", true, "    css.global = css`body { margin: 0; } }`", "it can break the rule after it"],
+  ])("warns about a stray closing brace, %s mode", async (_, atomic, statement, effect) => {
+    const filepath = `${__dirname}/stray-brace.tsx`;
+    const code = `import { css } from "@style-this/core";\n${statement};`;
+    const plugin = await setupPlugin(await getResolver(), { atomic });
+    await plugin.transform(code, filepath);
+    // the CSS is only known once it's evaluated
+    await plugin.load(plugin.resolveId(`virtual:style-this:${filepath}.css`, filepath)!);
+
+    expect(plugin.warn).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        message: `this CSS has a '}' without a '{', ${effect}`,
+        loc: { file: filepath, line: 2, column: 18 },
+      }),
+    );
+  });
+
   // atomic mode splits the CSS of a block into declarations and validates them as CSS
   test.each<[string, { atomic: boolean; cssExtension?: string }, boolean]>([
     ["atomic, scss", { atomic: true, cssExtension: "scss" }, true],
