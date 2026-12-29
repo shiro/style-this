@@ -32,6 +32,11 @@ type DistributiveOmit<T, K extends PropertyKey> = T extends unknown
 // eslint-disable-next-line @typescript-eslint/no-empty-object-type -- adds nothing to an intersection, `unknown` would absorb the other union members
 type BaseStylePropsOf<P> = P extends { styleProps: infer S } ? S : {};
 
+// `any` passes the `props?: never` of the constraint, e.g. inferred from `(p: { props: any }) => ...`
+type OwnStyleProps<StyleProps> = "props" extends keyof StyleProps
+  ? Omit<StyleProps, "props">
+  : StyleProps;
+
 type StyledTemplateFn<
   // eslint-disable-next-line @typescript-eslint/no-explicit-any -- any component, `unknown` rejects components with props
   BaseComponent extends Component<any> | keyof JSX.IntrinsicElements,
@@ -51,11 +56,13 @@ type StyledTemplateFn<
   >
 ) => StyledReference & Component<
   ComponentProps<BaseComponent> &
-    // eslint-disable-next-line @typescript-eslint/no-empty-object-type -- `Record<string, never>` would turn all props into `never`
-    (StyleProps extends Record<string, never> ? {} : { styleProps: StyleProps })
+    (OwnStyleProps<StyleProps> extends Record<string, never>
+      ? // eslint-disable-next-line @typescript-eslint/no-empty-object-type -- `Record<string, never>` would turn all props into `never`
+        {}
+      : { styleProps: OwnStyleProps<StyleProps> })
 > &
   // eslint-disable-next-line @typescript-eslint/no-empty-object-type -- no static CSS, the component stays as is
-  (StyleProps extends Record<string, never> ? CssExtension : {});
+  (OwnStyleProps<StyleProps> extends Record<string, never> ? CssExtension : {});
 
 type StyledProxy =
   // for styled.div:

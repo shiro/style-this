@@ -148,3 +148,19 @@ test("conditions can be interpolated", () => {
   // @ts-expect-error renders `true`
   styled.div`${true}`;
 });
+
+test("annotating `props` with `any` doesn't make it a style prop", () => {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- the case tested
+  type AnyProps = { props: any };
+
+  const Static = styled.button`
+    color: ${(p: AnyProps) => (p.props.disabled ? "gray" : "black")};
+  `;
+  expectTypeOf(Static.css).toEqualTypeOf<string>();
+  expectTypeOf<ComponentProps<typeof Static>>().not.toHaveProperty("styleProps");
+
+  const _Sized = styled.button`
+    padding: ${(p: AnyProps & { size: number }) => p.size}px;
+  `;
+  expectTypeOf<ComponentProps<typeof _Sized>["styleProps"]>().toEqualTypeOf<{ size: number }>();
+});
