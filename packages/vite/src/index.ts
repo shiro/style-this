@@ -549,6 +549,10 @@ const vitePlugin = (options: StyleThisViteOptions = {}): Plugin & ExtraFields =>
           return;
         }
 
+        // edited files are transformed without `shouldTransformCachedModule` being asked. Other environments don't
+        // need the entry, they transform edited files as well and share the evaluated styles
+        invalidatedFiles.delete(filepath);
+
         let codeToTransform = code;
         let svelte: SvelteSources | undefined;
         let mapOffset: ((offset: number) => number) | undefined;

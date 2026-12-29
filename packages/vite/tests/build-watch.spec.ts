@@ -1,6 +1,6 @@
 import { mkdtemp, readdir, readFile, realpath, rm, writeFile } from "fs/promises";
 import { tmpdir } from "os";
-import { join } from "path";
+import { basename, join } from "path";
 import { expect, test } from "vitest";
 import { build, type Plugin, type Rollup } from "vite";
 import vitePlugin from "../src/index";
@@ -119,6 +119,39 @@ test("watch builds drop the atomic rules of changed and removed styles", async (
     // not imported anymore, and imported again without a change
     expect(await edit("entry.ts", entry("a", "b"))).toEqual(["height: 2px"]);
     expect(await edit("entry.ts", entry("a", "b", "c"))).toEqual(["height: 2px", "margin: 3px"]);
+  } finally {
+    await watcher.close();
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test("watch builds transform edited files once", async () => {
+  const root = await realpath(await mkdtemp(join(tmpdir(), "style-this-build-watch-")));
+  const write = (file: string, code: string) => writeFile(join(root, file), code);
+  const styled = (color: string) =>
+    `import { css } from "@style-this/core";\nexport const style = css\`color: ${color};\`;\n`;
+  await write("a.ts", styled("red"));
+  await write("b.ts", styled("red"));
+  await write("entry.ts", `export * as a from "./a";\nexport * as b from "./b";\n`);
+
+  let transformed: string[] = [];
+  const recorder: Plugin = {
+    name: "recorder",
+    transform(_code, id) {
+      if (id.startsWith(root)) transformed.push(basename(id));
+    },
+  };
+  const { watcher, nextBuild } = await watchBuild(root, [vitePlugin(), recorder]);
+
+  try {
+    await nextBuild();
+    for (const file of ["a.ts", "b.ts"]) {
+      transformed = [];
+      const next = nextBuild();
+      await write(file, styled("green"));
+      await next;
+      expect(transformed).toEqual([file]);
+    }
   } finally {
     await watcher.close();
     await rm(root, { recursive: true, force: true });
