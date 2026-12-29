@@ -1,11 +1,14 @@
 use super::dependency_tracker::DependencyTracker;
 use futures::lock::Mutex as FutureMutex;
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::collections::{BTreeSet, HashMap, HashSet};
 use std::rc::Rc;
 
 /// Evaluated identifiers of a file, locked while the file is being evaluated
 type FileValueCache = Rc<FutureMutex<HashSet<String>>>;
+
+/// Atomized declarations of a file, with the number of the evaluation they're from
+type FileAtomicDeclarations = (usize, BTreeSet<String>);
 
 /// The Rust-side caches used during CSS transformation, the evaluated CSS is stored in the caches of
 /// the `cacheRegistry` option.
@@ -17,7 +20,9 @@ pub struct CacheRegistry {
     /// e.g., "margin-top:10px" -> "a1b2c"
     atomic_css_cache: Rc<RefCell<HashMap<String, String>>>,
     /// Atomized declarations of each file's latest evaluation
-    file_atomic_declarations: Rc<RefCell<HashMap<String, BTreeSet<String>>>>,
+    file_atomic_declarations: Rc<RefCell<HashMap<String, FileAtomicDeclarations>>>,
+    /// Number of evaluations started, see `start_evaluation`
+    evaluations: Rc<Cell<usize>>,
     /// Dependency tracker for variable imports
     dependency_tracker: Rc<RefCell<DependencyTracker>>,
     /// Source of files loaded as dependencies, as of their cached values
@@ -41,10 +46,22 @@ impl CacheRegistry {
             .insert(declaration, class_name);
     }
 
-    /// Get all atomic CSS rules as a string
-    pub fn get_all_atomic_css(&self) -> String {
+    /// Get the atomic CSS rules used by the latest evaluations of `files` as a string, `None` gets
+    /// all rules collected so far
+    pub fn get_atomic_css(&self, files: Option<&[String]>) -> String {
         let cache = self.atomic_css_cache.borrow();
-        let mut entries: Vec<(&String, &String)> = cache.iter().collect();
+        let file_declarations = self.file_atomic_declarations.borrow();
+        let used: Option<HashSet<&String>> = files.map(|files| {
+            files
+                .iter()
+                .filter_map(|file| file_declarations.get(file))
+                .flat_map(|(_, declarations)| declarations)
+                .collect()
+        });
+        let mut entries: Vec<(&String, &String)> = cache
+            .iter()
+            .filter(|(declaration, _)| used.as_ref().is_none_or(|used| used.contains(declaration)))
+            .collect();
         super::atomic::sort_atomic_rules(&mut entries);
 
         entries
@@ -54,16 +71,32 @@ impl CacheRegistry {
             .join("\n")
     }
 
-    pub fn set_file_atomic_declarations(&self, filepath: &str, declarations: BTreeSet<String>) {
-        self.file_atomic_declarations
-            .borrow_mut()
-            .insert(filepath.to_string(), declarations);
+    /// Number of a starting evaluation, later ones have higher numbers
+    pub fn start_evaluation(&self) -> usize {
+        self.evaluations.set(self.evaluations.get() + 1);
+        self.evaluations.get()
+    }
+
+    /// Set the atomized declarations of a file, unless a later `evaluation` already did
+    pub fn set_file_atomic_declarations(
+        &self,
+        filepath: &str,
+        evaluation: usize,
+        declarations: BTreeSet<String>,
+    ) {
+        let mut file_declarations = self.file_atomic_declarations.borrow_mut();
+        if file_declarations
+            .get(filepath)
+            .is_none_or(|(latest, _)| *latest <= evaluation)
+        {
+            file_declarations.insert(filepath.to_string(), (evaluation, declarations));
+        }
     }
 
     /// Atomic CSS of the declarations of a file, see `rank_layered_atomic_css`
     pub fn get_file_atomic_css(&self, filepath: &str) -> String {
         match self.file_atomic_declarations.borrow().get(filepath) {
-            Some(declarations) => super::atomic::rank_layered_atomic_css(declarations),
+            Some((_, declarations)) => super::atomic::rank_layered_atomic_css(declarations),
             None => String::new(),
         }
     }
@@ -161,5 +194,56 @@ impl CacheRegistry {
     /// Get reference to dependency tracker
     pub fn dependency_tracker(&self) -> Rc<RefCell<DependencyTracker>> {
         self.dependency_tracker.clone()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::super::atomic::add_atomic;
+    use super::*;
+
+    fn evaluate(registry: &CacheRegistry, file: &str, evaluation: usize, declarations: &[&str]) {
+        let declarations: BTreeSet<String> = declarations.iter().map(|d| d.to_string()).collect();
+        for declaration in &declarations {
+            add_atomic(declaration, registry);
+        }
+        registry.set_file_atomic_declarations(file, evaluation, declarations);
+    }
+
+    #[test]
+    fn atomic_css_of_files_only_has_used_declarations() {
+        let registry = CacheRegistry::default();
+        let files = ["a", "b"].map(String::from);
+        evaluate(&registry, "a", 1, &["color: red", "margin: 0"]);
+        evaluate(&registry, "b", 2, &["color: red", "margin-top: 0"]);
+        assert_eq!(
+            registry.get_atomic_css(Some(&files)),
+            registry.get_atomic_css(None)
+        );
+
+        evaluate(&registry, "a", 3, &["color: green"]);
+        let css = registry.get_atomic_css(Some(&files));
+        assert!(css.contains("color: green"));
+        assert!(css.contains("color: red"), "still used by b");
+        assert!(!css.contains("margin: 0"));
+        assert!(registry.get_atomic_css(None).contains("margin: 0"));
+
+        let css = registry.get_atomic_css(Some(&files[..1]));
+        assert!(css.contains("color: green"));
+        assert!(!css.contains("color: red"));
+        assert_eq!(registry.get_atomic_css(Some(&[])), "");
+    }
+
+    #[test]
+    fn outdated_evaluations_dont_replace_declarations() {
+        let registry = CacheRegistry::default();
+        let files = ["a".to_string()];
+        let outdated = registry.start_evaluation();
+        let latest = registry.start_evaluation();
+        evaluate(&registry, "a", latest, &["color: green"]);
+        evaluate(&registry, "a", outdated, &["color: red"]);
+        let css = registry.get_atomic_css(Some(&files));
+        assert!(css.contains("color: green"));
+        assert!(!css.contains("color: red"));
     }
 }

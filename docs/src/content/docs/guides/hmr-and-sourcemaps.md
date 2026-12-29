@@ -37,7 +37,8 @@ The Vite plugin invalidates precisely:
 - Svelte components are tracked like any other module
 
 The same applies to watch builds (`vite build --watch`): changed styles, and styles depending on a changed
-file, are evaluated again.
+file, are evaluated again. Atomic rules nothing uses anymore are dropped in the next build, the dev server keeps
+them until it's restarted.
 
 ### webpack and Next.js
 

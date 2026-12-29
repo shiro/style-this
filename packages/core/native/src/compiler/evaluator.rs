@@ -824,6 +824,7 @@ pub async fn evaluate_program<'alloc>(
     let allocator = ast_builder.allocator();
 
     let entries = entrypoint.then(|| VirtualModuleEntries::capture(transformer, &program_filepath));
+    let evaluation = transformer.cache_registry.start_evaluation();
 
     let value_cache_guard = transformer
         .cache_registry
@@ -899,9 +900,11 @@ pub async fn evaluate_program<'alloc>(
             // them as empty so they don't wait forever
             entries.resolve_all(&"".into());
             if transformer.atomic {
-                transformer
-                    .cache_registry
-                    .set_file_atomic_declarations(&program_filepath, BTreeSet::new());
+                transformer.cache_registry.set_file_atomic_declarations(
+                    &program_filepath,
+                    evaluation,
+                    BTreeSet::new(),
+                );
             }
         }
 
@@ -1246,9 +1249,11 @@ pub async fn evaluate_program<'alloc>(
         let (mut css, rules) = join_css_rules(rules);
         css.truncate(css.trim_end().len());
 
-        transformer
-            .cache_registry
-            .set_file_atomic_declarations(&program_filepath, atomic_declarations);
+        transformer.cache_registry.set_file_atomic_declarations(
+            &program_filepath,
+            evaluation,
+            atomic_declarations,
+        );
 
         // Stage 2: Resolve .style-this.js with atomic exports and .css with non-atomizable CSS.
         if let Some(entries) = &entries {
@@ -1261,9 +1266,11 @@ pub async fn evaluate_program<'alloc>(
 
     if transformer.atomic && entrypoint {
         // files with CSS are handled above, the declarations of a previous evaluation are outdated
-        transformer
-            .cache_registry
-            .set_file_atomic_declarations(&program_filepath, BTreeSet::new());
+        transformer.cache_registry.set_file_atomic_declarations(
+            &program_filepath,
+            evaluation,
+            BTreeSet::new(),
+        );
     }
 
     // wrap into promise and hide global symbols

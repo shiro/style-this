@@ -2,8 +2,38 @@ import { mkdtemp, readdir, readFile, realpath, rm, writeFile } from "fs/promises
 import { tmpdir } from "os";
 import { join } from "path";
 import { expect, test } from "vitest";
-import { build, type Rollup } from "vite";
+import { build, type Plugin, type Rollup } from "vite";
 import vitePlugin from "../src/index";
+
+/** Starts a watch build of `entry.ts` in `root`. */
+const watchBuild = async (root: string, plugins: Plugin[]) => {
+  const watcher = (await build({
+    root,
+    configFile: false,
+    logLevel: "silent",
+    plugins,
+    build: {
+      watch: {},
+      minify: false,
+      rollupOptions: { input: join(root, "entry.ts"), external: ["@style-this/core"], preserveEntrySignatures: "strict" },
+    },
+  })) as Rollup.RollupWatcher;
+  /** The CSS of the next build. */
+  const nextBuild = () =>
+    new Promise<string>((resolve, reject) => {
+      const onEvent = async (event: Rollup.RollupWatcherEvent) => {
+        if (event.code === "BUNDLE_END") await event.result.close();
+        if (event.code !== "END" && event.code !== "ERROR") return;
+        watcher.off("event", onEvent);
+        if (event.code === "ERROR") return reject(event.error);
+        const assets = join(root, "dist/assets");
+        const cssFile = (await readdir(assets)).find((file) => file.endsWith(".css"));
+        resolve(cssFile ? await readFile(join(assets, cssFile), "utf-8") : "");
+      };
+      watcher.on("event", onEvent);
+    });
+  return { watcher, nextBuild };
+};
 
 test.each([{ atomic: false }, { atomic: true }])(
   "watch builds evaluate changed styles and dependencies again (atomic: $atomic)",
@@ -22,30 +52,7 @@ export const style = css\`
     await write("theme.ts", `export const color = "red";\n`);
     await write("entry.ts", entry("1px"));
 
-    const watcher = (await build({
-      root,
-      configFile: false,
-      logLevel: "silent",
-      plugins: [vitePlugin({ atomic })],
-      build: {
-        watch: {},
-        minify: false,
-        rollupOptions: { input: join(root, "entry.ts"), external: ["@style-this/core"], preserveEntrySignatures: "strict" },
-      },
-    })) as Rollup.RollupWatcher;
-    const nextBuild = () =>
-      new Promise<string>((resolve, reject) => {
-        const onEvent = async (event: Rollup.RollupWatcherEvent) => {
-          if (event.code === "BUNDLE_END") await event.result.close();
-          if (event.code !== "END" && event.code !== "ERROR") return;
-          watcher.off("event", onEvent);
-          if (event.code === "ERROR") return reject(event.error);
-          const assets = join(root, "dist/assets");
-          const cssFile = (await readdir(assets)).find((file) => file.endsWith(".css"));
-          resolve(cssFile ? await readFile(join(assets, cssFile), "utf-8") : "");
-        };
-        watcher.on("event", onEvent);
-      });
+    const { watcher, nextBuild } = await watchBuild(root, [vitePlugin({ atomic })]);
 
     try {
       const first = await nextBuild();
@@ -66,3 +73,54 @@ export const style = css\`
     }
   },
 );
+
+test("watch builds drop the atomic rules of changed and removed styles", async () => {
+  const root = await realpath(await mkdtemp(join(tmpdir(), "style-this-build-watch-")));
+  const write = (file: string, code: string) => writeFile(join(root, file), code);
+  const styled = (css: string) => `import { css } from "@style-this/core";\nexport const style = css\`${css}\`;\n`;
+  const entry = (...files: string[]) =>
+    [`import "@style-this/core/atomic";`, ...files.map((file) => `export * as ${file} from "./${file}";`)].join("\n");
+  await write("a.ts", styled("color: red; width: 1px;"));
+  await write("b.ts", styled("color: red; height: 2px;"));
+  await write("c.ts", styled("margin: 3px;"));
+  await write("entry.ts", entry("a", "b", "c"));
+
+  const { watcher, nextBuild } = await watchBuild(root, [vitePlugin({ atomic: true })]);
+  const declarations = (css: string) => [...css.matchAll(/\{ ([a-z]+: \w+) \}/g)].map(([, rule]) => rule).sort();
+  const edit = async (file: string, code: string) => {
+    // the watcher ignores changes of a file within 50ms of its last one
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    const next = nextBuild();
+    await write(file, code);
+    return declarations(await next);
+  };
+
+  try {
+    expect(declarations(await nextBuild())).toEqual(["color: red", "height: 2px", "margin: 3px", "width: 1px"]);
+
+    // changed, the other file still uses `color: red`
+    expect(await edit("a.ts", styled("color: green; width: 1px;"))).toEqual([
+      "color: green",
+      "color: red",
+      "height: 2px",
+      "margin: 3px",
+      "width: 1px",
+    ]);
+    expect(await edit("b.ts", styled("height: 2px;"))).toEqual([
+      "color: green",
+      "height: 2px",
+      "margin: 3px",
+      "width: 1px",
+    ]);
+
+    // all styles of a file removed
+    expect(await edit("a.ts", "export const style = 1;\n")).toEqual(["height: 2px", "margin: 3px"]);
+
+    // not imported anymore, and imported again without a change
+    expect(await edit("entry.ts", entry("a", "b"))).toEqual(["height: 2px"]);
+    expect(await edit("entry.ts", entry("a", "b", "c"))).toEqual(["height: 2px", "margin: 3px"]);
+  } finally {
+    await watcher.close();
+    await rm(root, { recursive: true, force: true });
+  }
+});

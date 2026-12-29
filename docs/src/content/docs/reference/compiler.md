@@ -120,7 +120,7 @@ type CssSourceMapData = Array<{ className: string; start: number; end: number }>
 | --- | --- |
 | `invalidate_file(filepath, code?)` | Updates cached values after a change (`code` omitted when deleted), returns the files whose CSS is affected. |
 | `get_evaluated_dependencies(filepath)` | Files the CSS of `filepath` was evaluated from, for bundlers that don't report changed files. |
-| `get_atomic_css()` | All collected atomic CSS. |
+| `get_atomic_css(files?)` | Atomic CSS used by `files`, as of their latest evaluations. All collected atomic CSS, including the one of outdated evaluations, without `files`. |
 | `get_file_atomic_css(filepath)` | Atomic CSS used by one file, with every property rank in its own nested layer, for bundlers that can't collect one atomic stylesheet. |
 
 Reference implementations:

@@ -124,6 +124,8 @@ const vitePlugin = (options: StyleThisViteOptions = {}): Plugin & ExtraFields =>
   const watchedFiles = new Set<string>();
   /** Files whose styles have to be evaluated again in the next build of a watch build. */
   const invalidatedFiles = new Set<string>();
+  /** The `watchedFiles` of the latest build of each environment, builds only emit the atomic CSS these use. */
+  const buildFiles = new Map<Environment, Set<string>>();
   type Resolve = (id: string, importer: string) => Promise<string | undefined>;
   let createLoadFile: (resolve: Resolve) => (id: string, importer: string) => Promise<[string, string]>;
   let server: ViteDevServer | undefined;
@@ -135,6 +137,14 @@ const vitePlugin = (options: StyleThisViteOptions = {}): Plugin & ExtraFields =>
 
   const toVirtualId = (filepath: string) => resolvedVirtualModulePrefix + toVirtualPath(cwd, filepath);
   const fromVirtualId = (id: string) => fromVirtualPath(cwd, id.slice(resolvedVirtualModulePrefix.length));
+
+  /**
+   * The atomic CSS of builds, without the rules of changed styles and removed files of previous builds in watch mode.
+   *
+   * The dev server keeps these: the atomic CSS and the modules with the new class names are updated separately,
+   * elements would lose the styles of their old classes in between.
+   */
+  const getBuildAtomicCss = () => styleThis.get_atomic_css([...buildFiles.values()].flatMap((files) => [...files]));
 
   const atomicEntrypointId = resolvedVirtualModulePrefix + "__style_this_atomic_entrypoint.css";
   /**
@@ -439,8 +449,11 @@ const vitePlugin = (options: StyleThisViteOptions = {}): Plugin & ExtraFields =>
     },
 
     buildEnd(error) {
-      if (!atomic || error || devServer(this.environment) || this.getModuleInfo(atomicEntrypointId)) return;
-      if (styleThis.get_atomic_css()) {
+      if (!atomic || error || devServer(this.environment)) return;
+      // files that aren't imported anymore aren't part of the build, unchanged ones weren't transformed again
+      buildFiles.set(this.environment, new Set([...this.getModuleIds()].filter((id) => watchedFiles.has(id))));
+      if (this.getModuleInfo(atomicEntrypointId)) return;
+      if (getBuildAtomicCss()) {
         this.warn(`atomic CSS is dropped, '@style-this/core/atomic' isn't imported`);
       }
     },
@@ -462,7 +475,7 @@ const vitePlugin = (options: StyleThisViteOptions = {}): Plugin & ExtraFields =>
       };
 
       // `vite:css-post` records the build CSS in its `transform`
-      await transformCss("vite:css-post", await transformCss("vite:css", wrapAtomicCss(styleThis.get_atomic_css())));
+      await transformCss("vite:css-post", await transformCss("vite:css", wrapAtomicCss(getBuildAtomicCss())));
       return null;
     },
 
@@ -583,6 +596,13 @@ const vitePlugin = (options: StyleThisViteOptions = {}): Plugin & ExtraFields =>
           watchedFiles.add(filepath);
 
           const server = devServer(this.environment);
+          if (atomic && !server) {
+            // other environments can render before this one's `buildEnd`
+            const files = buildFiles.get(this.environment);
+            if (files) files.add(filepath);
+            else buildFiles.set(this.environment, new Set([filepath]));
+          }
+
           if (server && !skipCssEval) {
             for (const environment of Object.values(server.environments)) {
               if (environment.config.consumer !== "client") continue;

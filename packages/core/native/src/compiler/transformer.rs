@@ -143,9 +143,10 @@ impl Transformer {
         })
     }
 
-    /// Get all collected atomic CSS
-    pub fn get_atomic_css(&self) -> String {
-        self.cache_registry.get_all_atomic_css()
+    /// Atomic CSS of the declarations `files` use, as of their latest evaluations, or all atomic CSS
+    /// collected so far, including the one of outdated evaluations.
+    pub fn get_atomic_css(&self, files: Option<Vec<String>>) -> String {
+        self.cache_registry.get_atomic_css(files.as_deref())
     }
 
     /// Atomic CSS of the declarations `filepath` uses, as of its latest evaluation. For bundlers

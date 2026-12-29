@@ -124,6 +124,27 @@ describe.each([false, true])("edits during in-flight evaluations (atomic: %s)", 
     expect(map?.sourcesContent).toEqual([source("1px")]);
   });
 
+  test.runIf(atomic)("stale evaluations finishing last don't replace the new atomic rules of builds", async () => {
+    // without a dev server, only builds drop outdated rules
+    plugin = await setupPlugin({ "@style-this/core": "" }, { atomic, debug: false });
+
+    await editAndTransform(source("2px"));
+    await waitForGates(2);
+    await editAndTransform(source("3px"));
+    await waitForGates(3);
+
+    gates[2].resolve("blue");
+    await flush();
+    gates[1].resolve("green");
+    await flush();
+
+    const css = await plugin.renderAtomicCss();
+    expect(css).toContain("color: blue");
+    expect(css).toContain("width: 3px");
+    expect(css).not.toContain("color: green");
+    expect(css).not.toContain("width: 2px");
+  });
+
   test("errors of stale evaluations are reported to their own entries", async () => {
     await editAndTransform(source("2px"));
     await waitForGates(2);
