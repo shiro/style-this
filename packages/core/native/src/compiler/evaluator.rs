@@ -74,10 +74,18 @@ fn wrap_eval_program(
         }};"
     );
 
+    // `module.exports` of CommonJS, except transpiled ES modules, which mark themselves like the
+    // namespaces `require` returns for ES modules
+    let default_export_ref = utils::eval_default_export_ref();
+    let default_export = format!(
+        "const {default_export_ref} = (module) => module && module.__esModule ? module.default : module;"
+    );
+
     if let Some(require_ref) = require_ref {
         formatdoc!(
             "
             {interpolation}
+            {default_export}
             const _global = {{
                 {css_file_store_ref}: globalThis.{css_file_store_ref},
                 {value_cache_ref}: globalThis.{value_cache_ref},
@@ -99,6 +107,7 @@ fn wrap_eval_program(
         formatdoc!(
             "
             {interpolation}
+            {default_export}
             const _global = {{
                 {css_file_store_ref},
                 {value_cache_ref},

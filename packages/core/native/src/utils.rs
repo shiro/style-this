@@ -590,6 +590,12 @@ pub fn eval_interpolation_ref() -> String {
     format!("{PREFIX}_interpolation")
 }
 
+/// Function returning the default export of a `require`d module, `require` doesn't have the interop
+/// `import()` has. Defined by the eval program wrapper.
+pub fn eval_default_export_ref() -> String {
+    format!("{PREFIX}_default_export")
+}
+
 /// Name for the classes of the styles in `property`: its key after `outer`, the name of the nearest
 /// property or variable around it. Computed keys and keys that aren't valid in class names keep `outer`.
 pub fn object_property_style_name(
@@ -637,7 +643,8 @@ pub fn transpile_ts_to_js<'a>(allocator: &'a Allocator, program: &mut Program<'a
 }
 
 /// `let { remote_name: local_name } = require(source)` or `await import(source)`, binds the whole
-/// module if `remote_name` is `None`.
+/// module if `remote_name` is `None`. The default export of a `require`d module goes through
+/// `eval_default_export_ref`.
 pub fn make_node_module_import<'a>(
     ast_builder: &AstBuilder<'a>,
     use_require: bool,
@@ -651,7 +658,9 @@ pub fn make_node_module_import<'a>(
         Ident::from_str_in(local_name, ast_builder),
         ast_builder,
     );
+    let required_default = use_require && remote_name == Some("default");
     let binding_pattern = match remote_name {
+        _ if required_default => local,
         Some(remote_name) => BindingPattern::new_object_pattern(
             span,
             [BindingProperty::new(
@@ -706,6 +715,18 @@ pub fn make_node_module_import<'a>(
             ),
             ast_builder,
         )
+    };
+    let module = if required_default {
+        Expression::new_call_expression(
+            span,
+            ast::build_identifier(ast_builder, span, &eval_default_export_ref()),
+            None,
+            [Argument::from(module)],
+            false,
+            ast_builder,
+        )
+    } else {
+        module
     };
     Statement::new_variable_declaration(
         span,
@@ -1180,6 +1201,10 @@ mod tests {
         assert_eq!(
             import(true, Some("a-b")),
             "let { \"a-b\": b } = require(\"lib\");\n"
+        );
+        assert_eq!(
+            import(true, Some("default")),
+            format!("let b = {}(require(\"lib\"));\n", eval_default_export_ref())
         );
         assert_eq!(
             import(false, Some("default")),
