@@ -10,6 +10,7 @@ export {
 export {
   noopAtomicCssFilename,
   noopFileImport,
+  noopFileUrl,
   regexFilepathQuery,
   regexNoopAtomicProgram,
   transformExtensions,

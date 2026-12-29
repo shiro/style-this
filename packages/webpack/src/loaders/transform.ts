@@ -22,6 +22,7 @@ export type LoaderConfig = {
   key: string;
   atomic: boolean;
   resolveVirtualImport: (kind: VirtualImportKind, filepath: string) => string;
+  resolveCssUrl: (url: string, filepath: string) => string;
   useRequire?: boolean;
 };
 
@@ -62,6 +63,7 @@ export const getState = (config: LoaderConfig) => {
             throw new Error("transform must be called with a loader context loadFile");
           },
           resolveVirtualImport: config.resolveVirtualImport,
+          resolveCssUrl: config.resolveCssUrl,
           createRequire: createRequire(import.meta.url),
           // the compiler resolves the virtual modules into these
           cacheRegistry: {

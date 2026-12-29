@@ -73,6 +73,8 @@ export const Transformer = _Transformer as unknown as new (opts: {
    * `virtual:style-this:...`), for bundlers that can't resolve virtual modules.
    */
   resolveVirtualImport?: (kind: VirtualImportKind, filepath: string) => string;
+  /** Replaces the relative urls (`./` and `../`) in the CSS of `filepath`, they're kept as written by default. */
+  resolveCssUrl?: (url: string, filepath: string) => string;
 }) => Transformer;
 
 export type VirtualImportKind = "css" | "atomicProgram";

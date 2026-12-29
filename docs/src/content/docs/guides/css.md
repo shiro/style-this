@@ -72,6 +72,23 @@ const quote = css`
 `;
 ```
 
+## Images and other files
+
+Relative urls (`./`, `../`) are resolved from the file the style is written in and processed by your bundler, like in a
+stylesheet:
+
+```ts
+const hero = css`
+  background: url(./hero.jpg);
+`;
+```
+
+Fragments from other files (`style`, `.css`) are resolved from the file of the style they end up in. With a preprocessor
+(`cssExtension: "scss"`) urls are left as they are. The strings of `image-set()` and `@import "./a.css"`, and urls without
+`./`, like `url(a.png)`, aren't resolved.
+
+Files of Vite's `public` folder are used with an absolute url like `url(/logo.png)`, not a relative one.
+
 ## Nesting, pseudo classes and at-rules
 
 The template body is emitted inside the generated class, so native CSS nesting works.

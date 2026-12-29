@@ -61,6 +61,9 @@ const app = css`
 export const App = () => <main className={app}>Hello</main>;
 ```
 
+Relative urls in `url()` are [rewritten](/guides/css/#images-and-other-files) before `css-loader` sees them. With its
+`url: false` option or a `webpackIgnore` comment, write `url(a.png)` without `./`, which is kept as written.
+
 ## Atomic mode
 
 ```js title="webpack.config.js"

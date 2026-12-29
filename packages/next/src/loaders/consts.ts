@@ -2,7 +2,7 @@ import { existsSync } from "fs";
 import { createRequire } from "node:module";
 import path from "path";
 import type { VirtualImportKind } from "@style-this/core/compiler";
-import { noopAtomicCssFilename, noopFileImport, type LoaderConfig } from "@style-this/webpack/core";
+import { noopAtomicCssFilename, noopFileImport, noopFileUrl, type LoaderConfig } from "@style-this/webpack/core";
 
 const packageRoot = path.dirname(
   createRequire(import.meta.url).resolve("@style-this/next/package.json"),
@@ -64,6 +64,9 @@ export const loaderConfig = (
         kind === "css" ? noopCssFiles[appFiles.includes(filepath) ? "global" : "module"] : noopAtomicProgramFile,
         filepath,
       ),
+    // both noop CSS files are in the same directory
+    resolveCssUrl: (url: string, filepath: string) =>
+      noopFileUrl(noopCssFiles.module, url, filepath, bundler === "webpack"),
     useRequire: bundler === "turbopack",
   };
   configs.set(cacheKey, config);

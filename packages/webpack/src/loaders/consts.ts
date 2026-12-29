@@ -55,6 +55,19 @@ export const noopFileImport = (noopFile: string, filepath: string) => {
 };
 
 /**
+ * A relative url in the CSS of `filepath`, relative to `noopFile` its CSS is served as. `decoded` is whether
+ * the CSS loader decodes urls, css-loader does, Turbopack doesn't.
+ */
+export const noopFileUrl = (noopFile: string, url: string, filepath: string, decoded = true) => {
+  const [, file, query] = /^([^?#]*)(.*)$/s.exec(url)!;
+  const folder = path.relative(path.dirname(noopFile), path.dirname(filepath)).replaceAll(path.sep, "/");
+  let relative = path.posix.join(decoded ? folder.replaceAll("%", "%25") : folder, file);
+  // absolute if they're on different drives on Windows
+  if (!path.isAbsolute(relative) && !relative.startsWith("../")) relative = `./${relative}`;
+  return `${relative}${query}`;
+};
+
+/**
  * The `filepath` of a `noopFileImport` request, from the loader context of its noop file. The noop files
  * are real paths (Node resolves symlinks), so they're resolved to the same path with and without
  * `resolve.symlinks`.
@@ -70,4 +83,5 @@ export const webpackLoaderConfig = ({ atomic = false, useRequire = false }: Load
   useRequire,
   resolveVirtualImport: (kind: VirtualImportKind, filepath: string) =>
     noopFileImport(kind === "css" ? noopCssFile : noopAtomicProgramFile, filepath),
+  resolveCssUrl: (url: string, filepath: string) => noopFileUrl(noopCssFile, url, filepath),
 });

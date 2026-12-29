@@ -28,6 +28,8 @@ pub enum TransformError {
     ReadFileError { filepath: String, cause: JsValue },
     #[error("failed to resolve the virtual module imports of '{filepath}'")]
     ResolveVirtualImportFailed { filepath: String, cause: JsValue },
+    #[error("failed to resolve a url in the styles of '{filepath}'")]
+    ResolveCssUrlFailed { filepath: String, cause: JsValue },
     #[error("failed to evaluate import '{filepath}', '?raw' is the only supported query")]
     UnsupportedImportQuery { filepath: String },
     #[error("tried to access dynamic variable '{variable}'")]
@@ -189,6 +191,7 @@ impl From<&TransformError> for JsValue {
             }
             TransformError::ReadFileError { cause, .. }
             | TransformError::ResolveVirtualImportFailed { cause, .. }
+            | TransformError::ResolveCssUrlFailed { cause, .. }
             | TransformError::InitializeRefsFailed { cause, .. } => {
                 js_sys::Reflect::set(&err, &JsValue::from_str("cause"), cause).unwrap();
             }

@@ -559,6 +559,50 @@ fn is_top_level_at_rule(css: &str) -> bool {
     TOP_LEVEL_AT_RULES.contains(&name)
 }
 
+/// Replaces the relative urls (`./` and `../`) of `url()`s. Only in plain CSS, see `close_rule`.
+pub fn replace_relative_urls(
+    css: &str,
+    css_extension: &str,
+    mut replace: impl FnMut(&str) -> Option<String>,
+) -> String {
+    if !css.contains("./") || !is_plain_css(css_extension) || has_line_comment(css) {
+        return css.to_string();
+    }
+    // escapes would have to be decoded
+    let mut replace = |url: &str| {
+        // without a path, e.g. `./#id`, there's no file to resolve
+        let is_relative = url.starts_with("../")
+            || url
+                .strip_prefix("./")
+                .is_some_and(|path| !path.is_empty() && !path.starts_with(['?', '#']));
+        let url = (is_relative && !url.contains('\\')).then(|| replace(url))??;
+        Some(format!(
+            "\"{}\"",
+            url.replace('\\', "\\\\").replace('"', "\\\"")
+        ))
+    };
+
+    let mut output = String::with_capacity(css.len());
+    let mut in_url = false;
+    for (start, token) in tokens(css) {
+        let replaced = match token.kind {
+            Kind::Url { closed: true } => replace(trim_css(&token.text[1..token.text.len() - 1]))
+                .map(|url| format!("({url})")),
+            Kind::String { closed: true } if in_url && !token.text.ends_with(is_newline) => {
+                replace(&token.text[1..token.text.len() - 1])
+            }
+            _ => None,
+        };
+        in_url = match token.kind {
+            Kind::Char('(') => ends_with_url_function_name(&css[..start]),
+            Kind::Char(ch) if ch.is_ascii_whitespace() => in_url,
+            _ => false,
+        };
+        output.push_str(replaced.as_deref().unwrap_or(token.text));
+    }
+    output
+}
+
 /// `css` and `module.css`, but not `pcss` and the like, they may use the `postcss-scss` parser.
 fn is_plain_css(css_extension: &str) -> bool {
     let extension = css_extension.to_ascii_lowercase();
@@ -715,6 +759,30 @@ mod tests {
     use super::*;
     use indoc::indoc;
     use std::collections::HashSet;
+
+    #[test]
+    fn relative_urls_are_replaced() {
+        let replace = |css: &str| {
+            replace_relative_urls(css, "css", |url| {
+                Some(format!("/src/{}", url.trim_start_matches("./")))
+            })
+        };
+        assert_eq!(
+            replace("a: url(./b.png), URL( '../c d.png?e#f' ) 1px; g: url( ./h.png );"),
+            "a: url(\"/src/b.png\"), URL( \"/src/../c d.png?e#f\" ) 1px; g: url(\"/src/h.png\");"
+        );
+        for css in [
+            "a: url(b.png) url(/c/./d.png) url(data:./e); f: './g' var(./h)",
+            "a: url(./#id) url(\"./?x\") url(./)",
+            "/* url(./a.png) */ b: \"url(./c.png)\"; d: url(./e\\ f.png)",
+        ] {
+            assert_eq!(replace(css), css);
+        }
+        assert_eq!(
+            replace_relative_urls("a: url(./b)", "scss", |_| None),
+            "a: url(./b)"
+        );
+    }
 
     #[test]
     fn top_level_at_rules_are_hoisted() {

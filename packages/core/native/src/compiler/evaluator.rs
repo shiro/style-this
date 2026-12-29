@@ -1199,6 +1199,11 @@ pub async fn evaluate_program<'alloc>(
 
         for css_var in css_variable_identifiers.iter() {
             if let Some(css_string) = css_blocks.remove(&css_var.variable_name) {
+                let css_string = match transformer.resolve_css_urls(&css_string, &program_filepath)
+                {
+                    Ok(css) => css,
+                    Err(err) => return report_error(entries.as_ref(), err),
+                };
                 let classname = &css_var.classname;
 
                 // Global styles don't need a wrapper selector
@@ -1332,6 +1337,7 @@ pub async fn evaluate_program<'alloc>(
                 .iter()
                 .zip(rules)
                 .map(|(css_var, rule)| {
+                    let rule = transformer.resolve_css_urls(&rule, &program_filepath)?;
                     if css_parser::has_stray_brace_in_rule(
                         &rule,
                         css_var.global,
@@ -1345,9 +1351,13 @@ pub async fn evaluate_program<'alloc>(
                         rule =
                             css_parser::hoist_top_level_at_rules(rule, &transformer.css_extension);
                     }
-                    (css_var, rule)
-                });
-            let (css, rules) = join_css_rules(rules);
+                    Ok((css_var, rule))
+                })
+                .collect::<Result<Vec<_>, TransformError>>();
+            let (css, rules) = match rules {
+                Ok(rules) => join_css_rules(rules),
+                Err(err) => return report_error(Some(entries), err),
+            };
             entries.resolve_css(&css, &rules);
         } else {
             // entrypoints without any CSS still get their virtual modules requested, resolve them

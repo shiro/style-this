@@ -47,6 +47,7 @@ const result = await transformer.transform(code, filepath, false);
 | `createRequire` | `(filename) => NodeRequire` | Custom `require` factory. |
 | `importMeta` | `(filepath) => object` | Properties of the `import.meta` of an evaluated file, in addition to `url`, `filename` and `dirname`. |
 | `resolveVirtualImport` | `(kind, filepath) => string` | Import specifier of the virtual modules inserted into `filepath`, see [below](#virtual-imports). |
+| `resolveCssUrl` | `(url, filepath) => string` | Replaces the relative urls (`./`, `../`) of `url()`s in the styles of `filepath`, they're kept as written by default. Throwing, or returning a non-string, fails the stylesheet. |
 | `debug` | `boolean` | Verbose logging. |
 | `onDebugVirtualModule` | `(name, code) => void` | Receives every generated evaluation program. |
 

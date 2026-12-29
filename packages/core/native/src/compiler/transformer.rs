@@ -1,4 +1,5 @@
 use super::cache_registry::CacheRegistry;
+use super::css_parser;
 use super::error::{TransformError, TransformWarning};
 use crate::PREFIX;
 use js_sys::Array;
@@ -26,6 +27,7 @@ pub struct Transformer {
     pub(crate) atomic: bool,
     pub(crate) on_debug_virtual_module: Option<js_sys::Function>,
     pub(crate) resolve_virtual_import: Option<js_sys::Function>,
+    pub(crate) resolve_css_url: Option<js_sys::Function>,
     /// set per transform, see `transform`
     pub(crate) on_warning: Option<js_sys::Function>,
 }
@@ -134,6 +136,7 @@ impl Transformer {
 
         let on_debug_virtual_module = get_fn("onDebugVirtualModule");
         let resolve_virtual_import = get_fn("resolveVirtualImport");
+        let resolve_css_url = get_fn("resolveCssUrl");
 
         Ok(Self {
             cwd,
@@ -153,6 +156,7 @@ impl Transformer {
             atomic,
             on_debug_virtual_module,
             resolve_virtual_import,
+            resolve_css_url,
             on_warning: None,
         })
     }
@@ -212,6 +216,41 @@ impl Transformer {
     pub(crate) fn warn(&self, warning: &TransformWarning) {
         if let Some(on_warning) = &self.on_warning {
             let _ = on_warning.call1(&JsValue::UNDEFINED, &warning.into());
+        }
+    }
+
+    /// `css` of a style in `filepath` with its relative urls replaced by `resolveCssUrl`. Bundlers would
+    /// resolve them from the virtual stylesheet, in atomic mode it's shared by all files.
+    pub(crate) fn resolve_css_urls(
+        &self,
+        css: &str,
+        filepath: &str,
+    ) -> Result<String, TransformError> {
+        let Some(resolve) = &self.resolve_css_url else {
+            return Ok(css.to_string());
+        };
+        let mut failure = None;
+        let css = css_parser::replace_relative_urls(css, &self.css_extension, |url| {
+            resolve
+                .call2(
+                    &JsValue::UNDEFINED,
+                    &JsValue::from_str(url),
+                    &JsValue::from_str(filepath),
+                )
+                .and_then(|url| {
+                    url.as_string().ok_or_else(|| {
+                        js_sys::TypeError::new("resolveCssUrl must return a string").into()
+                    })
+                })
+                .map_err(|cause| failure.get_or_insert(cause).clone())
+                .ok()
+        });
+        match failure {
+            Some(cause) => Err(TransformError::ResolveCssUrlFailed {
+                filepath: filepath.to_string(),
+                cause,
+            }),
+            None => Ok(css),
         }
     }
 

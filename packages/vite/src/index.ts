@@ -1,6 +1,7 @@
 import { DevEnvironment, Environment, EnvironmentModuleNode, Plugin, UserConfig, ViteDevServer } from "vite";
+import { existsSync } from "fs";
 import { readFile } from "fs/promises";
-import { dirname, resolve as resolvePath } from "path";
+import { basename, dirname, join, posix, relative, resolve as resolvePath } from "path";
 import {
   Transformer,
   initializeStyleThis,
@@ -138,6 +139,21 @@ const vitePlugin = (options: StyleThisViteOptions = {}): Plugin & ExtraFields =>
   let env: Record<string, unknown>;
   /** Files evaluated with `import.meta`, their styles can depend on `env`. */
   const envFiles = new Set<string>();
+  let root = cwd;
+  let publicDir = "";
+  /** Relative to the root like an url in HTML, vite resolves these in CSS, also ones outside of it (`/../a.png`). */
+  const resolveCssUrl = (url: string, filepath: string) => {
+    const [, file, query] = /^([^?#]*)(.*)$/s.exec(url)!;
+    const folder = normalizePath(relative(root, dirname(filepath)));
+    // vite decodes urls, a `%` of a folder name has to be encoded
+    const encode = (path: string) => path.replaceAll("%", "%25");
+    let path = posix.join(encode(folder), file);
+    // vite prefers a file of `publicDir` for `/<path>`, not for the same file written as `/../<root>/<path>`
+    if (publicDir && existsSync(join(publicDir, posix.join(folder, decodeURI(file))))) {
+      path = `../${encode(basename(root))}/${path}`;
+    }
+    return `/${path}${query}`;
+  };
 
   const toVirtualId = (filepath: string) => resolvedVirtualModulePrefix + toVirtualPath(cwd, filepath);
   const fromVirtualId = (id: string) => fromVirtualPath(cwd, id.slice(resolvedVirtualModulePrefix.length));
@@ -248,6 +264,10 @@ const vitePlugin = (options: StyleThisViteOptions = {}): Plugin & ExtraFields =>
 
     // not `config`, vite 6 calls it without a plugin context
     configResolved(resolvedConfig) {
+      // the urls in the CSS of a reused instance are relative to the previous root
+      if (root !== resolvedConfig.root) dropStyles([...watchedFiles]);
+      root = resolvedConfig.root;
+      publicDir = resolvedConfig.publicDir;
       // a reused instance (`server.restart()` on `.env` changes, another `build()`) keeps the evaluated styles
       if (env && JSON.stringify(env) !== JSON.stringify(resolvedConfig.env)) {
         for (const file of envFiles) dropStyles([file, ...(styleThis.invalidate_file(file) as string[])]);
@@ -337,6 +357,7 @@ const vitePlugin = (options: StyleThisViteOptions = {}): Plugin & ExtraFields =>
           // a copy, evaluated code mustn't change vite's config
           return { env: { ...env } };
         },
+        resolveCssUrl,
         debug,
         atomic,
         onDebugVirtualModule,
