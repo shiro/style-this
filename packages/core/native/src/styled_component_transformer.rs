@@ -566,12 +566,13 @@ impl<'a, 'alloc> StyledComponentTransformer<'a, 'alloc> {
         };
         match template.tag.get_inner_expression() {
             Expression::StaticMemberExpression(member)
-                if self.references.get(&member.object) == Some(self.styled) =>
+                if self.references.get(member.object.get_inner_expression())
+                    == Some(self.styled) =>
             {
                 Some(element(member.property.name.into(), false))
             }
             Expression::CallExpression(call)
-                if self.references.get(&call.callee) == Some(self.styled)
+                if self.references.get(call.callee.get_inner_expression()) == Some(self.styled)
                     && call.arguments.len() == 1 =>
             {
                 let base = call.arguments[0].as_expression()?.get_inner_expression();

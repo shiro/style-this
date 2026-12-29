@@ -8,4 +8,4 @@
 ---
 
 Lockstep release of all packages.
-  - Compile parenthesized and TypeScript-wrapped tags, `` (css)`…` `` and `` css!`…` ``, they threw at runtime
+  - Compile parenthesized and TypeScript-wrapped tags, `` (css)`…` `` and `` css!`…` ``, they threw at runtime. This includes wrapped `styled`, namespace imports and `extraClass`: `` (styled).div`…` ``, `` (styled as any)("div")`…` ``, `` (ns as any).css`…` `` and `${(extraClass)("a")}`

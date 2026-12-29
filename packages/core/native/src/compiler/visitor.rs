@@ -834,7 +834,10 @@ impl<'a, 'alloc> VisitorTransformer<'a, 'alloc> {
     ) -> Option<&'b oxc_ast::ast::CallExpression<'alloc>> {
         match expression {
             Expression::CallExpression(call)
-                if self.library_references.get(&call.callee) == Some(LibraryExport::ExtraClass) =>
+                if self
+                    .library_references
+                    .get(call.callee.get_inner_expression())
+                    == Some(LibraryExport::ExtraClass) =>
             {
                 Some(call)
             }

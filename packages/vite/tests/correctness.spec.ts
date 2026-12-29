@@ -173,4 +173,26 @@ export const x = css\`
     const css = await plugin.load(plugin.resolveId(`virtual:style-this:${filepath}.css`, filepath)!);
     expect(css?.code).toMatch(/\.nested-\w+ \{\s*color: red;\s*\}/);
   });
+
+  test.each([
+    ["React styled", 'import { styled } from "@style-this/react";\nexport const a = (styled)("div")`color: red;`;\nexport const b = (styled)(a)`color: red;`;\nexport const c = (styled).div`color: red;`;\nexport const d = (styled as any)("div")`color: red;`;'],
+    ["Solid styled", 'import { styled } from "@style-this/solid";\nexport const a = (styled)("div")`color: red;`;\nexport const b = (styled)(a)`color: red;`;\nexport const c = (styled).div`color: red;`;\nexport const d = (styled as any)("div")`color: red;`;'],
+    ["namespace members", 'import * as ns from "@style-this/core";\nexport const a = (ns as any).css`color: red;`;\nexport const b = (ns).css`color: red;`;\nexport const c = (ns! satisfies any).css`color: red;`;'],
+    ["extraClass", 'import { css, extraClass } from "@style-this/core";\nexport const a = css`\n  ${(extraClass)("foo")}\n  ${(extraClass as any)("bar")}\n  color: red;\n`;'],
+  ])("compiles wrapped tags: %s", async (name, code) => {
+    for (const atomic of [false, true]) {
+      const filepath = `${__dirname}/wrapped-tags.tsx`;
+      const plugin = await setupPlugin({ ...(await getResolver()), "@style-this/react": "" }, { atomic, debug: false });
+      const transformed = await plugin.transform(code, filepath);
+      expect(transformed?.code).not.toContain("color: red");
+
+      const css = await plugin.load(plugin.resolveId(`virtual:style-this:${filepath}.css`, filepath)!);
+      const styles = atomic ? await plugin.renderAtomicCss() : typeof css === "object" ? css?.code : undefined;
+      expect(styles).toContain("color: red");
+
+      const classes = atomic ? await loadCode(plugin, plugin.resolveId(`virtual:style-this:${filepath}.style-this.js`, filepath)!) : transformed?.code;
+      // eslint-disable-next-line vitest/no-conditional-expect -- only the `extraClass` case adds classes
+      if (name === "extraClass") expect(classes).toMatch(/bar foo/);
+    }
+  });
 });

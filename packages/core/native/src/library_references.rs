@@ -121,10 +121,21 @@ impl LibraryReferences {
                             .exports
                             .insert(nodes.kind(node_id).span(), export);
                     }
-                    // `ns.css`, the reference is the member expression's object
+                    // `ns.css`, the reference is the member expression's object, possibly
+                    // parenthesized or TS-wrapped
                     None => {
-                        let AstKind::StaticMemberExpression(member) = nodes.parent_kind(node_id)
-                        else {
+                        let parent = nodes.ancestor_kinds(node_id).find(|kind| {
+                            !matches!(
+                                kind,
+                                AstKind::ParenthesizedExpression(_)
+                                    | AstKind::TSAsExpression(_)
+                                    | AstKind::TSSatisfiesExpression(_)
+                                    | AstKind::TSNonNullExpression(_)
+                                    | AstKind::TSTypeAssertion(_)
+                                    | AstKind::TSInstantiationExpression(_)
+                            )
+                        });
+                        let Some(AstKind::StaticMemberExpression(member)) = parent else {
                             continue;
                         };
                         if let Some(export) =
