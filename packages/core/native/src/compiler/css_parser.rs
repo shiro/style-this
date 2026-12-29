@@ -1,4 +1,5 @@
 use super::atomic::{atomic_prefix, declaration_property};
+use lightningcss::properties::{Property, PropertyId};
 use lightningcss::rules::CssRule;
 use lightningcss::stylesheet::{ParserOptions, StyleSheet};
 use std::iter::Peekable;
@@ -137,6 +138,37 @@ fn tokens(css: &str) -> impl Iterator<Item = (usize, Token<'_>)> {
         start += len;
         Some((start - len, token))
     })
+}
+
+/// Splits a value into its top-level components, e.g. `1px solid rgb(1 2 3)` into 3. They're
+/// separated by whitespace and comments, a function also ends at its `)`.
+pub fn split_components(value: &str) -> Vec<&str> {
+    let mut components = Vec::new();
+    let mut component_start = 0;
+    let mut depth = 0usize;
+    for (idx, token) in tokens(value) {
+        let token_end = idx + token.text.len();
+        let component_end = match token.kind {
+            Kind::Char('(') => {
+                depth += 1;
+                continue;
+            }
+            Kind::Char(')') => {
+                depth = depth.saturating_sub(1);
+                token_end
+            }
+            Kind::Char(ch) if ch.is_ascii_whitespace() => idx,
+            Kind::Comment => idx,
+            _ => continue,
+        };
+        if depth == 0 {
+            components.push(&value[component_start..component_end]);
+            component_start = token_end;
+        }
+    }
+    components.push(&value[component_start..]);
+    components.retain(|component| !component.is_empty());
+    components
 }
 
 /// The length of the escape at the start of `css`, see `Kind::Escape`.
@@ -752,6 +784,16 @@ fn is_atomizable_declaration(decl_text: &str) -> bool {
         }
         _ => false,
     }
+}
+
+/// Whether lightningcss knows `value` of `property`, unlike e.g. `color: foo` or values with `var()`.
+pub fn is_valid_value(property: &str, value: &str) -> bool {
+    let property =
+        Property::parse_string(PropertyId::from(property), value, ParserOptions::default());
+    !matches!(
+        property,
+        Err(_) | Ok(Property::Unparsed(_) | Property::Custom(_))
+    )
 }
 
 #[cfg(test)]

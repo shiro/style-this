@@ -88,6 +88,13 @@ to be function expressions (`${({ size }) => size}`), not references to a functi
 - **Atomic mode**: combine styles with [`mergeStyles`](/guides/merging-styles/) instead of string
   concatenation.
 
+### `'…' can't override the '…' before it in atomic mode, …`
+
+Atomic classes of overlapping properties have a fixed precedence, so the later declaration would lose
+against the earlier one, unlike in default mode. Declare it first and set only what's needed after it, e.g.
+`border-top-color` instead of `border-color` after `border-top: var(--border)`. See
+[Overlapping properties](/guides/atomic-css/#overlapping-properties).
+
 ### `this CSS has a '}' without a '{', …`
 
 A template has one closing brace too many. Atomic mode ignores it. In default mode it closes the

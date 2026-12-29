@@ -2,7 +2,8 @@ import { describe, expect, test } from "vitest";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { setupPlugin } from "./util/testUtil";
+import { mergeStyles } from "@style-this/core";
+import { loadCode, setupPlugin, VIRTUAL_PREFIX } from "./util/testUtil";
 
 const transform = async (atomic: boolean, source: string) => {
   const dir = await mkdtemp(join(tmpdir(), "style-this-merge-"));
@@ -76,4 +77,50 @@ export const a = css\`
     );
     expect(code).not.toContain("joinStyles");
   });
+});
+
+test("atomic: `border-color` only overrides the color of an earlier border side", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "style-this-merge-"));
+  try {
+    const file = join(dir, "entry.tsx");
+    const source = `import { css } from "@style-this/core";
+
+export const grayTop = css\`
+  border-top: 1px solid gray;
+\`;
+export const redBorder = css\`
+  border-color: red;
+\`;
+export const redTop = css\`
+  border-top: 1px solid gray;
+  border-color: red;
+\`;
+`;
+    await writeFile(file, source);
+    const plugin = await setupPlugin({ "@style-this/core": "" }, { atomic: true, debug: false });
+    await plugin.transform(source, file);
+
+    const atomicModule = await loadCode(plugin, `${VIRTUAL_PREFIX}${file}.style-this.js`);
+    const classes = Object.fromEntries(
+      [...atomicModule.matchAll(/export const (\w+) = "(.*)"/g)].map(([, name, classList]) => [name, classList]),
+    );
+    // lowest precedence first
+    const rules = [...(await plugin.renderAtomicCss()).matchAll(/^\.([\w-]+) \{ (.*) \}$/gm)];
+    const declarations = (classList: string) =>
+      rules.filter(([, className]) => classList.split(" ").includes(className)).map(([, , declaration]) => declaration);
+
+    const redTopDeclarations = ["border-color: red", "border-top-style: solid", "border-top-width: 1px"];
+    expect(declarations(classes.redTop).sort()).toEqual(redTopDeclarations);
+    expect(declarations(mergeStyles(classes.grayTop, classes.redBorder)).sort()).toEqual(redTopDeclarations);
+
+    const grayTopDeclarations = declarations(mergeStyles(classes.redBorder, classes.grayTop));
+    expect(grayTopDeclarations[0]).toBe("border-color: red");
+    expect(grayTopDeclarations.slice(1).sort()).toEqual([
+      "border-top-color: gray",
+      "border-top-style: solid",
+      "border-top-width: 1px",
+    ]);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
 });

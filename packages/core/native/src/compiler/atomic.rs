@@ -1,9 +1,10 @@
 use super::cache_registry::CacheRegistry;
-use super::css_parser::trim_css;
+use super::css_parser::{is_valid_value, split_components, trim_css};
 use super::error::TransformError;
 use super::transformer::{Transformer, VirtualImport};
 use crate::LIBRARY_CORE_IMPORT_NAME;
 use crate::library_references::LibraryReferences;
+use crate::styled_component_transformer::uses_style_function_var;
 use crate::utils::insert_after_imports;
 use oxc_allocator::ArenaVec;
 use oxc_ast::ast::{
@@ -120,24 +121,28 @@ fn writing_mode_group(longhand: &str) -> (String, bool) {
     (group.join("-"), logical)
 }
 
-/// Precedence of atomized properties setting the same longhand, either directly or depending on the
-/// writing mode: the one setting fewer longhands wins, so longhands win against their shorthands
-/// (`margin-top` > `margin-inline` > `margin`), on a tie a physical property wins against a logical
-/// one (`margin-top` > `margin-inline-start`). Every property gets the lowest rank above the ones it
-/// wins against, so overlapping properties never share a rank and class names never decide.
-static PROPERTY_RANKS: LazyLock<HashMap<&'static str, usize>> = LazyLock::new(|| {
-    let longhands = |property: &'static str| match ATOMIC_SHORTHANDS.get(property) {
+/// The longhands a property sets, itself if it isn't a shorthand.
+fn leaf_longhands(property: &str) -> Vec<&str> {
+    match ATOMIC_SHORTHANDS.get(property) {
         Some(longhands) => longhands
             .iter()
             .copied()
             .filter(|longhand| !ATOMIC_SHORTHANDS.contains_key(longhand))
             .collect(),
         None => vec![property],
-    };
+    }
+}
+
+/// Precedence of atomized properties setting the same longhand, either directly or depending on the
+/// writing mode: the one setting fewer longhands wins, so longhands win against their shorthands
+/// (`margin-top` > `margin-inline` > `margin`), on a tie a physical property wins against a logical
+/// one (`margin-top` > `margin-inline-start`). Every property gets the lowest rank above the ones it
+/// wins against, so overlapping properties never share a rank and class names never decide.
+static PROPERTY_RANKS: LazyLock<HashMap<&'static str, usize>> = LazyLock::new(|| {
     let mut properties: Vec<(&str, Vec<_>)> = ATOMIC_PREFIXES
         .keys()
         .map(|&property| {
-            let longhands = longhands(property)
+            let longhands = leaf_longhands(property)
                 .into_iter()
                 .map(|longhand| (atomic_prefix(longhand), writing_mode_group(longhand)))
                 .collect();
@@ -193,6 +198,53 @@ pub fn sort_atomic_rules(rules: &mut [(&String, &String)]) {
     });
 }
 
+/// A declaration which can't override an earlier one in atomic mode, unlike in default mode.
+pub struct OrderConflict {
+    pub property: String,
+    pub earlier: String,
+    /// A property to use after `property` instead, setting only what's needed
+    pub narrower: Option<String>,
+}
+
+/// The first of `declarations` (see `dedupe_atomic_declarations`) setting a longhand that an earlier
+/// one with a higher precedence sets too. Logical and physical longhands aren't compared, which ones
+/// they share depends on the writing mode.
+pub fn order_conflict(declarations: &[String]) -> Option<OrderConflict> {
+    let properties: Vec<(String, HashSet<&'static str>)> = declarations
+        .iter()
+        .map(|declaration| {
+            let property = declaration_property(declaration).to_ascii_lowercase();
+            let prefixes = leaf_longhands(&property)
+                .into_iter()
+                .filter_map(atomic_prefix)
+                .collect();
+            (property, prefixes)
+        })
+        .collect();
+    properties
+        .iter()
+        .enumerate()
+        .find_map(|(i, (property, prefixes))| {
+            let (earlier, _) = properties[..i].iter().find(|(earlier, other)| {
+                property_rank(earlier) > property_rank(property) && !prefixes.is_disjoint(other)
+            })?;
+            // e.g. `border-top-color` for `border-color` after `border-top`
+            let narrower = match property.strip_prefix("border-") {
+                Some(part @ ("width" | "style" | "color"))
+                    if BORDER_SIDES.contains(&earlier.as_str()) =>
+                {
+                    Some(format!("{earlier}-{part}"))
+                }
+                _ => (earlier == "text-wrap").then(|| "text-wrap-style".to_string()),
+            };
+            Some(OrderConflict {
+                property: property.clone(),
+                earlier: earlier.clone(),
+                narrower,
+            })
+        })
+}
+
 /// Atomic rules of `declarations`, with every rank (see `PROPERTY_RANKS`) in its own cascade layer
 /// (`r0`, `r1`, ...). The order of rules then doesn't matter, so stylesheets sharing declarations
 /// can be loaded in any order and overlapping properties keep their precedence. All rank layers
@@ -238,15 +290,188 @@ pub fn generate_atomic_class_name(statement: &str) -> Option<String> {
         .map(|prefix| format!("{prefix}-{}", generate_atomic_hash(statement)))
 }
 
+/// Shorthands setting the width, style and color of some of the border's sides.
+const BORDER_SIDES: &[&str] = &[
+    "border-top",
+    "border-right",
+    "border-bottom",
+    "border-left",
+    "border-inline",
+    "border-block",
+    "border-inline-start",
+    "border-inline-end",
+    "border-block-start",
+    "border-block-end",
+];
+
+/// Split border sides into their width, style and color. `border-top` and `border-color` only overlap
+/// partly, so their precedence would decide regardless of order. The parts are fully covered by
+/// `border-width`, `-style` and `-color`, so earlier ones are dropped like any other longhand.
+///
+/// Sides that can't be split stay as they are, and so do other declarations of them, which are their
+/// fallbacks. Axes are split into both of their sides: `border-inline-width` would win against a later
+/// `border-inline-start: var(--a)`.
+fn split_border_sides(declarations: Vec<String>) -> Vec<String> {
+    let unsplittable: Vec<String> = declarations
+        .iter()
+        .filter_map(|declaration| border_side(declaration))
+        .filter(|(_, parts)| parts.is_none())
+        .map(|(side, _)| side)
+        .collect();
+
+    let mut result: Vec<String> = Vec::new();
+    for declaration in declarations {
+        let split = match border_side(&declaration) {
+            Some((side, Some([width, style, color]))) if !unsplittable.contains(&side) => {
+                let ends: &[&str] = match side.as_str() {
+                    "border-inline" | "border-block" => {
+                        // overridden, but not by the parts of a single side
+                        result.retain(|existing| {
+                            let property = declaration_property(existing).to_ascii_lowercase();
+                            !["-width", "-style", "-color"]
+                                .iter()
+                                .any(|part| property.strip_suffix(part) == Some(&side))
+                        });
+                        &["-start", "-end"]
+                    }
+                    _ => &[""],
+                };
+                ends.iter()
+                    .flat_map(|end| {
+                        [
+                            format!("{side}{end}-width: {width}"),
+                            format!("{side}{end}-style: {style}"),
+                            format!("{side}{end}-color: {color}"),
+                        ]
+                    })
+                    .collect()
+            }
+            _ => vec![declaration],
+        };
+        for declaration in split {
+            // fallbacks usually only differ in one of the parts
+            result.retain(|existing| existing != &declaration);
+            result.push(declaration);
+        }
+    }
+    result
+}
+
+/// The property of a border side declaration and its parts, see `border_side_parts`.
+fn border_side(declaration: &str) -> Option<(String, Option<[&str; 3]>)> {
+    let (property, value) = declaration.split_once(':')?;
+    let property = property.trim_ascii().to_ascii_lowercase();
+    BORDER_SIDES
+        .contains(&property.as_str())
+        .then(|| (property, border_side_parts(value)))
+}
+
+/// The width, style and color of a border side, omitted ones are reset to their initial value.
+/// `None` if it isn't certain what each component is, e.g. `var(--a)` can be any or all of them, and
+/// for values that browsers would drop or lightningcss doesn't know.
+fn border_side_parts(value: &str) -> Option<[&str; 3]> {
+    let components = split_components(value);
+    match components[..] {
+        [] => return None,
+        [keyword] if is_css_wide_keyword(keyword) => return Some([keyword; 3]),
+        _ => {}
+    }
+    // a style function's result can be empty, which drops the declaration, but not all split parts
+    if uses_style_function_var(value) {
+        return None;
+    }
+
+    let [mut width, mut style, mut color, mut substitution] = [None; 4];
+    for component in components {
+        // e.g. `var(--w)px` is a single dimension
+        let start = component.as_ptr() as usize - value.as_ptr() as usize;
+        if value[..start].ends_with(')') {
+            return None;
+        }
+        let part = match border_component(component)? {
+            BorderComponent::Width => &mut width,
+            BorderComponent::Style => &mut style,
+            BorderComponent::Color => &mut color,
+            BorderComponent::Substitution => &mut substitution,
+        };
+        if part.replace(component).is_some() {
+            return None;
+        }
+    }
+    if substitution.is_some() {
+        // only certain if a single part is missing
+        let mut missing = [&mut width, &mut style, &mut color]
+            .into_iter()
+            .filter(|part| part.is_none());
+        *missing.next()? = substitution;
+        if missing.next().is_some() {
+            return None;
+        }
+    }
+    Some([
+        width.unwrap_or("medium"),
+        style.unwrap_or("none"),
+        color.unwrap_or("currentcolor"),
+    ])
+}
+
+enum BorderComponent {
+    Width,
+    Style,
+    Color,
+    /// Replaced with a value that isn't known at build time, e.g. `var()`
+    Substitution,
+}
+
+/// What a component is, per lightningcss, or per its function if it contains a substitution.
+fn border_component(component: &str) -> Option<BorderComponent> {
+    let lowercase = component.to_ascii_lowercase();
+    if !["var(", "env(", "attr(", "if("]
+        .iter()
+        .any(|function| lowercase.contains(function))
+    {
+        // lightningcss also accepts negative widths and unitless ones other than zero
+        if component.starts_with('-') || component.parse::<f32>().is_ok_and(|number| number != 0.0)
+        {
+            return None;
+        }
+        return [
+            (BorderComponent::Width, "border-top-width"),
+            (BorderComponent::Style, "border-top-style"),
+            (BorderComponent::Color, "border-top-color"),
+        ]
+        .into_iter()
+        .find(|(_, property)| is_valid_value(property, component))
+        .map(|(part, _)| part);
+    }
+    match lowercase.split_once('(')?.0 {
+        "var" | "env" | "attr" | "if" => Some(BorderComponent::Substitution),
+        "calc" | "min" | "max" | "clamp" | "round" | "mod" | "rem" | "abs" | "sign" | "sin"
+        | "cos" | "tan" | "asin" | "acos" | "atan" | "atan2" | "pow" | "sqrt" | "hypot" | "log"
+        | "exp" => Some(BorderComponent::Width),
+        "rgb" | "rgba" | "hsl" | "hsla" | "hwb" | "lab" | "lch" | "oklab" | "oklch" | "color"
+        | "color-mix" | "light-dark" => Some(BorderComponent::Color),
+        _ => None,
+    }
+}
+
+fn is_css_wide_keyword(value: &str) -> bool {
+    ["inherit", "initial", "unset", "revert", "revert-layer"]
+        .iter()
+        .any(|keyword| value.eq_ignore_ascii_case(keyword))
+}
+
 /// Join the declarations of each property into a single declaration (and class), so fallbacks
 /// (`display: -webkit-box; ...; display: flex`) keep their order, and drop longhands followed by
 /// their shorthand (`margin-top` before `margin`), mirroring `mergeStyles` semantics. Longhands
 /// always win against shorthands in the atomic CSS (see `PROPERTY_RANKS`), so they can't be kept.
 /// Partly overlapping properties (`padding-left`, `padding-inline`) are kept, their precedence
 /// decides regardless of order: each sets values the other doesn't, and logical properties only
-/// overlap physical ones depending on the writing mode.
+/// overlap physical ones depending on the writing mode. Declarations that are kept, but can't
+/// override an earlier one, are reported by `order_conflict`.
 /// Properties are matched by prefix, which aliases (`font-stretch`, `font-width`) share.
 pub fn dedupe_atomic_declarations(declarations: Vec<String>) -> Vec<String> {
+    let declarations = split_border_sides(declarations);
     // prefixes set by a later declaration
     let mut overridden = HashSet::new();
     // prefix -> index in `result` of the declarations earlier ones are joined with
@@ -547,6 +772,360 @@ mod tests {
     }
 
     #[test]
+    fn border_sides_are_split_into_parts() {
+        for (value, parts) in [
+            // any order
+            ("1px solid red", ["1px", "solid", "red"]),
+            ("red 1px solid", ["1px", "solid", "red"]),
+            ("solid #F00a .5em", [".5em", "solid", "#F00a"]),
+            // omitted ones are reset
+            ("1px", ["1px", "none", "currentcolor"]),
+            ("dashed", ["medium", "dashed", "currentcolor"]),
+            ("red", ["medium", "none", "red"]),
+            ("0", ["0", "none", "currentcolor"]),
+            ("none", ["medium", "none", "currentcolor"]),
+            ("thick double", ["thick", "double", "currentcolor"]),
+            ("inset transparent", ["medium", "inset", "transparent"]),
+            // functions
+            (
+                "calc(1px + 2px) solid rgb(1 2 3 / 50%)",
+                ["calc(1px + 2px)", "solid", "rgb(1 2 3 / 50%)"],
+            ),
+            (
+                "color-mix(in srgb, red, rgb(0 0 0) 20%) max(1px, (1em + 2px)) ridge",
+                [
+                    "max(1px, (1em + 2px))",
+                    "ridge",
+                    "color-mix(in srgb, red, rgb(0 0 0) 20%)",
+                ],
+            ),
+            // comments and whitespace in them
+            (
+                "1px/* a b */solid\n  rgb(1 /* ) */ 2 3)",
+                ["1px", "solid", "rgb(1 /* ) */ 2 3)"],
+            ),
+            // the text is kept
+            ("1PX SOLID CurrentColor", ["1PX", "SOLID", "CurrentColor"]),
+            ("THIN Dotted RGB(1 2 3)", ["THIN", "Dotted", "RGB(1 2 3)"]),
+            ("CALC(1px) RED", ["CALC(1px)", "none", "RED"]),
+            // CSS-wide keywords
+            ("inherit", ["inherit"; 3]),
+            ("initial", ["initial"; 3]),
+            ("unset", ["unset"; 3]),
+            ("revert", ["revert"; 3]),
+            ("Revert-Layer", ["Revert-Layer"; 3]),
+            // escapes
+            ("1px solid r\\65 d", ["1px", "solid", "r\\65 d"]),
+            ("+0.0 solid", ["+0.0", "solid", "currentcolor"]),
+            // the only component left
+            ("1px solid var(--c)", ["1px", "solid", "var(--c)"]),
+            ("var(--w, 1px) solid red", ["var(--w, 1px)", "solid", "red"]),
+            ("red VAR(--s) 1px", ["1px", "VAR(--s)", "red"]),
+            ("env(--w, 1px) solid red", ["env(--w, 1px)", "solid", "red"]),
+            ("1px IF(else: solid) red", ["1px", "IF(else: solid)", "red"]),
+            ("+0.0 solid Attr(data-c)", ["+0.0", "solid", "Attr(data-c)"]),
+            // named like the variables of style functions
+            (
+                "1px solid var(--variant)",
+                ["1px", "solid", "var(--variant)"],
+            ),
+            // `var()` in a function doesn't change what it is
+            (
+                "calc(var(--w) * 2) rgb(var(--c))",
+                ["calc(var(--w) * 2)", "none", "rgb(var(--c))"],
+            ),
+        ] {
+            assert_eq!(border_side_parts(value), Some(parts), "'{value}'");
+        }
+    }
+
+    #[test]
+    fn unsplittable_border_sides_stay_whole() {
+        for value in [
+            "",
+            " ",
+            "var(--border)",
+            "1px var(--x)",
+            "var(--x) solid",
+            "var(--a) var(--b) red",
+            "var(--a) env(--b) 1px solid",
+            "1px solid red var(--x)",
+            "attr(data-border)",
+            "1px solid --fn(var(--c))",
+            "1px solid random(var(--a), 2px)",
+            "1px foo var(--c)",
+            "1 solid var(--c)",
+            // variables of style functions, which can be empty
+            "1px solid var(--var1-aB3dE9)",
+            "var(--var1-abc) solid red",
+            "1px solid rgb(var(--var2-abc))",
+            "calc(var(--var12-abc) * 1px) solid",
+            "var(--w, var(--var1-abc)) solid red",
+            // repeated or too many
+            "1px 2px",
+            "solid dashed",
+            "red blue",
+            "1px solid red blue",
+            "1px solid red 2px",
+            // not valid in a list
+            "1px solid inherit",
+            "revert-layer red",
+            // neither a width, style nor color
+            "-1px solid red",
+            "10% solid red",
+            "1px / solid",
+            "1px, solid",
+            "1px solid \"red\"",
+            // valid, but more than one token
+            "1px solid#fff",
+            "solid.5px",
+            "solid.5px red",
+            // browsers drop the declaration, but not all of its parts
+            "1px solid foo",
+            "1px solid undefined",
+            "1px solid #ggg",
+            "foo",
+            "1 solid red",
+            "1px solid\u{a0}red",
+            "var(--w)px solid",
+            // valid, but unknown to lightningcss or without whitespace after a function
+            "random(2px, 5px) solid",
+            "rgb(0 0 0)calc(1px)solid",
+        ] {
+            assert_eq!(border_side_parts(value), None, "'{value}'");
+        }
+    }
+
+    #[test]
+    fn border_sides_are_split_before_deduping() {
+        for (declarations, expected) in [
+            (
+                vec!["border-top: 1px solid gray", "border-color: red"],
+                vec![
+                    "border-top-width: 1px",
+                    "border-top-style: solid",
+                    "border-color: red",
+                ],
+            ),
+            (
+                vec!["border-color: red", "border-top: 1px solid gray"],
+                vec![
+                    "border-color: red",
+                    "border-top-width: 1px",
+                    "border-top-style: solid",
+                    "border-top-color: gray",
+                ],
+            ),
+            (
+                vec!["Border-Inline: 0", "border-block-end: inherit"],
+                vec![
+                    "border-inline-start-width: 0",
+                    "border-inline-start-style: none",
+                    "border-inline-start-color: currentcolor",
+                    "border-inline-end-width: 0",
+                    "border-inline-end-style: none",
+                    "border-inline-end-color: currentcolor",
+                    "border-block-end-width: inherit",
+                    "border-block-end-style: inherit",
+                    "border-block-end-color: inherit",
+                ],
+            ),
+            // logical sides are covered too
+            (
+                vec![
+                    "border-inline: 1px solid gray",
+                    "border-block-start: 2px dashed gray",
+                    "border-style: none",
+                    "border-color: red",
+                ],
+                vec![
+                    "border-inline-start-width: 1px",
+                    "border-inline-end-width: 1px",
+                    "border-block-start-width: 2px",
+                    "border-style: none",
+                    "border-color: red",
+                ],
+            ),
+            (
+                vec!["border-inline-start-color: red", "border-color: blue"],
+                vec!["border-color: blue"],
+            ),
+            (
+                vec!["border-width: 0", "border-inline-start-width: 4px"],
+                vec!["border-width: 0", "border-inline-start-width: 4px"],
+            ),
+            // fallbacks, identical parts are only kept once
+            (
+                vec![
+                    "border-top: 1px solid red",
+                    "border-top: 1px solid oklch(60% 0.2 20)",
+                    "border-top-width: 1px",
+                ],
+                vec![
+                    "border-top-style: solid",
+                    "border-top-color: red; border-top-color: oklch(60% 0.2 20)",
+                    "border-top-width: 1px",
+                ],
+            ),
+            // unsplittable ones are kept with their fallbacks
+            (
+                vec!["border-top: var(--border)", "border-color: red"],
+                vec!["border-top: var(--border)", "border-color: red"],
+            ),
+            (
+                vec![
+                    "border-top: 1px solid red",
+                    "border-top: var(--border)",
+                    "border-left: 1px",
+                ],
+                vec![
+                    "border-top: 1px solid red; border-top: var(--border)",
+                    "border-left-width: 1px",
+                    "border-left-style: none",
+                    "border-left-color: currentcolor",
+                ],
+            ),
+            // the other side of an axis is still split
+            (
+                vec![
+                    "border-inline: 1px solid red",
+                    "border-inline-start: var(--x)",
+                ],
+                vec![
+                    "border-inline-end-width: 1px",
+                    "border-inline-end-style: solid",
+                    "border-inline-end-color: red",
+                    "border-inline-start: var(--x)",
+                ],
+            ),
+            (
+                vec![
+                    "border-inline: 1px solid gray",
+                    "border-color: red",
+                    "border-inline-start: var(--x)",
+                ],
+                vec![
+                    "border-inline-end-width: 1px",
+                    "border-inline-end-style: solid",
+                    "border-color: red",
+                    "border-inline-start: var(--x)",
+                ],
+            ),
+            (
+                vec!["border-inline: 1px solid red", "border-inline: var(--x)"],
+                vec!["border-inline: 1px solid red; border-inline: var(--x)"],
+            ),
+            // others aren't split
+            (
+                vec!["border: 1px solid red", "outline: 1px solid red"],
+                vec!["border: 1px solid red", "outline: 1px solid red"],
+            ),
+        ] {
+            let result =
+                dedupe_atomic_declarations(declarations.iter().map(|d| d.to_string()).collect());
+            assert_eq!(result, expected, "{declarations:?}");
+        }
+    }
+
+    /// Later border declarations set the longhands they share with earlier ones, as in plain CSS, or
+    /// are reported. A physical longhand and a logical one (`border-top`, `border-inline`) don't count
+    /// as shared, that depends on the writing mode.
+    #[test]
+    fn later_border_declarations_win() {
+        let properties: Vec<&str> = ATOMIC_PREFIXES
+            .keys()
+            .copied()
+            .filter(|property| {
+                *property == "border"
+                    || BORDER_SIDES.contains(property)
+                    || property.starts_with("border-")
+                        && !property.starts_with("border-image")
+                        && ["-width", "-style", "-color"]
+                            .iter()
+                            .any(|part| property.ends_with(part))
+            })
+            .collect();
+        // the border, its 10 sides and axes, and the parts of each
+        assert_eq!(properties.len(), 11 + 11 * 3);
+
+        // sides also as a value that can't be split
+        let items: Vec<(&str, bool)> = properties
+            .iter()
+            .flat_map(|&property| {
+                let whole = BORDER_SIDES.contains(&property).then_some((property, true));
+                std::iter::once((property, false)).chain(whole)
+            })
+            .collect();
+        let declare = |(property, whole): (&str, bool), [width, style, color]: [&str; 3]| {
+            let value = match property.rsplit('-').next() {
+                _ if whole => format!("var(--{color})"),
+                Some("width") => width.to_string(),
+                Some("style") => style.to_string(),
+                Some("color") => color.to_string(),
+                _ => format!("{width} {style} {color}"),
+            };
+            format!("{property}: {value}")
+        };
+        const VALUES: [[&str; 3]; 3] = [
+            ["1px", "solid", "red"],
+            ["2px", "dashed", "blue"],
+            ["3px", "dotted", "lime"],
+        ];
+        let longhands: HashMap<&str, BTreeSet<String>> = properties
+            .iter()
+            .map(|&property| (property, leaves(property)))
+            .collect();
+        // the other sides and the block axis mirror these
+        let is_representative = |(property, _): &(&str, bool)| {
+            !["right", "bottom", "left", "block"]
+                .iter()
+                .any(|side| property.contains(side))
+        };
+        // every pair (triples repeating the first one), but only representative triples
+        for first in &items {
+            for second in &items {
+                for third in &items {
+                    let order = [*first, *second, *third];
+                    if first != second && !order.iter().all(is_representative) {
+                        continue;
+                    }
+                    let result = dedupe_atomic_declarations(
+                        order
+                            .into_iter()
+                            .zip(VALUES)
+                            .map(|(item, value)| declare(item, value))
+                            .collect(),
+                    );
+                    let is_correct = |longhand: &String| {
+                        let winner = result
+                            .iter()
+                            .filter(|rule| longhands[declaration_property(rule)].contains(longhand))
+                            .max_by_key(|rule| property_rank(declaration_property(rule)));
+                        // the last one of joined declarations applies
+                        let value = winner.and_then(|rule| rule.rsplit(": ").next()).unwrap();
+                        let last = order
+                            .iter()
+                            .rposition(|(property, _)| longhands[property].contains(longhand))
+                            .unwrap();
+                        VALUES[last].iter().any(|part| value.contains(part))
+                    };
+                    let right = order
+                        .iter()
+                        .flat_map(|(property, _)| &longhands[property])
+                        .all(is_correct);
+                    let reported = order_conflict(&result).is_some();
+                    assert!(right || reported, "{order:?}: {result:?}");
+                    // pairs are only reported if they're wrong
+                    assert!(
+                        first != second || !(right && reported),
+                        "{order:?}: {result:?}"
+                    );
+                }
+            }
+        }
+    }
+
+    #[test]
     fn shorthand_table_is_consistent() {
         for (shorthand, longhands) in ATOMIC_SHORTHANDS.iter() {
             assert!(
@@ -654,6 +1233,18 @@ mod tests {
             .collect()
     }
 
+    /// Longhands of a property per lightningcss and the specs, itself if it isn't a shorthand.
+    fn leaves(property: &str) -> BTreeSet<String> {
+        let longhands = reset_longhands(property);
+        if longhands.is_empty() {
+            return BTreeSet::from([property.to_string()]);
+        }
+        longhands
+            .iter()
+            .flat_map(|longhand| leaves(longhand))
+            .collect()
+    }
+
     /// Longhands of atomized shorthands must be atomized too. Unlayered (per-file) ones would win
     /// against later shorthands, and `mergeStyles` couldn't drop them.
     #[test]
@@ -745,16 +1336,6 @@ mod tests {
     /// (so longhands win against their shorthands), then physical ones win against logical ones.
     #[test]
     fn overlapping_properties_have_distinct_ranks() {
-        fn leaves(property: &str) -> BTreeSet<String> {
-            let longhands = reset_longhands(property);
-            if longhands.is_empty() {
-                return BTreeSet::from([property.to_string()]);
-            }
-            longhands
-                .iter()
-                .flat_map(|longhand| leaves(longhand))
-                .collect()
-        }
         let groups: Vec<(Vec<&str>, Vec<&str>)> = LOGICAL_LONGHANDS
             .iter()
             .map(|(physical, logical)| {

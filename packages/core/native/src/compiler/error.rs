@@ -70,6 +70,19 @@ pub enum TransformError {
         row: usize,
         column: usize,
     },
+    /// Located at the template, the CSS is only known after evaluating it.
+    #[error(
+        "'{property}' can't override the '{earlier}' before it in atomic mode, declare it first and set only what's needed after it{}",
+        narrower.as_ref().map(|property| format!(", e.g. with '{property}'")).unwrap_or_default()
+    )]
+    AtomicOrderError {
+        property: String,
+        earlier: String,
+        narrower: Option<String>,
+        filepath: String,
+        row: usize,
+        column: usize,
+    },
     #[error("invalid option '{option}', expected {expected}")]
     InvalidOption {
         option: &'static str,
@@ -234,6 +247,12 @@ impl From<&TransformError> for JsValue {
                 filepath,
                 row,
                 column,
+            }
+            | TransformError::AtomicOrderError {
+                filepath,
+                row,
+                column,
+                ..
             } => return located_error(&from.to_string(), filepath, *row, *column).into(),
             TransformError::UnsupportedImportQuery { .. }
             | TransformError::InvalidOption { .. } => {}

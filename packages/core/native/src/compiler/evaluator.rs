@@ -8,7 +8,8 @@ use super::visitor::VisitorTransformer;
 use crate::LIBRARY_CORE_IMPORT_NAME;
 use crate::ast;
 use crate::compiler::atomic::{
-    add_atomic, dedupe_atomic_declarations, rewrite_merge_styles_imports,
+    OrderConflict, add_atomic, dedupe_atomic_declarations, order_conflict,
+    rewrite_merge_styles_imports,
 };
 use crate::error_mapping;
 use crate::library_references::{LibraryExport, LibraryReferences};
@@ -1228,6 +1229,24 @@ pub async fn evaluate_program<'alloc>(
                 let parse_result = css_parser::parse_css(&css_string);
 
                 let declarations = dedupe_atomic_declarations(parse_result.atomizable);
+                if let Some(OrderConflict {
+                    property,
+                    earlier,
+                    narrower,
+                }) = order_conflict(&declarations)
+                {
+                    let start = css_var.span.start as usize;
+                    let (row, column) = error_mapping::get_pos_from_offset(program_code, start);
+                    let err = TransformError::AtomicOrderError {
+                        property,
+                        earlier,
+                        narrower,
+                        filepath: program_filepath.clone(),
+                        row,
+                        column,
+                    };
+                    return report_error(entries.as_ref(), err);
+                }
                 let atomic_classes: BTreeSet<String> = declarations
                     .iter()
                     .filter_map(|decl| add_atomic(decl.as_str(), &transformer.cache_registry))

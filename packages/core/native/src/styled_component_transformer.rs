@@ -22,6 +22,20 @@ pub const REST_PROPS_LOCAL_NAME: &str = "__styleThis__rest";
 // the class name is derived from the display name instead, see `ClassDisplayNames`
 pub const CLASS_LOCAL_NAME: &str = "__styleThis__class";
 const BASE_LOCAL_NAME: &str = "__styleThis__Base";
+/// Start of the CSS variables replacing style functions, see `uses_style_function_var`.
+const STYLE_FUNCTION_VAR_PREFIX: &str = "--var";
+
+/// Whether `value` references a variable replacing a style function, `var(--var<counter>-<suffix>)`.
+pub fn uses_style_function_var(value: &str) -> bool {
+    value
+        .split(&format!("var({STYLE_FUNCTION_VAR_PREFIX}"))
+        .skip(1)
+        .any(|rest| {
+            let suffix = rest.trim_start_matches(|ch: char| ch.is_ascii_digit());
+            suffix.len() < rest.len() && suffix.starts_with('-')
+        })
+}
+
 /// Tag of the generated `css` templates, independent of the user's `css` import (or another
 /// library's `css`).
 pub const CSS_TAG_LOCAL_NAME: &str = "__styleThis__css";
@@ -351,8 +365,8 @@ impl<'a, 'alloc> StyledComponentTransformer<'a, 'alloc> {
                     6,
                     &format!("{}_{}_{var_counter}", self.filepath, self.component_counter),
                 );
-                let var_name_with_var = format!("var(--var{var_counter}-{random_suffix})");
-                let var_name = format!("--var{var_counter}-{random_suffix}");
+                let var_name = format!("{STYLE_FUNCTION_VAR_PREFIX}{var_counter}-{random_suffix}");
+                let var_name_with_var = format!("var({var_name})");
 
                 let prev_expression = std::mem::replace(
                     expression,

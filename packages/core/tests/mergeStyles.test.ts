@@ -88,6 +88,22 @@ describe('mergeStyles', () => {
       expect(mergeStyles('bxsc-Aaaaa byc-Aaaaa bxw-Aaaaa', 'bc-Bbbbb')).toBe('bxw-Aaaaa bc-Bbbbb');
     });
 
+    it('parts of a border side are dropped by `border-width`, `-style` and `-color`', () => {
+      // `border-top: 1px solid gray` is split by the compiler
+      const grayTop = 'btw-Aaaaa bts-Aaaaa btc-Aaaaa';
+      expect(mergeStyles(grayTop, 'bc-Bbbbb')).toBe('btw-Aaaaa bts-Aaaaa bc-Bbbbb');
+      expect(mergeStyles('bc-Bbbbb', grayTop)).toBe('bc-Bbbbb btw-Aaaaa bts-Aaaaa btc-Aaaaa');
+    });
+
+    it('a side of a split border axis is dropped by its unsplittable shorthand', () => {
+      // `border-inline: 1px solid red` is split by the compiler
+      const redInline =
+        'bxsw-Aaaaa bxss-Aaaaa bxsc-Aaaaa bxew-Aaaaa bxes-Aaaaa bxec-Aaaaa';
+      expect(mergeStyles(redInline, 'bxs-Bbbbb')).toBe(
+        'bxew-Aaaaa bxes-Aaaaa bxec-Aaaaa bxs-Bbbbb'
+      );
+    });
+
     it('partly overlapping classes are kept', () => {
       expect(mergeStyles('pl-Aaaaa bt-Aaaaa w-Aaaaa', 'px-Bbbbb bc-Bbbbb inline-Bbbbb')).toBe(
         'pl-Aaaaa bt-Aaaaa w-Aaaaa px-Bbbbb bc-Bbbbb inline-Bbbbb'

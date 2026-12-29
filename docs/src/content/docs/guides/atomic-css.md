@@ -133,6 +133,10 @@ Styled components do this automatically for `className` / `class` and for
 
 ### Overlapping properties
 
+A single style renders the same in atomic mode as in default mode. Where the compiler can't guarantee
+that, the build fails with an error saying how to rewrite the style, apart from the
+[exceptions](#exceptions) below.
+
 Atomic classes of different properties setting the same longhand (`padding` and `padding-top`)
 follow a fixed precedence, not the order of classes or declarations: **the property setting fewer
 longhands wins, and on a tie the physical property wins against the logical one.** Logical properties overlap
@@ -155,10 +159,34 @@ Longhands winning matches regular CSS when the longhand comes later. When the sh
 both `mergeStyles` and the compiler (within a style) drop the earlier longhands it fully overrides:
 `padding-top: 8px` followed by `padding: 0` gives `padding: 0`, like in default mode.
 
-Partly overlapping properties are kept, as each sets values the other doesn't. `padding-left: 0`
-followed by `padding-inline: 8px` gives a left padding of `0` in atomic mode, but `8px` in default
-mode (with horizontal left-to-right text). Write them in precedence order (`padding-inline` first) to
-get the same result in both modes.
+Partly overlapping properties are kept, as each sets values the other doesn't. A later one that can't
+override an earlier one is an error: write `white-space: nowrap; text-wrap-style: balance` instead of
+`text-wrap: balance; white-space: nowrap`.
+
+Border sides (`border-top`, `border-inline`, ...) are split into their width, style and color, which
+`border-width`, `border-style` and `border-color` fully override. `border-top: 1px solid gray` followed
+by `border-color: red` keeps the top width and style, and its color is `red` like in default mode.
+
+A side is split if it's certain what each part is: `border-top: 1px solid var(--c)` is.
+`border-top: var(--border)`, values with a styled component's function (`` 1px solid ${fn} ``) and
+values the compiler doesn't know (`contrast-color()`) aren't, so a later `border-color` is an error.
+Write `border-color: red; border-top: var(--border); border-top-color: red` instead.
+
+#### Exceptions
+
+The result can differ from default mode, without an error:
+
+- **Several classes on one element**: precedence decides, not the order of classes. `mergeStyles`
+  drops the classes a later one fully covers.
+- **CSS outside of style-this**: unlayered CSS wins against atomic CSS.
+- **Variables without a valid value**: split parts are independent, with an undefined `--c`,
+  `border-top: 1px solid var(--c)` gives a border in the text color.
+- **Logical and physical properties**: which values they share depends on the writing mode.
+  `padding-left: 0; padding-inline: 8px` gives a left padding of `0` in atomic mode, but `8px` in
+  default mode with horizontal left-to-right text.
+- **Properties and rules that aren't atomized** win against atomic declarations after them: `all`, old and
+  prefixed names (`grid-gap`, `-webkit-box-shadow`, `word-wrap`), nested rules and at-rules.
+- **Invalid shorthands** still override earlier declarations, browsers then ignore both.
 
 ## Cascade layers
 

@@ -157,3 +157,36 @@ test("watch builds transform edited files once", async () => {
     await rm(root, { recursive: true, force: true });
   }
 });
+
+test("watch builds recover from declarations atomic mode can't order", async () => {
+  const root = await realpath(await mkdtemp(join(tmpdir(), "style-this-build-watch-")));
+  const entry = (css: string) =>
+    writeFile(
+      join(root, "entry.ts"),
+      `import "@style-this/core/atomic";\nimport { css } from "@style-this/core";\nexport const style = css\`${css}\`;\n`,
+    );
+  await entry("border-top: var(--b); border-color: red;");
+
+  const { watcher, nextBuild } = await watchBuild(root, [vitePlugin({ atomic: true })]);
+
+  // follows the `ERROR` of a failed build
+  const failedBuildEnd = new Promise<void>((resolve) =>
+    watcher.on("event", (event) => void (event.code === "END" && resolve())),
+  );
+  let save: ReturnType<typeof setInterval> | undefined;
+
+  try {
+    await expect(nextBuild()).rejects.toThrow("'border-color' can't override the 'border-top' before it");
+    await failedBuildEnd;
+
+    const next = nextBuild();
+    // saved until it's noticed, the files of the failed build may not be watched yet
+    watcher.on("change", () => clearInterval(save));
+    save = setInterval(() => void entry("border-color: red; border-top: var(--b);"), 200);
+    expect(await next).toContain("border-color: red");
+  } finally {
+    clearInterval(save);
+    await watcher.close();
+    await rm(root, { recursive: true, force: true });
+  }
+});
