@@ -81,11 +81,8 @@ Makes the generated evaluation programs load dependencies with `require` instead
 
 ## Config changes
 
-The plugin adjusts your Vite config:
-
-- adds `@style-this/core/compiler` to `optimizeDeps.include`
-- adds `@style-this/core` to `ssr.noExternal` (unless it's `true`), so the atomic entrypoint
-  resolves during SSR
+The plugin adds `@style-this/core` to `ssr.noExternal` (unless it's `true`) in your Vite config, so the atomic
+entrypoint resolves during SSR.
 
 ## Virtual modules
 

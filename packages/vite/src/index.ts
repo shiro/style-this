@@ -68,7 +68,7 @@ export interface StyleThisViteOptions {
   cacheRegistry?: CacheRegistry;
 }
 
-type ViteConfig = Pick<UserConfig, "optimizeDeps" | "ssr">;
+type ViteConfig = Pick<UserConfig, "ssr">;
 
 export interface ExtraFields {
   cssExtension: string;
@@ -235,14 +235,6 @@ const vitePlugin = (options: StyleThisViteOptions = {}): Plugin & ExtraFields =>
     },
 
     async config(config: ViteConfig) {
-      config.optimizeDeps = {
-        ...(config.optimizeDeps ?? {}),
-        include: [
-          ...(config.optimizeDeps?.include ?? []),
-          "@style-this/core/compiler",
-        ],
-      };
-
       // externalized packages are imported by node directly during SSR, skipping `resolveId`,
       // `@style-this/core/atomic` must be resolved to the virtual atomic CSS module instead
       const noExternal = config.ssr?.noExternal;
