@@ -450,8 +450,8 @@ pub fn has_stray_brace(css: &str) -> bool {
     false
 }
 
-/// `has_stray_brace` of a rule emitted in default mode, or of the CSS of `css.global`. Preprocessor rules and ones with `//`
-/// comments aren't checked, the brace may be in a comment, see `close_rule`.
+/// `has_stray_brace` of a rule emitted in default mode, or of the CSS of `css.global`. Preprocessor
+/// rules and ones with `//` comments aren't checked, the brace may be in a comment, see `close_rule`.
 pub fn has_stray_brace_in_rule(rule: &str, global: bool, css_extension: &str) -> bool {
     let css = if global {
         Some(rule)
@@ -460,6 +460,79 @@ pub fn has_stray_brace_in_rule(rule: &str, global: bool, css_extension: &str) ->
             .map(|(_, css)| css.strip_suffix('}').unwrap_or(css))
     };
     is_plain_css(css_extension) && !has_line_comment(rule) && css.is_some_and(has_stray_brace)
+}
+
+/// At-rules that are only valid at the top level, browsers ignore them inside of a style rule.
+const TOP_LEVEL_AT_RULES: &[&str] = &[
+    "keyframes",
+    "font-face",
+    "property",
+    "counter-style",
+    "font-feature-values",
+    "font-palette-values",
+    "position-try",
+    "view-transition",
+    "page",
+];
+
+/// Moves the at-rules that are only valid at the top level (e.g. `@keyframes`) from the body of an
+/// emitted rule to after it. Preprocessors do that themselves, their CSS isn't changed, see
+/// `close_rule`.
+pub fn hoist_top_level_at_rules(rule: String, css_extension: &str) -> String {
+    if !rule.contains('@') || !is_plain_css(css_extension) || has_line_comment(&rule) {
+        return rule;
+    }
+    let Some((selector, body)) = rule.strip_suffix('}').and_then(|rule| rule.split_once('{'))
+    else {
+        return rule;
+    };
+
+    // the last `}` isn't the one of the rule, e.g. `color: red; } @keyframes a { b {} `
+    if has_stray_brace(body) {
+        return rule;
+    }
+
+    let mut rest = String::new();
+    let mut hoisted = String::new();
+    let mut copied = 0;
+    for segment in split_top_level_segments(body) {
+        let TopLevelSegment::Block(block) = segment else {
+            continue;
+        };
+        let Some((start, _)) = tokens(block).find(|(_, token)| {
+            token.kind != Kind::Comment
+                && !matches!(token.kind, Kind::Char(ch) if ch.is_ascii_whitespace())
+        }) else {
+            continue;
+        };
+        // what closes an unclosed one is part of the rest
+        if !is_top_level_at_rule(&block[start..]) || !eof_closers(block).is_empty() {
+            continue;
+        }
+        // segments are slices of the body
+        let block_start = block.as_ptr() as usize - body.as_ptr() as usize;
+        rest.push_str(&body[copied..block_start + start]);
+        copied = block_start + block.len();
+        hoisted.push('\n');
+        hoisted.push_str(&block[start..]);
+    }
+    if hoisted.is_empty() {
+        return rule;
+    }
+    rest.push_str(&body[copied..]);
+    format!("{selector}{{{rest}}}{hoisted}")
+}
+
+fn is_top_level_at_rule(css: &str) -> bool {
+    let Some(css) = css.strip_prefix('@') else {
+        return false;
+    };
+    let name = css[..css.find(|ch| !is_name_char(ch)).unwrap_or(css.len())].to_ascii_lowercase();
+    let name = ["-webkit-", "-moz-", "-o-"]
+        .iter()
+        .find_map(|vendor| name.strip_prefix(vendor))
+        .unwrap_or(&name);
+    TOP_LEVEL_AT_RULES.contains(&name)
 }
 
 /// `css` and `module.css`, but not `pcss` and the like, they may use the `postcss-scss` parser.
@@ -618,6 +691,36 @@ mod tests {
     use super::*;
     use indoc::indoc;
     use std::collections::HashSet;
+
+    #[test]
+    fn top_level_at_rules_are_hoisted() {
+        let hoist = |css: &str| hoist_top_level_at_rules(css.to_string(), "css");
+        assert_eq!(
+            hoist(
+                ".a {\n  animation: b 1s;\n  /* c */ @keyframes b { from { d: \"}\" } }\n  @-WebKit-Keyframes b {}\n  color: red;\n}"
+            ),
+            ".a {\n  animation: b 1s;\n  /* c */ \n  \n  color: red;\n}\n@keyframes b { from { d: \"}\" } }\n@-WebKit-Keyframes b {}"
+        );
+        for css in [
+            ".a { @media (b) { @keyframes c {} } @supports (d: e) { f: g } }",
+            ".a { content: \"@keyframes b {}\"; @keyframes-b {} }",
+            ".a { // b\n @keyframes c {} }",
+        ] {
+            assert_eq!(hoist(css), css);
+        }
+        let css = ".a { @keyframes b {} }";
+        assert_eq!(hoist_top_level_at_rules(css.to_string(), "scss"), css);
+
+        // moving these would leave the at-rule open, it would include the rules after it
+        for css in [
+            ".a {\ncolor: red; } @keyframes b { from { c: d; } }\n}",
+            ".a {\ncolor: red; } @keyframes b { from { c: d; }\n}",
+            ".a {\n@keyframes b {[\n}\n}",
+        ] {
+            let css = close_rule(css, false, "css");
+            assert_eq!(hoist(&css), css);
+        }
+    }
 
     #[test]
     fn preprocessors_and_line_comments_are_left_alone() {

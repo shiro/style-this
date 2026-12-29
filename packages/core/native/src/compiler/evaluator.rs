@@ -1195,7 +1195,10 @@ pub async fn evaluate_program<'alloc>(
                 variable_to_atomics.insert(css_var.variable_name.clone(), atomic_classes);
 
                 let rule = if let Some(non_atomizable) = parse_result.non_atomizable {
-                    format!(".{classname} {{ {} }}", non_atomizable)
+                    css_parser::hoist_top_level_at_rules(
+                        format!(".{classname} {{ {} }}", non_atomizable),
+                        &transformer.css_extension,
+                    )
                 } else {
                     format!(".{classname} {{ /* marker */ }}")
                 };
@@ -1290,8 +1293,12 @@ pub async fn evaluate_program<'alloc>(
                     ) {
                         warn_stray_brace(css_var);
                     }
-                    let rule =
+                    let mut rule =
                         css_parser::close_rule(&rule, css_var.global, &transformer.css_extension);
+                    if !css_var.global {
+                        rule =
+                            css_parser::hoist_top_level_at_rules(rule, &transformer.css_extension);
+                    }
                     (css_var, rule)
                 });
             let (css, rules) = join_css_rules(rules);

@@ -100,6 +100,23 @@ describe("correctness", () => {
     );
   });
 
+  test.each([false, true])("top-level at-rules are moved out of the class (atomic: %s)", async (atomic) => {
+    const filepath = `${__dirname}/keyframes.tsx`;
+    const plugin = await setupPlugin(await getResolver(), { atomic });
+    await plugin.transform(
+      `import { css } from "@style-this/core";
+export const x = css\`
+  animation: spin 1s;
+  @keyframes spin { to { rotate: 360deg; } }
+  &:hover { color: red; }
+\`;`,
+      filepath,
+    );
+    const css = await plugin.load(plugin.resolveId(`virtual:style-this:${filepath}.css`, filepath)!);
+    const code = typeof css === "object" ? css?.code : undefined;
+    expect(code).toMatch(/&:hover { color: red; }\s*}\s*@keyframes spin { to { rotate: 360deg; } }/);
+  });
+
   // atomic mode splits the CSS of a block into declarations and validates them as CSS
   test.each<[string, { atomic: boolean; cssExtension?: string }, boolean]>([
     ["atomic, scss", { atomic: true, cssExtension: "scss" }, true],

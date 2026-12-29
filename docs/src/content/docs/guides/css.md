@@ -90,6 +90,23 @@ const link = css`
 `;
 ```
 
+Animations can be defined next to the style using them. `@keyframes` isn't valid inside of a rule, so
+it's moved out of the generated class, same for `@font-face`, `@property` and other at-rules that only
+work at the top level. Their names are global, like in a stylesheet. Ones nested deeper, e.g. in
+`@media`, stay where they are.
+
+```ts
+const spinner = css`
+  animation: spin 1s linear infinite;
+
+  @keyframes spin {
+    to {
+      rotate: 360deg;
+    }
+  }
+`;
+```
+
 ## Referencing other styles
 
 A style interpolates to its class name. Use it in selectors to style descendants contextually.
