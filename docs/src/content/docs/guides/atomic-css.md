@@ -92,7 +92,9 @@ outer === "outer-mvwhqz w-Yb3Gw";
 - Every style keeps its unique class (`inner-oty7sd`), so it can still be
   [referenced in selectors](/guides/css/#referencing-other-styles).
 - **Nested rules and at-rules aren't atomized.** They stay in the per-file CSS, scoped to the unique
-  class. Same for [global styles](/guides/css/#global-styles).
+  class. Same for [global styles](/guides/css/#global-styles). They're unlayered, so they also win against
+  declarations written after them: with `@media … { color: blue; } color: green;` the color is `blue` in atomic mode,
+  but `green` in default mode. Write declarations first.
 - Dynamic declarations of [styled components](/guides/styled-components/#dynamic-styles-with-styleprops)
   are atomized too, e.g. `.p-NM_En { padding: var(--var1-4lyfgx) }`.
 - **`!important` declarations aren't atomized.** [Layers](#cascade-layers) reverse the cascade of
