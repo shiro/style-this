@@ -143,7 +143,7 @@ precedence first:
 - `padding-top` > `padding-inline-start` > `padding-inline` > `padding`, same for `margin`, `inset`
   (`top`, ...) and `border-radius` corners (`border-top-left-radius` > `border-start-start-radius`)
 - `border-top-width` > `border-inline-start-width` > `border-inline-width` > `border-top` >
-  `border-inline-start` > `border-width` > `border-inline` > `border`, same for `-style` and `-color`
+  `border-inline-start` > `border-inline` > `border-width` > `border`, same for `-style` and `-color`
 - `overflow-x` > `overflow-inline` > `overflow`, `width` > `inline-size` (same for heights and
   `min-`/`max-` sizes), `text-wrap` > `white-space`
 - longhands win against their shorthands in general (`flex-grow` > `flex`)

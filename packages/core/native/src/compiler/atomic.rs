@@ -589,6 +589,18 @@ mod tests {
             "border-radius",
             "border-start-start-radius border-start-end-radius border-end-start-radius border-end-end-radius",
         ),
+        (
+            "border-width",
+            "border-inline-start-width border-inline-end-width border-block-start-width border-block-end-width",
+        ),
+        (
+            "border-style",
+            "border-inline-start-style border-inline-end-style border-block-start-style border-block-end-style",
+        ),
+        (
+            "border-color",
+            "border-inline-start-color border-inline-end-color border-block-start-color border-block-end-color",
+        ),
         ("overflow", "overflow-inline overflow-block"),
         (
             "font",
@@ -604,7 +616,8 @@ mod tests {
         ),
         (
             "border",
-            "border-image-source border-image-slice border-image-width border-image-outset border-image-repeat",
+            "border-width border-style border-color \
+             border-image-source border-image-slice border-image-width border-image-outset border-image-repeat",
         ),
         (
             "columns",
@@ -826,6 +839,7 @@ mod tests {
             "margin-inline: 0",
             "margin: 0",
             "border-top: 0",
+            "border-inline: 0",
             "border-color: red",
             "width: 0",
             "inline-size: 0",
@@ -847,7 +861,8 @@ mod tests {
         assert!(pos("margin: 0") < pos("margin-inline: 0"));
         assert!(pos("margin-inline: 0") < pos("margin-inline-start: 0"));
         assert!(pos("margin-inline-start: 0") < pos("margin-top: 0"));
-        assert!(pos("border-color: red") < pos("border-top: 0"));
+        assert!(pos("border-color: red") < pos("border-inline: 0"));
+        assert!(pos("border-inline: 0") < pos("border-top: 0"));
         assert!(pos("inline-size: 0") < pos("width: 0"));
         assert!(pos("overflow-inline: auto") < pos("overflow-x: auto"));
         assert!(pos("white-space: normal") < pos("text-wrap: wrap"));

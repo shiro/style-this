@@ -85,6 +85,7 @@ describe('mergeStyles', () => {
         'p-Aaaaa r-Bbbbb m-Ccccc mb-Ccccc b-Ddddd'
       );
       expect(mergeStyles('rss-Aaaaa rtl-Aaaaa', 'r-Bbbbb')).toBe('r-Bbbbb');
+      expect(mergeStyles('bxsc-Aaaaa byc-Aaaaa bxw-Aaaaa', 'bc-Bbbbb')).toBe('bxw-Aaaaa bc-Bbbbb');
     });
 
     it('partly overlapping classes are kept', () => {
