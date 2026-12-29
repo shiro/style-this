@@ -106,7 +106,7 @@ describe.each([false, true])("transform errors (atomic: %s)", (atomic) => {
     ["dynamic variable access", dynamicVariableAccess, "tried to access dynamic variable 'color'", { line: 3, column: 41 }],
     ["destructured templates", destructuredTemplate, "'css' templates can't be destructured", { line: 3, column: 14 }],
     ["nested global css", nestedGlobalCss, "'css.global' can only be assigned a 'css' template in a top level statement", { line: 4, column: 3 }],
-    ["import require", importRequire, "'import other = require(...)' isn't supported", { line: 2, column: 1 }],
+    ["import require", importRequire, 'write \'import other from "./other"\' (or \'import * as other from "./other"\'', { line: 2, column: 1 }],
     ["mixed frameworks", mixedFrameworks, "'@style-this/react' and '@style-this/solid' can't be imported in the same file", { line: 3, column: 1 }],
   ])("%s don't block the virtual modules", async (_, code, message, loc) => {
     await writeFile(path("broken.tsx"), code);

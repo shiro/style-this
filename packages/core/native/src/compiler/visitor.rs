@@ -627,12 +627,14 @@ impl<'a, 'alloc> VisitorTransformer<'a, 'alloc> {
                 }
                 // CommonJS, its module isn't evaluated as a dependency
                 if let Declaration::TSImportEqualsDeclaration(import) = &declaration
-                    && let TSModuleReference::ExternalModuleReference(_) = &import.module_reference
+                    && let TSModuleReference::ExternalModuleReference(module) =
+                        &import.module_reference
                 {
                     let (row, column) =
                         get_pos_from_offset(self.program_code, import.span.start as usize);
                     self.error = Some(TransformError::ImportRequireError {
                         name: import.id.name.to_string(),
+                        module: module.expression.value.display().to_string(),
                         filepath: self.program_filepath.to_string(),
                         row,
                         column,

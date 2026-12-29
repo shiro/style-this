@@ -51,9 +51,13 @@ pub enum TransformError {
         row: usize,
         column: usize,
     },
-    #[error("'import {name} = require(...)' isn't supported, use an ES import instead")]
+    #[error(
+        "styles can't use '{name}' of 'import {name} = require(\"{module}\")', write 'import {name} from \"{module}\"'{} instead",
+        if module.ends_with(".json") { String::new() } else { format!(" (or 'import * as {name} from \"{module}\"' for a module without a default export)") }
+    )]
     ImportRequireError {
         name: String,
+        module: String,
         filepath: String,
         row: usize,
         column: usize,

@@ -58,6 +58,9 @@ Anything that isn't known at build time:
 - **JSX.** Code that styles depend on can contain JSX, but it must not run: `{ size: 4, icon: () => <Icon /> }`
   works, `{ size: 4, icon: <Icon /> }` fails with `JSX can't run while evaluating styles`. Keep the
   values styles need apart from the elements.
+- **`import x = require("…")`** (TypeScript). Use an ES import instead: `import x from "…"` for JSON
+  files, default exports and the `module.exports` of packages, `import * as x from "…"` for modules
+  that only have named exports.
 - **Imports of other file types** (e.g. `import logo from "./logo.svg"`) can't be evaluated. Use
   `?raw` or keep them out of styles.
 - **Code with side effects** you don't want to run during the build.
