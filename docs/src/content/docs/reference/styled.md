@@ -33,6 +33,10 @@ styled("button")<StyleProps>`...`
 Extends a component or intrinsic element. The component must accept `className` and `style`
 (React) or `class` and `style` (Solid).
 
+The types only check this in part. A component that shares no prop with these is a type error, but
+one without props, or with a `style` and no `className` in React, is accepted and rendered without
+the styles. `style` is only needed for functions in the template.
+
 Any expression is accepted as the base (e.g. `styled(card)`, `styled(ui["Card"])`), it's evaluated
 once when the component is defined. Intrinsic elements must be string literals in Solid,
 `styled(tag)` with a string variable isn't supported.

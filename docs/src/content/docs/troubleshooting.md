@@ -93,6 +93,12 @@ The function result replaces the whole `var(...)`. Return complete values includ
 (`` `${size}px` ``), text after the interpolation isn't combined with it, see
 [Dynamic styles](/guides/styled-components/#dynamic-styles-with-styleprops).
 
+### `styled(Component)` renders without its styles
+
+The base component must pass `className` (Solid: `class`) to an element, and `style` if the template
+contains functions. The types accept some components that don't, see
+[`styled(component)`](/reference/styled/#styledcomponent).
+
 ### Styles are missing in atomic mode
 
 Add `import "@style-this/core/atomic"` to a module that's loaded on every page, see
