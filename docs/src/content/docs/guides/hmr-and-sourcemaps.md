@@ -36,6 +36,9 @@ The Vite plugin invalidates precisely:
   modules importing it aren't reloaded, they get the current CSS with the next page load
 - Svelte components are tracked like any other module
 
+The same applies to watch builds (`vite build --watch`): changed styles, and styles depending on a changed
+file, are evaluated again.
+
 ### webpack and Next.js
 
 The loaders aren't told which files changed. Before a file's CSS is served, they check the files it

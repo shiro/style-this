@@ -122,6 +122,8 @@ const vitePlugin = (options: StyleThisViteOptions = {}): Plugin & ExtraFields =>
 
   /** Files that contain styled templates. */
   const watchedFiles = new Set<string>();
+  /** Files whose styles have to be evaluated again in the next build of a watch build. */
+  const invalidatedFiles = new Set<string>();
   type Resolve = (id: string, importer: string) => Promise<string | undefined>;
   let createLoadFile: (resolve: Resolve) => (id: string, importer: string) => Promise<[string, string]>;
   let server: ViteDevServer | undefined;
@@ -402,6 +404,13 @@ const vitePlugin = (options: StyleThisViteOptions = {}): Plugin & ExtraFields =>
         throw error;
       });
 
+      // their imports can be compiled away, watch builds only know the files they load otherwise
+      if (!server) {
+        for (const dependency of styleThis.get_evaluated_dependencies(sourceFilepath) as string[]) {
+          this.addWatchFile(dependency);
+        }
+      }
+
       if (resolved instanceof Error)
         handleTransformError(sourceFilepath, entry.code, resolved);
 
@@ -459,6 +468,19 @@ const vitePlugin = (options: StyleThisViteOptions = {}): Plugin & ExtraFields =>
 
     closeBundle() {
       if (devServer(this.environment)) clearTimeout(atomicCssUpdateTimer);
+    },
+
+    /** Watch builds (`vite build --watch`), the dev server's updates are handled by `hotUpdate`. */
+    async watchChange(id, { event }) {
+      if (devServer(this.environment)) return;
+      const file = normalizePath(id);
+      const files = await invalidateForHotUpdate(file, event, () => readFile(file, "utf-8"));
+      for (const invalidated of files ?? []) invalidatedFiles.add(invalidated);
+    },
+
+    /** Files with invalidated styles are unchanged themselves if only a dependency of theirs changed. */
+    shouldTransformCachedModule({ id }) {
+      return invalidatedFiles.delete(id);
     },
 
     async hotUpdate({ file, type, timestamp, modules, read }) {
