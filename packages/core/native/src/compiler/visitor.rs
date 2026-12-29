@@ -787,7 +787,7 @@ impl<'a, 'alloc> VisitorTransformer<'a, 'alloc> {
             return Some(LibraryExport::Css);
         }
         self.library_references
-            .get(&template.tag)
+            .get(template.tag.get_inner_expression())
             .filter(|export| matches!(export, LibraryExport::Css | LibraryExport::Style))
     }
 

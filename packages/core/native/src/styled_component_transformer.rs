@@ -564,7 +564,7 @@ impl<'a, 'alloc> StyledComponentTransformer<'a, 'alloc> {
             is_component,
             base_declaration: None,
         };
-        match &template.tag {
+        match template.tag.get_inner_expression() {
             Expression::StaticMemberExpression(member)
                 if self.references.get(&member.object) == Some(self.styled) =>
             {
