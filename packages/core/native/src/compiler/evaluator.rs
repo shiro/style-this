@@ -572,15 +572,7 @@ fn raw_module(code: &str) -> String {
 fn json_module(filepath: &str, code: &str) -> Result<String, TransformError> {
     let parse_error = |cause: JsValue| {
         let message = String::from(js_sys::Error::from(cause).message());
-        // V8 locates JSON syntax errors as `... in JSON at position 16 (line 3 column 6)`, except
-        // unexpected tokens (`Unexpected token ',', "[1,]" is not valid JSON`) and the end of input
-        let (row, column) = message
-            .rsplit_once(" (line ")
-            .and_then(|(_, position)| {
-                let (row, column) = position.strip_suffix(')')?.split_once(" column ")?;
-                Some((row.parse().ok()?, column.parse().ok()?))
-            })
-            .unwrap_or((1, 1));
+        let (row, column) = json_error_position(&message, code);
         TransformError::RawParseFailed {
             filepath: filepath.to_string(),
             message,
@@ -609,6 +601,33 @@ fn json_module(filepath: &str, code: &str) -> Result<String, TransformError> {
         }
     }
     Ok(module)
+}
+
+/// 1-based row and column of V8's JSON syntax error `message` in `code`.
+///
+/// V8 locates them as `... in JSON at position 16 (line 3 column 6)`, except unexpected tokens
+/// (`Unexpected token ',', "[1,]" is not valid JSON`) and the end of input. These are located by
+/// parsing it again. The values are ignored, building them would add about 15 KB (9 KB gzipped) to the wasm.
+fn json_error_position(message: &str, code: &str) -> (usize, usize) {
+    if let Some(position) = message.rsplit_once(" (line ").and_then(|(_, position)| {
+        let (row, column) = position.strip_suffix(')')?.split_once(" column ")?;
+        Some((row.parse().ok()?, column.parse().ok()?))
+    }) {
+        return position;
+    }
+    let Err(error) = serde_json::from_str::<serde::de::IgnoredAny>(code) else {
+        return (1, 1);
+    };
+    if error.is_eof() {
+        return error_mapping::get_pos_from_offset(code, code.trim_end().len());
+    }
+    // its columns are in bytes
+    let line_start: usize = code
+        .split_inclusive('\n')
+        .take(error.line().saturating_sub(1))
+        .map(str::len)
+        .sum();
+    error_mapping::get_pos_from_offset(code, line_start + error.column().saturating_sub(1))
 }
 
 /// Inserts the imports of the entrypoint's virtual modules. Only the entrypoint's code is emitted,
@@ -1450,4 +1469,55 @@ pub(crate) fn resolve_virtual_modules_with_error(
     err: &TransformError,
 ) {
     VirtualModuleEntries::capture(transformer, program_filepath).resolve_all(&err.into());
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn json_errors_are_located() {
+        for (code, message, position) in [
+            // located by V8
+            (
+                "{\"a\" 1}",
+                "Expected ':' after property name in JSON at position 5 (line 1 column 6)",
+                (1, 6),
+            ),
+            (
+                "[1,]",
+                "Unexpected token ']', \"[1,]\" is not valid JSON",
+                (1, 4),
+            ),
+            (
+                "{\n  \"ü😀\": ,\n}",
+                "Unexpected token ',', ... is not valid JSON",
+                (2, 10),
+            ),
+            (
+                "{\n  \"a\": [tru]\n}",
+                "Unexpected token ']', ... is not valid JSON",
+                (2, 12),
+            ),
+            (
+                "{\n  \"a\": 1,\n\n",
+                "Unexpected end of JSON input",
+                (2, 10),
+            ),
+            ("", "Unexpected end of JSON input", (1, 1)),
+            // valid lone surrogate before the error
+            (
+                "[\"\\ud800\", ,]",
+                "Unexpected token ',', ... is not valid JSON",
+                (1, 12),
+            ),
+            // only valid for V8's parser, never happens
+            ("{}", "Unexpected token", (1, 1)),
+        ] {
+            assert_eq!(json_error_position(message, code), position, "{code}");
+        }
+        // no nesting limit
+        let nested = format!("{}\n,", "[".repeat(1000));
+        assert_eq!(json_error_position("Unexpected token ','", &nested), (2, 1));
+    }
 }

@@ -49,6 +49,14 @@ export const style = css\`
   color: \${theme.color};
 \`;
 `,
+  "invalid-token.json": `{\n  "color": ,\n}\n`,
+  "invalid-token.tsx": `${cssImport}
+import theme from "./invalid-token.json";
+
+export const style = css\`
+  color: \${theme.color};
+\`;
+`,
   "icon.svg": `<svg xmlns="http://www.w3.org/2000/svg"></svg>\n`,
   "svg.tsx": `${cssImport}
 import icon from "./icon.svg";
@@ -190,6 +198,14 @@ describe.each([false, true])("JSON and other non-JS dependencies (atomic: %s)", 
       loc: { file: join(dir, "invalid.json"), line: 1, column: 19 },
     });
     expect(await cssOf("working.tsx")).toContain("color: purple");
+  });
+
+  // V8's message has no position for these
+  test("unexpected tokens in JSON are reported", async () => {
+    await expect(cssOf("invalid-token.tsx")).rejects.toMatchObject({
+      message: expect.stringMatching(/failed to parse program: Unexpected token ','/),
+      loc: { file: join(dir, "invalid-token.json"), line: 2, column: 12 },
+    });
   });
 
   test("unknown extensions are reported instead of panicking", async () => {
