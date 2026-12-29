@@ -65,6 +65,30 @@ describe("transform loader errors", () => {
     );
   });
 
+  it("emits the warnings of dependencies once", async () => {
+    const dir = tempDir();
+    // the import delays the evaluation, both files start one before its values are cached
+    writeFileSync(`${dir}/tokens.js`, `export const red = "red";\n`);
+    writeFileSync(
+      `${dir}/dep.js`,
+      `import { red } from "./tokens.js";\nlet color = red;\ncolor = "blue";\nexport { color };\n`,
+    );
+    const code = `import { color } from "./dep.js";\n${styled("${color}")}`;
+    const emitWarning = vi.fn();
+    const load = async (filepath: string) => {
+      const { result } = await runLoader(transformLoader, code, filepath, {}, { emitWarning });
+      const { err } = await runLoader(cssLoader, "", virtualImport(filepath, result!, "style-this.css"));
+      expect(err).toBeNull();
+    };
+
+    await Promise.all([load(`${dir}/a.tsx`), load(`${dir}/b.tsx`)]);
+    expect(emitWarning).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        message: expect.stringMatching(`^${dir}/dep.js:3:1: 'color' is assigned more than once`),
+      }),
+    );
+  });
+
   it("evaluates the CSS once a syntax error is fixed", async () => {
     const filepath = `${tempDir()}/recover.tsx`;
     const transform = (code: string) => runLoader(transformLoader, code, filepath);

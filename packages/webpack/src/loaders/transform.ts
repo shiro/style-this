@@ -39,6 +39,8 @@ type State = {
   transformer: Promise<Transformer>;
   cssFiles: Map<string, CssCacheEntry>;
   atomicFiles: Map<string, CssCacheEntry>;
+  /** The file whose transform reports the warning with a message, files share dependencies. */
+  warningReporters: Map<string, string>;
 };
 
 // per process and config rather than per compiler: Turbopack runs the loaders without one (in a pool of
@@ -72,14 +74,22 @@ export const getState = (config: LoaderConfig) => {
           atomic: config.atomic,
         }),
     );
-    state = { transformer, cssFiles, atomicFiles };
+    state = { transformer, cssFiles, atomicFiles, warningReporters: new Map() };
     states.set(config.key, state);
   }
   return state;
 };
 
+/** Lets other files report the warnings of `filepath`, before it's evaluated again. */
+const releaseWarnings = (state: State, filepath: string) => {
+  for (const [message, reporter] of state.warningReporters) {
+    if (reporter === filepath) state.warningReporters.delete(message);
+  }
+};
+
 /** Drops the virtual modules of `filepath`, they're evaluated again when requested. */
 const deleteVirtualModules = (state: State, filepath: string) => {
+  releaseWarnings(state, filepath);
   state.cssFiles.delete(`${filepath}.${cssExtension}`);
   state.atomicFiles.delete(`${filepath}.${atomicProgramExtension}`);
 };
@@ -150,14 +160,27 @@ const transformFile = async (ctx: LoaderCtx, config: LoaderConfig, code: string,
 
   // resolved by the compiler through the transformer's `cacheRegistry`
   if (!skipCssEval) {
+    releaseWarnings(state, filepath);
     cssFiles.set(cssFilepath, createCssCacheEntry(code));
     if (config.atomic) atomicFiles.set(atomicProgramFilepath, createCssCacheEntry(code));
   }
 
+  const entry = cssFiles.get(cssFilepath);
+  const onWarning = (warning: Error) => {
+    // outdated, the newer evaluation reports the ones of the file again, but not of cached dependencies
+    const { file } = locateTransformError(warning, filepath, code);
+    if (file === filepath && cssFiles.get(cssFilepath) !== entry) return;
+
+    const error = locatedError(warning, filepath, code);
+    // several files can evaluate the same dependency
+    const reporter = state.warningReporters.get(error.message) ?? filepath;
+    if (reporter !== filepath) return;
+    state.warningReporters.set(error.message, reporter);
+    ctx.emitWarning(error);
+  };
+
   try {
-    return await transformer.transform(code, filepath, skipCssEval, makeLoadFile(ctx), (warning) =>
-      ctx.emitWarning(locatedError(warning, filepath, code)),
-    );
+    return await transformer.transform(code, filepath, skipCssEval, makeLoadFile(ctx), onWarning);
   } catch (err) {
     // the compiler resolves the stored entries with the error, drop them or later transforms would
     // skip CSS evaluation and keep serving the error
